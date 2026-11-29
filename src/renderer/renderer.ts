@@ -1,11 +1,13 @@
 /* ── Lumina Renderer Entry Point ── */
 import * as L from "./lib/state";
 import * as i18n from "./lib/i18n";
+import * as storage from "./lib/storage";
 import { ui } from "./lib/ui";
 import { history } from "./lib/history";
 import { shortcuts } from "./lib/shortcuts";
 import { tools } from "./lib/ui/tools";
 import { pipeline } from "./lib/pipeline";
+import { DET_BOXES_AFTER_INPAINT_KEY } from "./lib/pipeline/inpaint";
 import { settings } from "./lib/settings";
 import { models } from "./lib/models";
 import { canvas } from "./lib/canvas/index";
@@ -245,6 +247,13 @@ i18n.init().then(function () {
     .getElementById("btn-toggle-boxes")!
     .addEventListener("click", function () {
       L.state.showDetBoxes = !L.state.showDetBoxes;
+      const activePage = L.state.getActivePage();
+      if (activePage && activePage.inpaintMasks.length > 0) {
+        storage.setItem(
+          DET_BOXES_AFTER_INPAINT_KEY,
+          L.state.showDetBoxes ? "true" : "false",
+        );
+      }
       canvas.updateBoxToggle();
       canvas.render();
     });

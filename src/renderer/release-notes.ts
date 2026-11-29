@@ -90,6 +90,110 @@ export const changelogEs: Record<string, { title: string; desc: string }> = {
     title: "Error al exportar capas de imagen.",
     desc: "Corrige un error `drawImage` al exportar proyectos guardados que contienen objetos en capas.",
   },
+  "Folder import and page context menu.": {
+    title: "Importación de carpetas y menú contextual de páginas.",
+    desc: "Permite importar recursivamente todas las páginas de una carpeta y cerrar desde el menú contextual una página, las demás o todas.",
+  },
+  "Batch pipeline mode.": {
+    title: "Modo por lotes del flujo de trabajo.",
+    desc: "Añade a la barra del flujo un selector de Página actual y Lote, con marcadores de finalización por página para omitir en futuras ejecuciones por lotes las etapas ya completadas (gracias a @AlanSanchez06).",
+  },
+  "Tiled text detection.": {
+    title: "Detección de texto por mosaicos.",
+    desc: "Divide las páginas altas o de gran resolución en mosaicos superpuestos y combina las detecciones mediante NMS para detectar texto de forma fiable en páginas largas (gracias a @AlanSanchez06).",
+  },
+  "Direct inpaint mask editing.": {
+    title: "Edición directa de máscaras de limpieza.",
+    desc: "Permite seleccionar una máscara de limpieza y editarla directamente con el pincel o el borrador, con opciones para deshacer y rehacer los cambios (gracias a @AlanSanchez06).",
+  },
+  "Export OCR text.": {
+    title: "Exportación de texto OCR.",
+    desc: "Añade Archivo → Exportar texto OCR para guardar en un archivo `.txt` los diálogos originales y traducidos de todas las páginas abiertas (gracias a @AlanSanchez06).",
+  },
+  "Spanish localization.": {
+    title: "Interfaz en español.",
+    desc: "Añade traducciones al español para la interfaz, las descripciones de modelos y las notas de versión, además de `README.es.md` (gracias a @AlanSanchez06).",
+  },
+  "Dialogue group visibility toggle.": {
+    title: "Control de visibilidad de los diálogos.",
+    desc: "Añade una fila virtual «Diálogos» a la lista de capas para mostrar u ocultar todas las capas de diálogo a la vez (gracias a @AlanSanchez06).",
+  },
+  "Pen tool line mode and stroke styles.": {
+    title: "Modo de línea y estilos de trazo para la Pluma.",
+    desc: "Añade el modo Línea con ajuste de ángulo de 45° al mantener Mayús, además de estilos discontinuos, extremos, uniones y anchos de trazo de hasta 200 px.",
+  },
+  "Layer copy, cut, and paste across pages.": {
+    title: "Copiar, cortar y pegar capas entre páginas.",
+    desc: "Permite copiar (Ctrl+C), cortar (Ctrl+X) y pegar (Ctrl+V) capas de texto, formas e imágenes en la misma página o entre páginas.",
+  },
+  "Before / After preview toggle.": {
+    title: "Vista previa Antes / Después.",
+    desc: "Añade un botón Antes junto a los controles de zoom para previsualizar la página original sin modificar la visibilidad de las capas. Atajo: barra invertida (\\).",
+  },
+  "Inverted text tool cursor.": {
+    title: "Cursor invertido de la herramienta de texto.",
+    desc: "Sustituye el cursor de texto del sistema por una guía en forma de I invertida, más visible sobre páginas claras y oscuras.",
+  },
+  "Scroll-wheel numeric controls.": {
+    title: "Controles numéricos con la rueda del ratón.",
+    desc: "Permite ajustar con la rueda del ratón los campos y deslizadores de herramientas; mantén Mayús para realizar cambios mayores.",
+  },
+  "Clean Only OCR option.": {
+    title: "Opción de OCR en Solo limpieza.",
+    desc: "Al ejecutar el modo Solo limpieza, puedes elegir si también quieres realizar el OCR y la traducción.",
+  },
+  "Folder-grouped image export.": {
+    title: "Exportación de imágenes agrupada por carpeta.",
+    desc: "Las páginas importadas desde una carpeta se exportan a una subcarpeta con el mismo nombre; las imágenes importadas individualmente se guardan directamente en la carpeta elegida.",
+  },
+  "Selection-to-detection workflow.": {
+    title: "Conversión de selecciones en cuadros de detección.",
+    desc: "Al convertir una selección rectangular o de lazo en un cuadro de detección, se mantiene activa la herramienta de dibujo para crear más cuadros rápidamente.",
+  },
+  "AMD/Intel GPU provider selection.": {
+    title: "Selección del proveedor de GPU para AMD e Intel.",
+    desc: "Evita seleccionar CUDA en GPU que no sean NVIDIA en Windows, para que se use DirectML sin recurrir a una alternativa más lenta.",
+  },
+  "Stage recreation cursor handlers.": {
+    title: "Controladores del cursor al recrear el canvas.",
+    desc: "Vuelve a enlazar los controladores de selección y desplazamiento cada vez que se recrea el canvas de Konva después de cerrar todas las páginas.",
+  },
+  "Backend startup error reporting.": {
+    title: "Mensajes de error al iniciar el backend.",
+    desc: "Valida el intérprete de Python, admite la variable LUMINA_PYTHON y muestra errores más claros al iniciar o cargar el registro de modelos.",
+  },
+  "WebP export.": {
+    title: "Exportación en WebP.",
+    desc: "Añade WebP como formato de exportación de imágenes con control de calidad y estimación de tamaño (gracias a @AlanSanchez06).",
+  },
+  "Model RAM target.": {
+    title: "Objetivo de RAM para modelos.",
+    desc: "Añade un límite objetivo de RAM configurable (mínimo 4 GB) en Ajustes → General para descargar modelos inactivos cuando el backend supera el objetivo (gracias a @AlanSanchez06).",
+  },
+  "Inpaint retry variants & blending.": {
+    title: "Variantes y fusión al reintentar inpainting.",
+    desc: "Haz clic derecho en una máscara de limpieza para generar 3 variantes de IA y aplicar una o fusionar dos (gracias a @AlanSanchez06).",
+  },
+  "Solid-color bubble cleanup.": {
+    title: "Limpieza directa de globos de color sólido.",
+    desc: "Los globos con fondo uniforme se limpian directamente sin cargar el modelo ONNX de LaMa, acelerando el proceso y ahorrando memoria (gracias a @AlanSanchez06).",
+  },
+  "Pipeline stage snapshots & auto-save.": {
+    title: "Instantáneas por etapa y autoguardado del flujo.",
+    desc: "El flujo guarda el historial tras cada etapa, informa la etapa exacta si hay error y guarda automáticamente proyectos `.lmi` al finalizar (gracias a @AlanSanchez06).",
+  },
+  "Post-inpaint detection box toggle.": {
+    title: "Control de cuadros de detección tras la limpieza.",
+    desc: "El botón para mostrar u ocultar los cuadros de detección permanece disponible después del inpainting (gracias a @AlanSanchez06).",
+  },
+  "DirectML vs CUDA runtime selection.": {
+    title: "Selección de runtime DirectML frente a CUDA.",
+    desc: "Evita que un runtime CUDA antiguo en los datos del usuario sobrescriba el proveedor incluido en una instalación DirectML (gracias a @AlanSanchez06).",
+  },
+  "Spanish & Indonesian UI localization.": {
+    title: "Localización en español e indonesio.",
+    desc: "Completa las traducciones al español del mercado de fuentes y notas de la versión, y sincroniza las claves faltantes en indonesio (gracias a @AlanSanchez06).",
+  },
 };
 
 export function resolveLocalized(text: LocalizedText | undefined, lang: string): string {

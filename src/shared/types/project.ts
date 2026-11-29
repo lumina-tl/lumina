@@ -2,6 +2,8 @@
 export interface ProjectMaskData {
   id: string;
   bbox: { x: number; y: number; w: number; h: number };
+  sourceBox?: { x: number; y: number; w: number; h: number };
+  sourceType?: string;
   imagePath: string;
   visible: boolean;
   opacity: number;

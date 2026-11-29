@@ -34,7 +34,7 @@ export interface AppState {
   }>;
   sidebarCollapsed: boolean;
   sidebarWidth: number;
-  /** Detection box overlays — auto-hidden after OCR; user can re-show */
+  /** Detection box overlays — user-controlled independently from inpaint masks */
   showDetBoxes: boolean;
   /** Non-destructive Before/After preview toggle */
   beforePreview: boolean;

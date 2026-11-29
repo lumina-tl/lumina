@@ -6,6 +6,12 @@ import { inpaint } from "./inpaint";
 import { translate } from "./translate";
 import { state } from "../state";
 import { canvas } from "../canvas/index";
+import * as i18n from "../i18n";
+import { ui } from "../ui";
+import { log } from "../logger";
+import { history } from "../history";
+import { project } from "../project";
+import { getSavePath, isDirty } from "../project/dirty";
 import type { PipelineStepInfo } from "./ocr";
 import type { Page } from "../../types";
 
@@ -36,27 +42,32 @@ type PipelineStageKey =
 
 interface PipelineStage {
   key: PipelineStageKey;
+  labelKey: string;
   run(stepInfo?: PipelineStepInfo): Promise<void>;
   hasWork?(page: Page): boolean;
 }
 
 const DETECTION_STAGE: PipelineStage = {
   key: "_pipelineDetectionDone",
+  labelKey: "pipeline.stageDetection",
   run: detection.run,
 };
 const OCR_STAGE: PipelineStage = {
   key: "_pipelineOcrDone",
+  labelKey: "pipeline.stageOcr",
   run: ocr.run,
   hasWork: (page) => page.textDetections.length > 0,
 };
 const TRANSLATION_STAGE: PipelineStage = {
   key: "_pipelineTranslationDone",
+  labelKey: "pipeline.stageTranslation",
   run: translate.run,
   hasWork: (page) =>
     page.textDetections.some((d) => (d.text || "").trim().length > 0),
 };
 const INPAINT_STAGE: PipelineStage = {
   key: "_pipelineInpaintDone",
+  labelKey: "pipeline.stageInpaint",
   run: inpaint.run,
   hasWork: (page) => page.textDetections.length > 0,
 };
@@ -96,13 +107,13 @@ async function runPipelineForOpenPages(
   stages: PipelineStage[],
   pagesToProcess: Page[] = [...state.pages],
   skipCompleted = true,
-): Promise<void> {
+): Promise<boolean> {
   if (
     _pipelineRunning ||
     state.isRunning ||
     pagesToProcess.length === 0
   ) {
-    return;
+    return false;
   }
   _pipelineRunning = true;
 
@@ -113,9 +124,11 @@ async function runPipelineForOpenPages(
   ) as HTMLButtonElement | null;
   const wasRunButtonDisabled = runButton?.disabled ?? false;
   if (runButton) runButton.disabled = true;
+  let failedStage: PipelineStage | null = null;
 
   try {
     for (const page of pages) {
+      if (failedStage) break;
       const pageIndex = state.pages.indexOf(page);
       if (pageIndex < 0) continue;
 
@@ -137,12 +150,34 @@ async function runPipelineForOpenPages(
         if (skipCompleted && page[stage.key]) continue;
         if (stage.hasWork && !stage.hasWork(page)) {
           page[stage.key] = true;
+          history.snapshotPage(page);
           continue;
         }
         page[stage.key] = false;
-        await stage.run({ current: i + 1, total: stages.length });
-        if (!page[stage.key]) break;
+        try {
+          await stage.run({ current: i + 1, total: stages.length });
+        } catch (error) {
+          page[stage.key] = false;
+          log.error(
+            "pipeline",
+            `${i18n.t(stage.labelKey)} failed: ${error instanceof Error ? error.message : String(error)}`,
+          );
+          history.snapshotPage(page);
+        }
+        if (!page[stage.key]) {
+          failedStage = stage;
+          break;
+        }
+        history.snapshotPage(page);
       }
+    }
+    if (failedStage) {
+      ui.toast(
+        i18n.t("pipeline.stopped", {
+          stage: i18n.t(failedStage.labelKey),
+        }),
+        "error",
+      );
     }
   } finally {
     try {
@@ -155,6 +190,14 @@ async function runPipelineForOpenPages(
       _pipelineRunning = false;
     }
   }
+  if (getSavePath()?.toLowerCase().endsWith(".lmi") && isDirty()) {
+    const saved = await project.save({ silent: true });
+    if (!saved) {
+      ui.toast(i18n.t("pipeline.progressSaveError"), "error");
+      return false;
+    }
+  }
+  return failedStage === null;
 }
 
 /** Load saved preset (default: full). */
@@ -228,25 +271,17 @@ export const pipeline = {
     const pagesToProcess =
       mode === "batch" ? [...state.pages] : active ? [active] : [];
     const skipCompleted = mode === "batch";
-    try {
-      if (id === "clean") {
-        const stages = options?.includeOcr
-          ? [DETECTION_STAGE, OCR_STAGE, TRANSLATION_STAGE, INPAINT_STAGE]
-          : [DETECTION_STAGE, INPAINT_STAGE];
-        await runPipelineForOpenPages(stages, pagesToProcess, skipCompleted);
-      } else {
-        await runPipelineForOpenPages(
-          [DETECTION_STAGE, OCR_STAGE, TRANSLATION_STAGE, INPAINT_STAGE],
-          pagesToProcess,
-          skipCompleted,
-        );
-      }
-    } finally {
-      if (id === "clean") {
-        state.showDetBoxes = false;
-        canvas.updateBoxToggle();
-        canvas.render();
-      }
+    if (id === "clean") {
+      const stages = options?.includeOcr
+        ? [DETECTION_STAGE, OCR_STAGE, TRANSLATION_STAGE, INPAINT_STAGE]
+        : [DETECTION_STAGE, INPAINT_STAGE];
+      await runPipelineForOpenPages(stages, pagesToProcess, skipCompleted);
+    } else {
+      await runPipelineForOpenPages(
+        [DETECTION_STAGE, OCR_STAGE, TRANSLATION_STAGE, INPAINT_STAGE],
+        pagesToProcess,
+        skipCompleted,
+      );
     }
   },
 };

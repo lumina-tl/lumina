@@ -105,6 +105,8 @@ function _serializePage(p: Page): string {
     inpaintMasks: p.inpaintMasks.map((m) => ({
       id: m.id,
       bbox: m.bbox,
+      sourceBox: m.sourceBox,
+      sourceType: m.sourceType,
       imagePath: m.imagePath,
       visible: m.visible,
       opacity: m.opacity,
@@ -140,6 +142,8 @@ interface PageSnapshot {
   inpaintMasks?: Array<{
     id: string;
     bbox: { x: number; y: number; w: number; h: number };
+    sourceBox?: { x: number; y: number; w: number; h: number };
+    sourceType?: string;
     imagePath: string;
     visible: boolean;
     opacity: number;

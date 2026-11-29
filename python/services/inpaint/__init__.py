@@ -57,6 +57,8 @@ def inpaint_boxes(
     model: str = DEFAULT_MODEL,
     mask_path: Optional[str] = None,
     on_progress: Optional[Callable[[int, int], None]] = None,
+    variant: int = 1,
+    force_ai: bool = False,
 ) -> list[dict]:
     """Inpaint every box and return per-patch RGBA PNG records.
 
@@ -72,6 +74,8 @@ def inpaint_boxes(
         output_dir,
         mask_path,
         on_progress=on_progress,
+        variant=variant,
+        force_ai=force_ai,
     )
 
 

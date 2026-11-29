@@ -14,6 +14,7 @@ import { checkUpdatesNow } from "../ui/auto-update";
 import { fontMarketModal } from "../font-market/modal";
 import { createIcons } from "../ui/icons";
 import * as storage from "../storage";
+import { ui } from "../ui";
 
 export const generalTab = {
   build(pane: HTMLElement): void {
@@ -164,6 +165,77 @@ export const generalTab = {
     ocrSel.addEventListener("change", function () {
       setOcrNormalizeMode(this.value as "none" | "lowercase" | "uppercase");
     });
+
+    // ── Model RAM target ──
+    const ramSection = document.createElement("div");
+    ramSection.className = "settings-section";
+    const ramRow = document.createElement("div");
+    ramRow.className = "field-row items-center justify-between mb-3";
+    const ramLabel = document.createElement("span");
+    ramLabel.className = "text-[0.78rem] text-text-primary";
+    ramLabel.dataset.i18n = "settings.ramBudget";
+    ramLabel.textContent = i18n.t("settings.ramBudget");
+    const ramWrap = document.createElement("div");
+    ramWrap.className = "flex items-center gap-1.5";
+    const ramInput = document.createElement("input");
+    ramInput.type = "number";
+    ramInput.id = "settings-ram-budget";
+    ramInput.min = "4";
+    ramInput.step = "1";
+    ramInput.className = "field-select";
+    ramInput.style.width = "76px";
+    const ramUnit = document.createElement("span");
+    ramUnit.className = "text-[0.68rem] text-text-muted";
+    ramUnit.dataset.i18n = "settings.ramBudgetUnit";
+    ramUnit.textContent = i18n.t("settings.ramBudgetUnit");
+    ramWrap.append(ramInput, ramUnit);
+    ramRow.append(ramLabel, ramWrap);
+    ramSection.appendChild(ramRow);
+    const ramHint = document.createElement("p");
+    ramHint.className = "text-[0.68rem] text-text-muted leading-relaxed";
+    ramHint.dataset.i18n = "settings.ramBudgetHint";
+    ramHint.textContent = i18n.t("settings.ramBudgetHint");
+    ramSection.appendChild(ramHint);
+    pane.appendChild(ramSection);
+
+    const savedRamBudget = Number(storage.getItem("lumina-ram-budget-gb"));
+    ramInput.value = String(
+      Number.isFinite(savedRamBudget) && savedRamBudget >= 4
+        ? savedRamBudget
+        : 8,
+    );
+    const readRamBudget = (): number => {
+      const ramGb = Number(ramInput.value);
+      const budgetGb =
+        Number.isFinite(ramGb) && ramGb >= 4 ? Math.floor(ramGb) : 4;
+      ramInput.value = String(budgetGb);
+      storage.setItem("lumina-ram-budget-gb", String(budgetGb));
+      return budgetGb;
+    };
+    const applyRamBudget = async (showError: boolean): Promise<boolean> => {
+      const budgetGb = readRamBudget();
+      try {
+        await window.lumina.apiPost("/system/memory-budget", {
+          ramGb: budgetGb,
+        });
+        return true;
+      } catch (error) {
+        if (showError) {
+          const message =
+            error instanceof Error ? error.message : String(error);
+          ui.toast(i18n.t("settings.ramBudgetError") + ": " + message, "error");
+        }
+        return false;
+      }
+    };
+    const syncInitialRamBudget = async () => {
+      for (let attempt = 0; attempt < 30; attempt++) {
+        if (await applyRamBudget(false)) return;
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+      }
+    };
+    void syncInitialRamBudget();
+    ramInput.addEventListener("change", () => void applyRamBudget(true));
 
     // Hydrate from persisted config
     const cfg = autosave.load();

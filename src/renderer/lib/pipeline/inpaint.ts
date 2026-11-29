@@ -5,6 +5,7 @@
  */
 import { state } from "../state";
 import * as i18n from "../i18n";
+import * as storage from "../storage";
 import { ui } from "../ui";
 import { history } from "../history";
 import { canvas } from "../canvas/index";
@@ -14,6 +15,11 @@ import { models } from "../models";
 import { log } from "../logger";
 import type { BBox, InpaintMask, Page } from "../../types";
 import type { PipelineStepInfo } from "./ocr";
+import { showInpaintVariants } from "./inpaint-variants";
+
+export const DET_BOXES_AFTER_INPAINT_KEY = "lumina-det-boxes-after-inpaint";
+
+let maskIdSequence = 0;
 
 /** Convert a Windows path to a loadable file:// URL */
 function fileUrl(p: string): string {
@@ -58,12 +64,25 @@ async function resolveCompositeImagePath(page: Page): Promise<string> {
 async function createMasks(
   page: Page,
   model: string,
-  boxes: BBox[] = page.textDetections.map((d) => d.bbox),
+  boxes: Array<BBox & { type?: string }> = page.textDetections.map((d) => ({
+    ...d.bbox,
+    type: d.type,
+  })),
   onProgress?: (p: { current: number; total: number }) => void,
-  opts?: { imagePath?: string; maskPath?: string | null },
+  opts?: {
+    imagePath?: string;
+    maskPath?: string | null;
+    variant?: number;
+    forceAi?: boolean;
+  },
 ): Promise<InpaintMask[]> {
   const result = await window.lumina.apiPostStream<{
-    patches?: Array<{ bbox: BBox; imagePath: string }>;
+    patches?: Array<{
+      bbox: BBox;
+      imagePath: string;
+      sourceBox?: BBox;
+      sourceType?: string;
+    }>;
     detail?: string;
     error?: string;
   }>(
@@ -73,17 +92,20 @@ async function createMasks(
       maskPath: opts?.maskPath !== undefined ? opts.maskPath : (page.maskPath ?? null),
       boxes,
       model,
+      variant: opts?.variant ?? 1,
+      forceAi: opts?.forceAi ?? false,
     },
     onProgress,
   );
   if (!result || !Array.isArray(result.patches))
     throw new Error(result?.detail || result?.error || "Inpaint failed");
 
-  const ts = Date.now();
   return Promise.all(
     result.patches.map(async (patch, i): Promise<InpaintMask> => ({
-      id: "mask-" + ts + "-" + i,
+      id: `mask-${Date.now()}-${maskIdSequence++}-${i}`,
       bbox: patch.bbox,
+      sourceBox: patch.sourceBox,
+      sourceType: patch.sourceType,
       imagePath: patch.imagePath,
       visible: true,
       opacity: 1,
@@ -172,14 +194,16 @@ export const inpaint = {
       log.debug("fe", `inpaint: done ${masks.length} patch(es)`);
 
       // Replace previous masks (re-run = fresh set of patches).
-      // Detection boxes stay in the page model but are no longer drawn —
-      // see render.ts (overlays only while masks.length === 0).
+      // Detection boxes remain available as a separate canvas overlay.
       page.inpaintMasks = masks;
       page._pipelineInpaintDone = true;
       page._cleanOnlyProcessed = true;
       state._inpaintLoaded = true;
+      state.showDetBoxes =
+        storage.getItem(DET_BOXES_AFTER_INPAINT_KEY) === "true";
       invalidateComposite(page.fileName);
 
+      canvas.updateBoxToggle();
       canvas.render();
       sidebar.render();
       history.snapshot();
@@ -192,6 +216,7 @@ export const inpaint = {
     } catch (err) {
       log.error("fe", `Inpaint: ${err}`);
       ui.dismissToast(loadingToast);
+      if (stepInfo) throw err;
       ui.toast(
         (err as Error).message || i18n.t("toast.inpaintFailed"),
         "error",
@@ -251,6 +276,96 @@ export const inpaint = {
         "error",
       );
       return false;
+    } finally {
+      state.isRunning = false;
+    }
+  },
+
+  /** Generate three AI variations for one existing mask and let the user choose. */
+  async retryMask(maskId: string): Promise<void> {
+    const page = state.getActivePage();
+    const oldMask = page?.inpaintMasks.find((mask) => mask.id === maskId);
+    if (!page || !oldMask || state.isRunning) return;
+
+    const matchingDetection = page.textDetections
+      .filter((detection) => {
+        const box = detection.bbox;
+        return (
+          box.x < oldMask.bbox.x + oldMask.bbox.w &&
+          box.x + box.w > oldMask.bbox.x &&
+          box.y < oldMask.bbox.y + oldMask.bbox.h &&
+          box.y + box.h > oldMask.bbox.y
+        );
+      })
+      .sort((a, b) => {
+        const centerDistance = (box: BBox) =>
+          Math.hypot(
+            box.x + box.w / 2 - (oldMask.bbox.x + oldMask.bbox.w / 2),
+            box.y + box.h / 2 - (oldMask.bbox.y + oldMask.bbox.h / 2),
+          );
+        return centerDistance(a.bbox) - centerDistance(b.bbox);
+      })[0];
+    const sourceBox =
+      oldMask.sourceBox ?? matchingDetection?.bbox ?? oldMask.bbox;
+    const sourceType = oldMask.sourceType ?? matchingDetection?.type;
+    const model = models.selectedModel("inpaint") || "lama_manga";
+    const variants: InpaintMask[] = [];
+    state.isRunning = true;
+    const loadingToast = ui.toast(
+      i18n.t("masks.retryProgress", { current: 0, total: 3 }),
+      "running",
+      0,
+    );
+    let toastVisible = true;
+    try {
+      for (let variant = 0; variant < 3; variant++) {
+        const generated = await createMasks(
+          page,
+          model,
+          [{ ...sourceBox, type: sourceType }],
+          (progress) => {
+            ui.updateToast(
+              loadingToast,
+              i18n.t("masks.retryProgress", {
+                current:
+                  variant + (progress.current >= progress.total ? 1 : 0),
+                total: 3,
+              }),
+            );
+          },
+          {
+            maskPath: sourceType ? page.maskPath ?? null : null,
+            variant,
+            forceAi: true,
+          },
+        );
+        if (!generated[0]) throw new Error(i18n.t("masks.retryFailed"));
+        variants.push(generated[0]);
+        ui.updateToast(
+          loadingToast,
+          i18n.t("masks.retryProgress", { current: variant + 1, total: 3 }),
+        );
+      }
+      ui.dismissToast(loadingToast);
+      toastVisible = false;
+      await showInpaintVariants(page, variants, async (replacement) => {
+        const index = page.inpaintMasks.findIndex((mask) => mask.id === maskId);
+        if (index < 0) throw new Error(i18n.t("masks.retryFailed"));
+        page.inpaintMasks[index] = replacement;
+        page._selectedMaskId = replacement.id;
+        invalidateComposite(page.fileName);
+        canvas.render();
+        sidebar.render();
+        history.snapshot();
+        ui.toast(i18n.t("masks.retryApplied"), "success", 3000);
+      });
+    } catch (error) {
+      if (toastVisible) ui.dismissToast(loadingToast);
+      log.error("fe", `Mask inpainting retry failed: ${error}`);
+      ui.toast(
+        error instanceof Error ? error.message : i18n.t("masks.retryFailed"),
+        "error",
+      );
     } finally {
       state.isRunning = false;
     }

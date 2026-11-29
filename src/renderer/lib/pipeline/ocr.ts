@@ -100,6 +100,7 @@ export const ocr = {
     } catch (err) {
       log.error("fe", `OCR: ${err}`);
       ui.dismissToast(loadingToast);
+      if (stepInfo) throw err;
       ui.toast((err as Error).message || i18n.t("toast.ocrFailed"), "error");
     } finally {
       state.isRunning = false;

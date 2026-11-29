@@ -191,6 +191,9 @@ export interface InpaintMask {
   id: string;
   /** Patch bbox in original-image pixel coords */
   bbox: BBox;
+  /** Original text box and class used to generate this patch. */
+  sourceBox?: BBox;
+  sourceType?: string;
   /** Absolute path to the RGBA patch PNG (RGB=result, A=feathered mask) */
   imagePath: string;
   visible: boolean;

@@ -7,6 +7,7 @@ import { createIcons } from "../../../ui/icons";
 import { removeEditor, getEditorSelection } from "./editor";
 import { getStyleAtSelection } from "./spans";
 import { fontDisplayName } from "../../../utils/font-loader";
+import * as i18n from "../../../i18n";
 import type { PageLayer } from "../../../../types";
 
 let _bar: HTMLDivElement | null = null;
@@ -159,7 +160,7 @@ export function showFormatBar(layerId: string): void {
   const fontBtn = document.createElement("button");
   fontBtn.id = "format-font-btn";
   fontBtn.className = "text-format-btn text-format-font-btn";
-  fontBtn.title = "Change font";
+  fontBtn.title = i18n.t("type.changeFont");
   fontBtn.addEventListener("mousedown", (e) => e.preventDefault());
   const fontName = fontDisplayName(typo.fontFamily);
   fontBtn.innerHTML = `<span>${fontName}</span><i data-lucide="chevron-down" class="w-3 h-3 ml-0.5 opacity-60"></i>`;

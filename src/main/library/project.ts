@@ -59,6 +59,8 @@ async function handleSave(
       inpaintMasks: p.inpaintMasks.map((m, j) => ({
         id: m.id,
         bbox: m.bbox,
+        sourceBox: m.sourceBox,
+        sourceType: m.sourceType,
         visible: m.visible,
         opacity: m.opacity,
         imageEntry: `patches/${String(i).padStart(3, "0")}-${String(j).padStart(3, "0")}.png`,
@@ -186,6 +188,8 @@ async function handleOpen(
       inpaintMasks: (inpaintMasks || []).map((m: any) => ({
         id: m.id,
         bbox: m.bbox,
+        sourceBox: m.sourceBox,
+        sourceType: m.sourceType,
         visible: m.visible,
         opacity: m.opacity,
         imagePath: path.join(extractDir, m.imageEntry as string),

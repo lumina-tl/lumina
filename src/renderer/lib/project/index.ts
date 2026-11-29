@@ -146,6 +146,8 @@ function buildPayload(
         inpaintMasks: p.inpaintMasks.map((m) => ({
           id: m.id,
           bbox: m.bbox,
+          sourceBox: m.sourceBox,
+          sourceType: m.sourceType,
           imagePath: m.imagePath,
           visible: m.visible,
           opacity: m.opacity,

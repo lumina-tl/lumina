@@ -34,6 +34,7 @@ from schemas import (
     InpaintResponse,
     SystemResourcesResponse,
     UnloadModelsRequest,
+    MemoryBudgetRequest,
 )
 
 from utils.logger import log
@@ -143,6 +144,14 @@ def device_configure(req: DeviceConfigureRequest):
 from utils.memory import ModelTracker
 
 _tracker = ModelTracker()
+
+
+@app.post("/system/memory-budget")
+def set_system_memory_budget(req: MemoryBudgetRequest):
+    """Set the approximate RAM target used for idle-model eviction."""
+    _tracker.set_ram_budget_gb(req.ramGb)
+    return {"ramGb": _tracker.ram_budget_gb}
+
 
 def _register_models() -> None:
     """Register model kinds with their unload functions (lazy, one-time)."""
@@ -343,6 +352,8 @@ def inpaint(req: InpaintRequest):
             [b.model_dump() for b in req.boxes],
             model=req.model,
             mask_path=req.maskPath,
+            variant=req.variant,
+            force_ai=req.forceAi,
         )
         return InpaintResponse(
             patches=[InpaintPatch.model_validate(p) for p in patches]
@@ -385,6 +396,8 @@ def inpaint_stream(req: InpaintRequest):
                     model=req.model,
                     mask_path=req.maskPath,
                     on_progress=on_progress,
+                    variant=req.variant,
+                    force_ai=req.forceAi,
                 )
                 results = [
                     InpaintPatch.model_validate(p).model_dump()

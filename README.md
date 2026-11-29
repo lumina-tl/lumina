@@ -30,9 +30,9 @@ See the [documentation website](https://lumina.navierr.dev/) for guides and deta
 - **Full manual control** — re-order/resize detected boxes, re-translate lines with surrounding dialogue context, edit or remove inpaint masks, and cancel in-place text edits with Escape.
 - **Rich text & typography** — character-level formatting (multi-color, multi-font, weight, italic), floating formatting toolbar, rotated in-place editor matching text slant, and auto-fit sizing.
 - **Font Market & Recommendations** — built-in catalog with 47 curated manga fonts (Dialogue, Scream, Whisper, SFX) and live search across 1,960+ Google Fonts, supporting one-click in-app or system user-space installation (Windows and Linux) with instant glyph preview.
-- **Content-aware inpainting** — text-instance masking plus full-page binary text segmentation (`rfdetr_seg`).
+- **Content-aware inpainting** — text-instance masking plus full-page binary text segmentation (`rfdetr_seg`), solid-color bubble fast-fill, and per-mask retry with 3 AI variants and optional blending.
 - **Selection tools** — lasso and rectangle with multi-selection (Shift add, Alt subtract), transform controls, and quick actions (clean area / erase masks).
-- **Flexible export** — export pages to PNG, JPG, multi-page PDF documents, or layered Photoshop (PSD) files with editable text artboards.
+- **Flexible export** — export pages to PNG, JPG, WebP, multi-page PDF documents, or layered Photoshop (PSD) files with editable text artboards.
 - **Hardware resource monitor** — real-time status bar monitor for CPU, RAM, GPU VRAM (via NVML), active models, and automatic memory-pressure LRU eviction.
 - **Context-aware translation** — whole-page dialogue awareness and cross-page context continuity across chapter transitions.
 - **Cross-platform desktop support** — native support for Windows and Linux with Wayland and X11 auto-detection.
@@ -157,7 +157,7 @@ The models directory is resolved in this order: the `LUMINA_MODEL_DIR` environme
 
 "Ready" models are stable; "In development" models work but may still have rough edges.
 
-Models can be installed or deleted from disk anytime in Settings → Models. Memory is managed dynamically via native NVML/Win32 queries with automatic LRU eviction above 80% usage threshold.
+Models can be installed or deleted from disk anytime in Settings → Models. Memory is managed dynamically via native NVML/Win32 queries with automatic LRU eviction above the 80% system memory threshold or the configurable **Model RAM target** (minimum 4 GB, default 8 GB) in Settings → General.
 
 `anglenet` is a tiny global model (~2 MB) that the app auto-downloads in the background on first launch (it also shows up in the model check endpoint, so it can be fetched again manually if needed). It measures the slant of each detected text crop so typesetting can rotate translated text to match the original (`textAngle`); if the file is missing, slant falls back to the PCA heuristic.
 
@@ -181,7 +181,8 @@ Lumina uses ONNX Runtime with GPU support where available.
 
 - **One execution provider per environment.** The DirectML and CUDA wheels cannot coexist in a single Python environment. Two installers ship, one per provider: the universal DirectML installer and the NVIDIA-only CUDA installer (see [Installers](#installers)).
 - **`LUMINA_EP` environment variable** overrides the runtime preference: `auto` (CUDA → DirectML → CPU, falling back per wheel), `cuda` (CUDA, falling back to CPU — never DirectML), `dml`, or `cpu`.
-- **Per-model preferences** are baked into each model's configuration. Some models cannot run on certain providers: `lama` is CPU-only (GPU acceleration is ignored when enabled), `lama_manga` and `paddleocr_vl` never use DirectML (CUDA when available, otherwise CPU), and some OCR models keep their autoregressive decoder on CPU regardless of the chosen provider.
+- **AMD Radeon on Windows uses DirectML for models configured with `auto`**, including RT-DETR, RF-DETR, PP-OCRv6, and the vision encoders for MangaOCR and Baberu; their autoregressive decoders remain on CPU. `lama` is CPU-only, while `lama_manga` and `paddleocr_vl` avoid DirectML due to known incompatibilities and therefore use CPU on AMD.
+- When switching from the CUDA installer to DirectML, Lumina now uses the provider bundled with the current installer even if an old CUDA runtime remains in user data.
 
 ## Installers & Packages
 
@@ -219,9 +220,11 @@ A `.lmi` file is a zip archive containing a `project.json` manifest plus page im
 
 - Node.js v22+ (for Electron, esbuild, TypeScript)
 - Python 3.13 (Windows) or Python 3.12 (Linux)
+- 8 GB RAM as a practical minimum; 16 GB is recommended for large pages or keeping more models loaded. Usage depends on the models, resolution, and whether inference uses CPU or GPU.
 - A GPU execution provider, if GPU acceleration is wanted:
   - NVIDIA: CUDA-enabled driver plus the `onnxruntime-gpu[cuda,cudnn]` wheel
-  - Otherwise: the `onnxruntime-directml` wheel (any GPU) or plain CPU
+  - AMD Radeon and Intel on Windows: the DirectML installer (`Lumina-Setup-DML`) or `onnxruntime-directml`; NVIDIA can use CUDA or DirectML
+  - CPU: run without GPU acceleration
 - Model files placed in the models directory (or downloaded through Settings → Models once the app runs)
 
 ### Setup

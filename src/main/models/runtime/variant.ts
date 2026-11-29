@@ -57,12 +57,24 @@ export function activeOrtDir(): string | null {
   const has = (d: string) => fs.existsSync(path.join(d, "onnxruntime"));
   const res = process.resourcesPath;
   const userCuda = cudaDir();
-  if (has(userCuda)) return userCuda;
+  const variant = installerVariant();
   const bundledCuda = path.join(res, "ort", "cuda");
-  if (has(bundledCuda)) return bundledCuda;
   const bundledDml = path.join(res, "ort", "dml");
-  if (has(bundledDml)) return bundledDml;
   const bundledCpu = path.join(res, "ort", "cpu");
+
+  // A CUDA runtime left in user data must not override the provider bundled
+  // with the currently installed app (for example after switching to DML).
+  if (variant === "dml") return has(bundledDml) ? bundledDml : null;
+  if (variant === "cpu") return has(bundledCpu) ? bundledCpu : null;
+  if (variant === "cuda") {
+    if (has(userCuda)) return userCuda;
+    if (has(bundledCuda)) return bundledCuda;
+    return null;
+  }
+
+  if (has(userCuda)) return userCuda;
+  if (has(bundledCuda)) return bundledCuda;
+  if (has(bundledDml)) return bundledDml;
   if (has(bundledCpu)) return bundledCpu;
   return null;
 }

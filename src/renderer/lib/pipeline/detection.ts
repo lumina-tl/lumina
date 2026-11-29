@@ -123,6 +123,7 @@ export const detection = {
     } catch (err) {
       log.error("fe", `Detection: ${err}`);
       ui.dismissToast(loadingToast);
+      if (stepInfo) throw err;
       ui.toast((err as Error).message || i18n.t("toast.detectFailed"), "error");
     } finally {
       state.isRunning = false;

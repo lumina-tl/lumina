@@ -1,7 +1,11 @@
 """Shared Pydantic schemas for request/response models."""
 from __future__ import annotations
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+
+
+class MemoryBudgetRequest(BaseModel):
+    ramGb: float = Field(ge=4)
 
 
 class Bbox(BaseModel):
@@ -9,6 +13,10 @@ class Bbox(BaseModel):
     y: int
     w: int
     h: int
+
+
+class InpaintBox(Bbox):
+    type: str | None = None
 
 
 class TextDetection(BaseModel):
@@ -96,15 +104,19 @@ class TranslateResponse(BaseModel):
 
 class InpaintRequest(BaseModel):
     imagePath: str
-    boxes: list[Bbox]
+    boxes: list[InpaintBox]
     model: str = "lama"
     # Optional full-page binary text mask from /detect — skips Otsu masking
     maskPath: str | None = None
+    variant: int = Field(default=1, ge=0, le=2)
+    forceAi: bool = False
 
 
 class InpaintPatch(BaseModel):
     bbox: Bbox
     imagePath: str
+    sourceBox: Bbox | None = None
+    sourceType: str | None = None
 
 
 class InpaintResponse(BaseModel):

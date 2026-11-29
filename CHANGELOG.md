@@ -28,9 +28,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Pen tool line mode and stroke styles.** Added a Line mode to the Pen tool for open paths with Shift-snap 45° angles, plus stroke dash presets (`Solid`, `Dashed`, `Dotted`, `Dash-Dot`), line cap/join options, and stroke width up to 200 px.
 - **Layer copy, cut, and paste across pages.** Copy (`Ctrl+C`), cut (`Ctrl+X`), and paste (`Ctrl+V`) selected text, shape, and image layers within a page or across different pages.
 - **Before / After preview toggle.** Added a non-destructive `Before` toggle button next to the zoom controls (shortcut `\`) to preview the original unedited page without altering layer visibility.
+- **WebP export.** Added WebP as an image export format with quality control and file size estimation (thanks @AlanSanchez06).
+- **Model RAM target.** Added a configurable RAM budget (minimum 4 GB, default 8 GB) in Settings → General to unload idle AI models when backend memory usage exceeds the target (thanks @AlanSanchez06).
+- **Inpaint retry variants & blending.** Right-click any inpaint mask in the sidebar to generate 3 AI cleanup variations and apply one or blend two together (thanks @AlanSanchez06).
 
 ### Changed
 
+- **Solid-color bubble cleanup.** Uniform-background speech bubbles are now cleaned directly without loading the LaMa ONNX model, speeding up cleanup and saving memory (thanks @AlanSanchez06).
+- **Pipeline stage snapshots & auto-save.** Pipeline runs now snapshot history after each stage, report the exact failing stage on error, and silently save open `.lmi` projects on completion (thanks @AlanSanchez06).
+- **Post-inpaint detection box toggle.** The detection box visibility toggle in the pipeline bar remains enabled after inpainting so boxes can still be inspected on demand (thanks @AlanSanchez06).
 - **Inverted text tool cursor.** Replaced the default OS text cursor on the canvas with an inverted I-beam reticle for better visibility across light and dark pages.
 - **Scroll-wheel numeric controls.** Tool option inputs and sliders (stroke width, brush size, opacity, hardness, tolerance) now support mouse-wheel adjustments (hold `Shift` for larger steps).
 - **Visible update installation progress.** App updates now show a visible progress bar during installation and provide in-app status feedback.
@@ -51,6 +57,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **AMD/Intel GPU provider selection.** Avoided selecting `CUDAExecutionProvider` on non-NVIDIA Windows GPUs so DirectML is chosen without a slow fallback.
 - **Stage recreation cursor handlers.** Rebound hover and selection handlers whenever the Konva stage is recreated after closing all pages.
 - **Backend startup error reporting.** Added Python interpreter validation (`LUMINA_PYTHON` support) and clearer startup/model-registry error messages.
+- **DirectML vs CUDA runtime selection.** Fixed leftover CUDA runtimes in user data overriding the provider bundled with a newly installed DirectML build (thanks @AlanSanchez06).
+- **Spanish & Indonesian UI localization.** Completed Spanish translations for the Font Market and release notes, and synchronized missing Indonesian UI keys (thanks @AlanSanchez06).
 
 ## [0.6.0] - 23-11-2026
 
