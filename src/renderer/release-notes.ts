@@ -18,6 +18,10 @@ export interface DeveloperNotice {
 }
 
 export const changelogEs: Record<string, { title: string; desc: string }> = {
+  "Text gradients.": {
+    title: "Degradados en el texto.",
+    desc: "Añade controles para activar un degradado y elegir los colores inicial y final en el inspector de tipografía.",
+  },
   "Adaptive paint cursor.": {
     title: "Cursor adaptable para el pincel.",
     desc: "El círculo del pincel y la cruz invierten automáticamente sus colores según el fondo del canvas para permanecer visibles sobre páginas claras.",
@@ -150,6 +154,10 @@ export const changelogEs: Record<string, { title: string; desc: string }> = {
     title: "Conversión de selecciones en cuadros de detección.",
     desc: "Al convertir una selección rectangular o de lazo en un cuadro de detección, se mantiene activa la herramienta de dibujo para crear más cuadros rápidamente.",
   },
+  "Cleanup mask prompt on paint.": {
+    title: "Aviso para crear la máscara de limpieza.",
+    desc: "Al usar el pincel, el borrador o el cubo sin una máscara de limpieza existente, aparece una confirmación para crearla inmediatamente.",
+  },
   "AMD/Intel GPU provider selection.": {
     title: "Selección del proveedor de GPU para AMD e Intel.",
     desc: "Evita seleccionar CUDA en GPU que no sean NVIDIA en Windows, para que se use DirectML sin recurrir a una alternativa más lenta.",
@@ -193,6 +201,14 @@ export const changelogEs: Record<string, { title: string; desc: string }> = {
   "Spanish & Indonesian UI localization.": {
     title: "Localización en español e indonesio.",
     desc: "Completa las traducciones al español del mercado de fuentes y notas de la versión, y sincroniza las claves faltantes en indonesio (gracias a @AlanSanchez06).",
+  },
+  "Text box premature line wrapping.": {
+    title: "Ajuste de líneas en cuadros de texto.",
+    desc: "Corrige los saltos de línea prematuros en cuadros manuales y redimensionados para usar el ancho completo del cuadro.",
+  },
+  "PaddleOCR-VL OCR model.": {
+    title: "Modelo OCR PaddleOCR-VL eliminado.",
+    desc: "Elimina el modelo experimental PaddleOCR-VL, su dependencia `tokenizers` y la documentación asociada.",
   },
 };
 
