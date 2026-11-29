@@ -136,7 +136,7 @@ export function applyTextSelection(idx: number | null): void {
 
   groupRegistry.clearTextTransformers();
   const layer1 = canvas.getLayer();
-  if (layer1 && state.showDetBoxes && page.inpaintMasks.length === 0) {
+  if (layer1 && state.showDetBoxes) {
     indices.forEach((i) => {
       const g = textGroups[i];
       if (g) {

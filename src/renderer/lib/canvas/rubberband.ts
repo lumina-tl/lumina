@@ -168,7 +168,7 @@ export function bindRubberband(): void {
       );
     };
 
-    const isDetMode = state.showDetBoxes && page.inpaintMasks.length === 0;
+    const isDetMode = state.showDetBoxes;
 
     if (isDetMode) {
       const hitIndices: number[] = [];

@@ -212,7 +212,7 @@ canvas._initKeyboard = function (): void {
       const page = state.getActivePage();
       if (!page) return;
 
-      const isDetMode = state.showDetBoxes && page.inpaintMasks.length === 0;
+      const isDetMode = state.showDetBoxes;
       if (isDetMode) {
         const indices =
           page._selectedTextIndices && page._selectedTextIndices.length > 0
@@ -311,8 +311,7 @@ canvas.updateBoxToggle = function (): void {
   const page = state.getActivePage();
   const hasDet =
     !!page && !!page.textDetections && page.textDetections.length > 0;
-  const hasMask = !!page && !!page.inpaintMasks && page.inpaintMasks.length > 0;
-  btn.disabled = !hasDet || hasMask;
+  btn.disabled = !hasDet;
   btn.classList.toggle("active", !!state.showDetBoxes);
 };
 

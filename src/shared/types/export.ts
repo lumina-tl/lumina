@@ -5,7 +5,7 @@ export interface ExportImageFile {
 }
 
 export interface ExportPayload {
-  format: "png" | "jpg" | "pdf";
+  format: "png" | "jpg" | "webp" | "pdf";
   quality: number;
   folderName: string;
   files: ExportImageFile[];

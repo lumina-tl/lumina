@@ -85,6 +85,31 @@ class TestModelTracker:
         u1.assert_called_once()
         u2.assert_not_called()
 
+    def test_evicts_idle_models_over_process_ram_budget(self):
+        t = self._make_tracker(ram_budget_gb=4, min_loaded=1)
+        u1 = MagicMock()
+        u2 = MagicMock()
+        t.register("detect", u1)
+        t.register("ocr", u2)
+        t.touch("detect")
+        time.sleep(0.01)
+        t.touch("ocr")
+
+        with (
+            patch("utils.memory.get_memory_usage", return_value=(0.20, "ram")),
+            patch("utils.memory._query_process_ram_bytes", return_value=5 * 1024**3),
+        ):
+            evicted = t.evict_if_needed()
+
+        assert evicted == 1
+        u1.assert_called_once()
+        u2.assert_not_called()
+
+    def test_ram_budget_is_clamped_to_minimum(self):
+        t = self._make_tracker()
+        t.set_ram_budget_gb(2)
+        assert t.ram_budget_gb == 4
+
     def test_respects_min_loaded(self):
         t = self._make_tracker(min_loaded=2)
         u1 = MagicMock()

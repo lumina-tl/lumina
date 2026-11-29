@@ -163,7 +163,8 @@ Lumina utiliza ONNX Runtime con soporte GPU cuando está disponible.
 
 - **Un proveedor de ejecución por entorno.** Las ruedas DirectML y CUDA no pueden coexistir en el mismo entorno Python. Se distribuyen dos instaladores: DirectML universal y CUDA exclusivo para NVIDIA (consulta [Instaladores](#instaladores)).
 - **La variable `LUMINA_EP`** reemplaza la preferencia de ejecución: `auto` (CUDA → DirectML → CPU, según las ruedas disponibles), `cuda` (CUDA y luego CPU, nunca DirectML), `dml` o `cpu`.
-- **Las preferencias por modelo** se incluyen en la configuración. Algunos modelos no admiten determinados proveedores: `lama` solo usa CPU, `lama_manga` y `paddleocr_vl` nunca usan DirectML y varios modelos OCR mantienen el decodificador autorregresivo en CPU.
+- **AMD Radeon en Windows usa DirectML en los modelos compatibles con `auto`**, incluidos RT-DETR, RF-DETR, PP-OCRv6 y los codificadores visuales de MangaOCR y Baberu; sus decodificadores autorregresivos permanecen en CPU. `lama` es solo CPU, mientras que `lama_manga` y `paddleocr_vl` evitan DirectML por incompatibilidades conocidas y también usan CPU en AMD.
+- Al cambiar del instalador CUDA al de DirectML, Lumina usa el proveedor incluido en el instalador actual aunque quede un runtime CUDA antiguo en los datos del usuario.
 
 ## Instaladores y paquetes
 
@@ -201,9 +202,11 @@ Un `.lmi` es un archivo ZIP que contiene `project.json`, las imágenes de las p�
 
 - Node.js v22 o superior, para Electron, esbuild y TypeScript.
 - Python 3.13 en Windows o Python 3.12 en Linux.
+- 8 GB de RAM como mínimo práctico; se recomiendan 16 GB para páginas grandes o para mantener más modelos cargados. El uso depende de los modelos, la resolución y si se usa CPU o GPU.
 - Un proveedor GPU, si se desea acelerar la ejecución:
   - NVIDIA: controlador con CUDA y rueda `onnxruntime-gpu[cuda,cudnn]`.
-  - Otros sistemas: rueda `onnxruntime-directml` o CPU.
+  - AMD Radeon e Intel en Windows: instalador DirectML (`Lumina-Setup-DML`) o rueda `onnxruntime-directml`; NVIDIA puede usar CUDA o DirectML.
+  - CPU: ejecución sin aceleración GPU.
 - Archivos de modelos en el directorio configurado o descargados desde Ajustes → Modelos.
 
 ### Configuración

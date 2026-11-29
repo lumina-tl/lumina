@@ -193,6 +193,56 @@ class _MemoryStatusEx(ctypes.Structure):
     ]
 
 
+class _ProcessMemoryCountersEx(ctypes.Structure):
+    _fields_ = [
+        ("cb", ctypes.c_ulong),
+        ("PageFaultCount", ctypes.c_ulong),
+        ("PeakWorkingSetSize", ctypes.c_size_t),
+        ("WorkingSetSize", ctypes.c_size_t),
+        ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
+        ("QuotaPagedPoolUsage", ctypes.c_size_t),
+        ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+        ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+        ("PagefileUsage", ctypes.c_size_t),
+        ("PeakPagefileUsage", ctypes.c_size_t),
+        ("PrivateUsage", ctypes.c_size_t),
+    ]
+
+
+def _query_process_ram_bytes() -> Optional[int]:
+    """Return this backend's resident memory in bytes where supported."""
+    if sys.platform.startswith("linux"):
+        try:
+            with open("/proc/self/status", "r", encoding="utf-8") as f:
+                for line in f:
+                    if line.startswith("VmRSS:"):
+                        return int(line.split()[1]) * 1024
+        except (OSError, ValueError, IndexError):
+            return None
+        return None
+    if sys.platform != "win32":
+        return None
+    try:
+        kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined]
+        psapi = ctypes.windll.psapi  # type: ignore[attr-defined]
+        counters = _ProcessMemoryCountersEx()
+        counters.cb = ctypes.sizeof(counters)
+        psapi.GetProcessMemoryInfo.argtypes = [
+            ctypes.c_void_p,
+            ctypes.POINTER(_ProcessMemoryCountersEx),
+            ctypes.c_ulong,
+        ]
+        psapi.GetProcessMemoryInfo.restype = ctypes.c_int
+        process = kernel32.GetCurrentProcess()
+        if not psapi.GetProcessMemoryInfo(
+            process, ctypes.byref(counters), counters.cb
+        ):
+            return None
+        return int(counters.WorkingSetSize)
+    except Exception:
+        return None
+
+
 def _read_linux_meminfo() -> Optional[tuple[int, int]]:
     """Return (used_bytes, total_bytes) from /proc/meminfo on Linux."""
     try:
@@ -455,6 +505,7 @@ class ModelTracker:
         threshold: float = DEFAULT_THRESHOLD,
         min_loaded: int = MIN_LOADED,
         idle_ttl: int = IDLE_TTL,
+        ram_budget_gb: float = 8.0,
     ):
         self._lock = threading.Lock()
         self._access: dict[str, float] = {}  # kind → last access time
@@ -462,6 +513,11 @@ class ModelTracker:
         self.threshold = threshold
         self.min_loaded = min_loaded
         self.idle_ttl = idle_ttl
+        self.ram_budget_gb = max(4.0, ram_budget_gb)
+
+    def set_ram_budget_gb(self, ram_gb: float) -> None:
+        """Set the approximate resident-memory target for this process."""
+        self.ram_budget_gb = max(4.0, float(ram_gb))
 
     def register(self, kind: str, unload_fn: Callable[[], None]) -> None:
         """Register a model kind with its unload function."""
@@ -481,7 +537,13 @@ class ModelTracker:
         ratio, source = get_memory_usage()
         if ratio is not None:
             log.debug(f"Memory usage: {ratio:.0%} ({source})")
-        if ratio is None or ratio < self.threshold:
+        process_ram = _query_process_ram_bytes()
+        over_process_budget = (
+            process_ram is not None
+            and process_ram > self.ram_budget_gb * (1024**3)
+        )
+        over_system_threshold = ratio is not None and ratio >= self.threshold
+        if not over_process_budget and not over_system_threshold:
             return 0
 
         with self._lock:
@@ -509,7 +571,12 @@ class ModelTracker:
                     evicted += 1
                     log.info(
                         f"Evicted idle model '{kind}' "
-                        f"(memory {ratio:.0%} > {self.threshold:.0%})"
+                        + (
+                            f"(backend RAM {process_ram / (1024**3):.1f} GB "
+                            f"> {self.ram_budget_gb:.1f} GB target)"
+                            if over_process_budget and process_ram is not None
+                            else f"(system memory {ratio:.0%} > {self.threshold:.0%})"
+                        )
                     )
                 except Exception as e:
                     log.debug(f"Eviction of '{kind}' failed: {e}")

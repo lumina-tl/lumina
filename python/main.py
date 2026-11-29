@@ -34,6 +34,7 @@ from schemas import (
     InpaintResponse,
     SystemResourcesResponse,
     UnloadModelsRequest,
+    MemoryBudgetRequest,
 )
 
 from utils.logger import log
@@ -143,6 +144,14 @@ def device_configure(req: DeviceConfigureRequest):
 from utils.memory import ModelTracker
 
 _tracker = ModelTracker()
+
+
+@app.post("/system/memory-budget")
+def set_system_memory_budget(req: MemoryBudgetRequest):
+    """Set the approximate RAM target used for idle-model eviction."""
+    _tracker.set_ram_budget_gb(req.ramGb)
+    return {"ramGb": _tracker.ram_budget_gb}
+
 
 def _register_models() -> None:
     """Register model kinds with their unload functions (lazy, one-time)."""

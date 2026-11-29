@@ -1,7 +1,11 @@
 """Shared Pydantic schemas for request/response models."""
 from __future__ import annotations
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+
+
+class MemoryBudgetRequest(BaseModel):
+    ramGb: float = Field(ge=4)
 
 
 class Bbox(BaseModel):

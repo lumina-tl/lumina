@@ -36,6 +36,7 @@
   "export.titleAll": "Exportar todo",
   "export.png": "PNG",
   "export.jpg": "JPG",
+  "export.webp": "WebP",
   "export.quality": "Calidad",
   "export.cancel": "Cancelar",
   "export.export": "Exportar",
@@ -109,6 +110,10 @@
   "settings.ocrNormLower": "Minúsculas",
   "settings.ocrNormUpper": "Mayúsculas",
   "settings.ocrNormHint": "Ajusta el uso de mayúsculas del texto reconocido por OCR. Solo se aplica a los nuevos resultados de OCR.",
+  "settings.ramBudget": "Objetivo de RAM para modelos",
+  "settings.ramBudgetUnit": "GB",
+  "settings.ramBudgetHint": "Mínimo 4 GB. Al superar este objetivo, Lumina descarga modelos inactivos para reducir el uso de RAM. Es una preferencia aproximada, no un límite del sistema; más RAM permite mantener más modelos cargados y reduce recargas.",
+  "settings.ramBudgetError": "No se pudo aplicar el objetivo de RAM",
 
   "landing.title": "Editor de traducción de manga",
   "landing.subtitle": "Importa una página para comenzar",

@@ -109,6 +109,7 @@ export function buildModal(): void {
           <div class="export-format" id="export-format">
             <button class="btn export-opt active" data-fmt="png" data-i18n="export.png">PNG</button>
             <button class="btn export-opt" data-fmt="jpg" data-i18n="export.jpg">JPG</button>
+            <button class="btn export-opt" data-fmt="webp" data-i18n="export.webp">WebP</button>
             <button class="btn export-opt" data-fmt="pdf" data-i18n="export.pdf">PDF</button>
           </div>
           <div class="export-quality hidden" id="export-quality">
@@ -219,7 +220,7 @@ export function buildModal(): void {
         x.classList.toggle("active", x === b);
       });
       const q = document.getElementById("export-quality");
-      if (q) q.classList.toggle("hidden", st.format !== "jpg");
+      if (q) q.classList.toggle("hidden", st.format !== "jpg" && st.format !== "webp");
       renderInfo();
     });
   });

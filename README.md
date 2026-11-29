@@ -181,7 +181,8 @@ Lumina uses ONNX Runtime with GPU support where available.
 
 - **One execution provider per environment.** The DirectML and CUDA wheels cannot coexist in a single Python environment. Two installers ship, one per provider: the universal DirectML installer and the NVIDIA-only CUDA installer (see [Installers](#installers)).
 - **`LUMINA_EP` environment variable** overrides the runtime preference: `auto` (CUDA → DirectML → CPU, falling back per wheel), `cuda` (CUDA, falling back to CPU — never DirectML), `dml`, or `cpu`.
-- **Per-model preferences** are baked into each model's configuration. Some models cannot run on certain providers: `lama` is CPU-only (GPU acceleration is ignored when enabled), `lama_manga` and `paddleocr_vl` never use DirectML (CUDA when available, otherwise CPU), and some OCR models keep their autoregressive decoder on CPU regardless of the chosen provider.
+- **AMD Radeon on Windows uses DirectML for models configured with `auto`**, including RT-DETR, RF-DETR, PP-OCRv6, and the vision encoders for MangaOCR and Baberu; their autoregressive decoders remain on CPU. `lama` is CPU-only, while `lama_manga` and `paddleocr_vl` avoid DirectML due to known incompatibilities and therefore use CPU on AMD.
+- When switching from the CUDA installer to DirectML, Lumina now uses the provider bundled with the current installer even if an old CUDA runtime remains in user data.
 
 ## Installers & Packages
 
@@ -219,9 +220,11 @@ A `.lmi` file is a zip archive containing a `project.json` manifest plus page im
 
 - Node.js v22+ (for Electron, esbuild, TypeScript)
 - Python 3.13 (Windows) or Python 3.12 (Linux)
+- 8 GB RAM as a practical minimum; 16 GB is recommended for large pages or keeping more models loaded. Usage depends on the models, resolution, and whether inference uses CPU or GPU.
 - A GPU execution provider, if GPU acceleration is wanted:
   - NVIDIA: CUDA-enabled driver plus the `onnxruntime-gpu[cuda,cudnn]` wheel
-  - Otherwise: the `onnxruntime-directml` wheel (any GPU) or plain CPU
+  - AMD Radeon and Intel on Windows: the DirectML installer (`Lumina-Setup-DML`) or `onnxruntime-directml`; NVIDIA can use CUDA or DirectML
+  - CPU: run without GPU acceleration
 - Model files placed in the models directory (or downloaded through Settings → Models once the app runs)
 
 ### Setup

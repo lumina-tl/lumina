@@ -101,7 +101,11 @@ function fmtBytes(b: number): string {
 export function estSize(page: Page): string {
   const px = page.naturalWidth * page.naturalHeight;
   const bytes =
-    st.format === "jpg" ? px * 3 * (0.08 + (st.quality / 100) * 0.25) : px * 2;
+    st.format === "jpg"
+      ? px * 3 * (0.08 + (st.quality / 100) * 0.25)
+      : st.format === "webp"
+        ? px * (0.12 + (st.quality / 100) * 0.18)
+        : px * 2;
   return fmtBytes(bytes);
 }
 
@@ -229,15 +233,22 @@ export async function renderPageToCanvas(
   return out;
 }
 
-/** Encode one rendered page as PNG or JPEG bytes. */
+/** Encode one rendered page as PNG, JPEG, or WebP bytes. */
 export async function renderPage(
   page: Page,
-  format: "png" | "jpg",
+  format: "png" | "jpg" | "webp",
   quality: number,
 ): Promise<Uint8Array> {
   const c = await renderPageToCanvas(page);
   if (format === "png") {
     return dataUrlToBytes(c.toDataURL("image/png"));
+  }
+  if (format === "webp") {
+    const dataUrl = c.toDataURL("image/webp", quality / 100);
+    if (!dataUrl.startsWith("data:image/webp;")) {
+      throw new Error("WebP export is not supported");
+    }
+    return dataUrlToBytes(dataUrl);
   }
   // JPEG has no alpha — composite over white like a flattened export.
   const jc = document.createElement("canvas");

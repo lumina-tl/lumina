@@ -257,25 +257,17 @@ export const pipeline = {
     const pagesToProcess =
       mode === "batch" ? [...state.pages] : active ? [active] : [];
     const skipCompleted = mode === "batch";
-    try {
-      if (id === "clean") {
-        const stages = options?.includeOcr
-          ? [DETECTION_STAGE, OCR_STAGE, TRANSLATION_STAGE, INPAINT_STAGE]
-          : [DETECTION_STAGE, INPAINT_STAGE];
-        await runPipelineForOpenPages(stages, pagesToProcess, skipCompleted);
-      } else {
-        await runPipelineForOpenPages(
-          [DETECTION_STAGE, OCR_STAGE, TRANSLATION_STAGE, INPAINT_STAGE],
-          pagesToProcess,
-          skipCompleted,
-        );
-      }
-    } finally {
-      if (id === "clean") {
-        state.showDetBoxes = false;
-        canvas.updateBoxToggle();
-        canvas.render();
-      }
+    if (id === "clean") {
+      const stages = options?.includeOcr
+        ? [DETECTION_STAGE, OCR_STAGE, TRANSLATION_STAGE, INPAINT_STAGE]
+        : [DETECTION_STAGE, INPAINT_STAGE];
+      await runPipelineForOpenPages(stages, pagesToProcess, skipCompleted);
+    } else {
+      await runPipelineForOpenPages(
+        [DETECTION_STAGE, OCR_STAGE, TRANSLATION_STAGE, INPAINT_STAGE],
+        pagesToProcess,
+        skipCompleted,
+      );
     }
   },
 };

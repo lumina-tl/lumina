@@ -172,8 +172,7 @@ export const inpaint = {
       log.debug("fe", `inpaint: done ${masks.length} patch(es)`);
 
       // Replace previous masks (re-run = fresh set of patches).
-      // Detection boxes stay in the page model but are no longer drawn —
-      // see render.ts (overlays only while masks.length === 0).
+      // Detection boxes remain available as a separate canvas overlay.
       page.inpaintMasks = masks;
       page._pipelineInpaintDone = true;
       page._cleanOnlyProcessed = true;

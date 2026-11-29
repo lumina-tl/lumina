@@ -55,7 +55,12 @@ async function handleExport(
     }
     fs.mkdirSync(dir);
   }
-  const ext = payload.format === "jpg" ? ".jpg" : ".png";
+  const ext =
+    payload.format === "jpg"
+      ? ".jpg"
+      : payload.format === "webp"
+        ? ".webp"
+        : ".png";
   let written = 0;
   const usedNames = new Set<string>();
   for (const f of payload.files) {
