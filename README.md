@@ -30,9 +30,9 @@ See the [documentation website](https://lumina.navierr.dev/) for guides and deta
 - **Full manual control** — re-order/resize detected boxes, re-translate lines with surrounding dialogue context, edit or remove inpaint masks, and cancel in-place text edits with Escape.
 - **Rich text & typography** — character-level formatting (multi-color, multi-font, weight, italic), floating formatting toolbar, rotated in-place editor matching text slant, and auto-fit sizing.
 - **Font Market & Recommendations** — built-in catalog with 47 curated manga fonts (Dialogue, Scream, Whisper, SFX) and live search across 1,960+ Google Fonts, supporting one-click in-app or system user-space installation (Windows and Linux) with instant glyph preview.
-- **Content-aware inpainting** — text-instance masking plus full-page binary text segmentation (`rfdetr_seg`).
+- **Content-aware inpainting** — text-instance masking plus full-page binary text segmentation (`rfdetr_seg`), solid-color bubble fast-fill, and per-mask retry with 3 AI variants and optional blending.
 - **Selection tools** — lasso and rectangle with multi-selection (Shift add, Alt subtract), transform controls, and quick actions (clean area / erase masks).
-- **Flexible export** — export pages to PNG, JPG, multi-page PDF documents, or layered Photoshop (PSD) files with editable text artboards.
+- **Flexible export** — export pages to PNG, JPG, WebP, multi-page PDF documents, or layered Photoshop (PSD) files with editable text artboards.
 - **Hardware resource monitor** — real-time status bar monitor for CPU, RAM, GPU VRAM (via NVML), active models, and automatic memory-pressure LRU eviction.
 - **Context-aware translation** — whole-page dialogue awareness and cross-page context continuity across chapter transitions.
 - **Cross-platform desktop support** — native support for Windows and Linux with Wayland and X11 auto-detection.
@@ -157,7 +157,7 @@ The models directory is resolved in this order: the `LUMINA_MODEL_DIR` environme
 
 "Ready" models are stable; "In development" models work but may still have rough edges.
 
-Models can be installed or deleted from disk anytime in Settings → Models. Memory is managed dynamically via native NVML/Win32 queries with automatic LRU eviction above 80% usage threshold.
+Models can be installed or deleted from disk anytime in Settings → Models. Memory is managed dynamically via native NVML/Win32 queries with automatic LRU eviction above the 80% system memory threshold or the configurable **Model RAM target** (minimum 4 GB, default 8 GB) in Settings → General.
 
 `anglenet` is a tiny global model (~2 MB) that the app auto-downloads in the background on first launch (it also shows up in the model check endpoint, so it can be fetched again manually if needed). It measures the slant of each detected text crop so typesetting can rotate translated text to match the original (`textAngle`); if the file is missing, slant falls back to the PCA heuristic.
 

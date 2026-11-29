@@ -33,85 +33,11 @@ function clearDropIndicators(): void {
 canvas.renderPageStrip = function (): void {
   const strip = document.getElementById("page-strip");
   const items = document.getElementById("page-strip-items");
-  const folderTabs = document.getElementById("folder-tabs");
   if (!strip || !items) return;
 
-  const groups = new Map<string, { name: string; indices: number[] }>();
-  state.pages.forEach((page, index) => {
-    const key = page.sourceFolderPath ?? "";
-    let group = groups.get(key);
-    if (!group) {
-      group = {
-        name: page.sourceFolderName || i18n.t("pages.folderLoose"),
-        indices: [],
-      };
-      groups.set(key, group);
-    }
-    group.indices.push(index);
-  });
-
-  if (folderTabs) {
-    folderTabs.innerHTML = "";
-    folderTabs.classList.toggle("hidden", groups.size < 2);
-    if (groups.size >= 2) {
-      const addTab = (key: string | null, label: string, count: number) => {
-        const tab = document.createElement("button");
-        tab.type = "button";
-        tab.className =
-          "folder-tab" +
-          (state.activeFolderPath === key ? " active" : "");
-        tab.setAttribute("role", "tab");
-        tab.setAttribute(
-          "aria-selected",
-          String(state.activeFolderPath === key),
-        );
-        tab.textContent = `${label} (${count})`;
-        tab.title = label;
-        tab.addEventListener("click", () => {
-          state.activeFolderPath = key;
-          const firstIndex =
-            key === null
-              ? state.activePageIdx
-              : groups.get(key)?.indices[0];
-          canvas.renderPageStrip();
-          if (
-            firstIndex !== null &&
-            firstIndex !== undefined &&
-            (key === null ||
-              state.pages[state.activePageIdx ?? -1]?.sourceFolderPath !== key)
-          ) {
-            void canvas.switchPage(firstIndex);
-          }
-        });
-        folderTabs.appendChild(tab);
-      };
-      addTab(
-        null,
-        i18n.t("pages.folderAll"),
-        state.pages.length,
-      );
-      for (const [key, group] of groups) {
-        const completed = group.indices.filter(
-          (index) => state.pages[index]._pipelineInpaintDone,
-        ).length;
-        addTab(key, `${group.name} · ${completed}/${group.indices.length}`, group.indices.length);
-      }
-    } else {
-      state.activeFolderPath = groups.keys().next().value ?? null;
-    }
-  }
-
-  const visibleIndices = state.pages
-    .map((_, index) => index)
-    .filter(
-      (index) =>
-        state.activeFolderPath === null ||
-        (state.pages[index].sourceFolderPath ?? "") === state.activeFolderPath,
-    );
   items.innerHTML = "";
 
-  visibleIndices.forEach(function (i, visibleIndex) {
-    const page = state.pages[i];
+  state.pages.forEach(function (page, i) {
     const thumb = document.createElement("div");
     thumb.className =
       "page-thumb" + (i === state.activePageIdx ? " active" : "");
@@ -128,7 +54,7 @@ canvas.renderPageStrip = function (): void {
     // Page number label chip
     const num = document.createElement("div");
     num.className = "page-num";
-    num.textContent = String(visibleIndex + 1);
+    num.textContent = String(i + 1);
     thumb.appendChild(num);
 
     // Layers count badge (if any text/dialogue layers created)

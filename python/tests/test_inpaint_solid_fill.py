@@ -6,7 +6,6 @@ from services.inpaint.lama.model import LamaModel
 from services.inpaint.lama_manga.model import LamaMangaModel
 from services.inpaint.mask_utils import (
     build_solid_fill_patch,
-    protect_box_corners,
     vary_inpaint_mask,
 )
 
@@ -107,15 +106,6 @@ def test_solid_fill_patch_uses_uniform_bubble_background_color():
     assert patch.shape == (60, 120, 4)
     assert tuple(patch[mask > 0][0, :3]) == (245, 245, 245)
     assert np.count_nonzero(patch[:, :, 3]) > 0
-
-
-def test_protect_box_corners_leaves_box_center_untouched():
-    mask = np.full((60, 100), 255, dtype=np.uint8)
-
-    protected = protect_box_corners(mask, (10, 10, 90, 50))
-
-    assert protected[10, 10] == 0
-    assert protected[30, 50] == 255
 
 
 def test_retry_mask_variants_change_mask_dilation():

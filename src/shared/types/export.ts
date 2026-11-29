@@ -2,9 +2,6 @@
 export interface ExportImageFile {
   fileName: string;
   data: Uint8Array;
-  sourceFolderName?: string;
-  sourceFolderPath?: string;
-  sourceRelativePath?: string;
 }
 
 export interface ExportPayload {

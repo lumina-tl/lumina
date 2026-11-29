@@ -210,11 +210,11 @@ export const inpaint = {
     } catch (err) {
       log.error("fe", `Inpaint: ${err}`);
       ui.dismissToast(loadingToast);
+      if (stepInfo) throw err;
       ui.toast(
         (err as Error).message || i18n.t("toast.inpaintFailed"),
         "error",
       );
-      if (stepInfo) throw err;
     } finally {
       state.isRunning = false;
     }
@@ -321,7 +321,8 @@ export const inpaint = {
             ui.updateToast(
               loadingToast,
               i18n.t("masks.retryProgress", {
-                current: variant + progress.current / progress.total,
+                current:
+                  variant + (progress.current >= progress.total ? 1 : 0),
                 total: 3,
               }),
             );

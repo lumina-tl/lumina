@@ -123,8 +123,8 @@ export const detection = {
     } catch (err) {
       log.error("fe", `Detection: ${err}`);
       ui.dismissToast(loadingToast);
-      ui.toast((err as Error).message || i18n.t("toast.detectFailed"), "error");
       if (stepInfo) throw err;
+      ui.toast((err as Error).message || i18n.t("toast.detectFailed"), "error");
     } finally {
       state.isRunning = false;
       const btn2 = document.getElementById(

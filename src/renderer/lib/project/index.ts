@@ -132,8 +132,6 @@ function buildPayload(
         fileName: p.fileName,
         filePath: p.filePath,
         sourceFolderName: p.sourceFolderName,
-        sourceFolderPath: p.sourceFolderPath,
-        sourceRelativePath: p.sourceRelativePath,
         naturalWidth: p.naturalWidth,
         naturalHeight: p.naturalHeight,
         textDetections: p.textDetections,
@@ -405,8 +403,6 @@ export const project = {
         filePath: pd.filePath,
         fileName: pd.fileName,
         sourceFolderName: pd.sourceFolderName,
-        sourceFolderPath: pd.sourceFolderPath,
-        sourceRelativePath: pd.sourceRelativePath,
         image: null,
         naturalWidth: isActive ? pd.naturalWidth : (dims?.w ?? pd.naturalWidth),
         naturalHeight: isActive

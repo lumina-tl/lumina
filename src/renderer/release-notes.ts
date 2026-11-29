@@ -162,6 +162,38 @@ export const changelogEs: Record<string, { title: string; desc: string }> = {
     title: "Mensajes de error al iniciar el backend.",
     desc: "Valida el intérprete de Python, admite la variable LUMINA_PYTHON y muestra errores más claros al iniciar o cargar el registro de modelos.",
   },
+  "WebP export.": {
+    title: "Exportación en WebP.",
+    desc: "Añade WebP como formato de exportación de imágenes con control de calidad y estimación de tamaño (gracias a @AlanSanchez06).",
+  },
+  "Model RAM target.": {
+    title: "Objetivo de RAM para modelos.",
+    desc: "Añade un límite objetivo de RAM configurable (mínimo 4 GB) en Ajustes → General para descargar modelos inactivos cuando el backend supera el objetivo (gracias a @AlanSanchez06).",
+  },
+  "Inpaint retry variants & blending.": {
+    title: "Variantes y fusión al reintentar inpainting.",
+    desc: "Haz clic derecho en una máscara de limpieza para generar 3 variantes de IA y aplicar una o fusionar dos (gracias a @AlanSanchez06).",
+  },
+  "Solid-color bubble cleanup.": {
+    title: "Limpieza directa de globos de color sólido.",
+    desc: "Los globos con fondo uniforme se limpian directamente sin cargar el modelo ONNX de LaMa, acelerando el proceso y ahorrando memoria (gracias a @AlanSanchez06).",
+  },
+  "Pipeline stage snapshots & auto-save.": {
+    title: "Instantáneas por etapa y autoguardado del flujo.",
+    desc: "El flujo guarda el historial tras cada etapa, informa la etapa exacta si hay error y guarda automáticamente proyectos `.lmi` al finalizar (gracias a @AlanSanchez06).",
+  },
+  "Post-inpaint detection box toggle.": {
+    title: "Control de cuadros de detección tras la limpieza.",
+    desc: "El botón para mostrar u ocultar los cuadros de detección permanece disponible después del inpainting (gracias a @AlanSanchez06).",
+  },
+  "DirectML vs CUDA runtime selection.": {
+    title: "Selección de runtime DirectML frente a CUDA.",
+    desc: "Evita que un runtime CUDA antiguo en los datos del usuario sobrescriba el proveedor incluido en una instalación DirectML (gracias a @AlanSanchez06).",
+  },
+  "Spanish & Indonesian UI localization.": {
+    title: "Localización en español e indonesio.",
+    desc: "Completa las traducciones al español del mercado de fuentes y notas de la versión, y sincroniza las claves faltantes en indonesio (gracias a @AlanSanchez06).",
+  },
 };
 
 export function resolveLocalized(text: LocalizedText | undefined, lang: string): string {

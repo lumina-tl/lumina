@@ -119,14 +119,6 @@ async function runPipelineForOpenPages(
 
   const pages = [...pagesToProcess];
   const originalPage = state.getActivePage();
-  const originalFolderPath = state.activeFolderPath;
-  const allFolderPaths = new Set(
-    state.pages.map((page) => page.sourceFolderPath ?? ""),
-  );
-  if (allFolderPaths.size > 1 && pages.length === state.pages.length) {
-    state.activeFolderPath = null;
-    canvas.renderPageStrip();
-  }
   const runButton = document.getElementById(
     "btn-pipeline-all",
   ) as HTMLButtonElement | null;
@@ -186,18 +178,13 @@ async function runPipelineForOpenPages(
         }),
         "error",
       );
-      void window.lumina.playNotificationSound("error").catch((error) => {
-        log.error("pipeline", `Error notification sound failed: ${error}`);
-      });
     }
   } finally {
     try {
       const originalPageIndex = originalPage
         ? state.pages.indexOf(originalPage)
         : -1;
-      state.activeFolderPath = originalFolderPath;
       if (originalPageIndex >= 0) await canvas.switchPage(originalPageIndex);
-      else canvas.renderPageStrip();
     } finally {
       if (runButton) runButton.disabled = wasRunButtonDisabled;
       _pipelineRunning = false;
@@ -207,9 +194,6 @@ async function runPipelineForOpenPages(
     const saved = await project.save({ silent: true });
     if (!saved) {
       ui.toast(i18n.t("pipeline.progressSaveError"), "error");
-      void window.lumina.playNotificationSound("error").catch((error) => {
-        log.error("pipeline", `Error notification sound failed: ${error}`);
-      });
       return false;
     }
   }
@@ -284,37 +268,28 @@ export const pipeline = {
   ): Promise<void> {
     const mode = options?.mode ?? loadMode();
     const active = state.getActivePage();
-    const processAllFolders = state.pages.some((page) =>
-      Boolean(page.sourceFolderPath),
-    );
     const pagesToProcess =
-      mode === "batch" || processAllFolders
-        ? [...state.pages]
-        : active
-          ? [active]
-          : [];
-    const skipCompleted = mode === "batch" || processAllFolders;
-    let completed = false;
-    if (id === "clean") {
-      const stages = options?.includeOcr
-        ? [DETECTION_STAGE, OCR_STAGE, TRANSLATION_STAGE, INPAINT_STAGE]
-        : [DETECTION_STAGE, INPAINT_STAGE];
-      completed = await runPipelineForOpenPages(
-        stages,
-        pagesToProcess,
-        skipCompleted,
-      );
-    } else {
-      completed = await runPipelineForOpenPages(
-        [DETECTION_STAGE, OCR_STAGE, TRANSLATION_STAGE, INPAINT_STAGE],
-        pagesToProcess,
-        skipCompleted,
-      );
-    }
-    if (completed) {
-      void window.lumina.playNotificationSound("success").catch((error) => {
-        log.error("pipeline", `Completion notification sound failed: ${error}`);
-      });
+      mode === "batch" ? [...state.pages] : active ? [active] : [];
+    const skipCompleted = mode === "batch";
+    try {
+      if (id === "clean") {
+        const stages = options?.includeOcr
+          ? [DETECTION_STAGE, OCR_STAGE, TRANSLATION_STAGE, INPAINT_STAGE]
+          : [DETECTION_STAGE, INPAINT_STAGE];
+        await runPipelineForOpenPages(stages, pagesToProcess, skipCompleted);
+      } else {
+        await runPipelineForOpenPages(
+          [DETECTION_STAGE, OCR_STAGE, TRANSLATION_STAGE, INPAINT_STAGE],
+          pagesToProcess,
+          skipCompleted,
+        );
+      }
+    } finally {
+      // Auto-hide detection boxes after inpaint so they don't block text/mask
+      // editing, while keeping the eye toggle button enabled.
+      state.showDetBoxes = false;
+      canvas.updateBoxToggle();
+      canvas.render();
     }
   },
 };

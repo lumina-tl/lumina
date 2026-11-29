@@ -223,10 +223,6 @@ export interface Page {
   fileName: string;
   /** Source folder name for keeping folder imports grouped on export. */
   sourceFolderName?: string;
-  /** Absolute path used to identify an imported folder group in this session. */
-  sourceFolderPath?: string;
-  /** Path relative to the imported folder, retained for folder-structured export. */
-  sourceRelativePath?: string;
   /** Decoded page bitmap — null while unloaded (see pageImages.ts LRU).
    *  Only the active page (and a small cache) holds a decoded image. */
   image: HTMLImageElement | null;

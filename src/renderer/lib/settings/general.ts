@@ -204,25 +204,38 @@ export const generalTab = {
         ? savedRamBudget
         : 8,
     );
-    const applyRamBudget = async () => {
+    const readRamBudget = (): number => {
       const ramGb = Number(ramInput.value);
-      if (!Number.isFinite(ramGb) || ramGb < 4) {
-        ramInput.value = "4";
-      }
-      const budgetGb = Math.floor(Number(ramInput.value));
+      const budgetGb =
+        Number.isFinite(ramGb) && ramGb >= 4 ? Math.floor(ramGb) : 4;
       ramInput.value = String(budgetGb);
       storage.setItem("lumina-ram-budget-gb", String(budgetGb));
+      return budgetGb;
+    };
+    const applyRamBudget = async (showError: boolean): Promise<boolean> => {
+      const budgetGb = readRamBudget();
       try {
         await window.lumina.apiPost("/system/memory-budget", {
           ramGb: budgetGb,
         });
+        return true;
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        ui.toast(i18n.t("settings.ramBudgetError") + ": " + message, "error");
+        if (showError) {
+          const message =
+            error instanceof Error ? error.message : String(error);
+          ui.toast(i18n.t("settings.ramBudgetError") + ": " + message, "error");
+        }
+        return false;
       }
     };
-    void applyRamBudget();
-    ramInput.addEventListener("change", () => void applyRamBudget());
+    const syncInitialRamBudget = async () => {
+      for (let attempt = 0; attempt < 30; attempt++) {
+        if (await applyRamBudget(false)) return;
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+      }
+    };
+    void syncInitialRamBudget();
+    ramInput.addEventListener("change", () => void applyRamBudget(true));
 
     // Hydrate from persisted config
     const cfg = autosave.load();

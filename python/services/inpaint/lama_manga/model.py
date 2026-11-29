@@ -16,7 +16,6 @@ from . import postprocess as pp
 from . import preprocess as prep
 from ..mask_utils import (
     build_solid_fill_patch,
-    protect_box_corners,
     vary_inpaint_mask,
 )
 
@@ -123,8 +122,6 @@ class LamaMangaModel(BaseInpaintModel):
                     mask = prep.build_mask(crop, box_rect)
             else:
                 mask = prep.build_mask(crop, box_rect)
-            if box.get("type"):
-                mask = protect_box_corners(mask, box_rect)
             if force_ai:
                 mask = vary_inpaint_mask(mask, variant)
 
@@ -158,8 +155,6 @@ class LamaMangaModel(BaseInpaintModel):
                 output = np.asarray(session.run(None, feed)[0])[0]  # CHW
                 log.debug(f"Inpaint box {i}: output{list(output.shape)}")
                 patch = pp.compose_patch(output, mask, nw, nh, pad_x, pad_y, box_rect, clamp=_has_neighbor(i))
-                if box.get("type"):
-                    patch[:, :, 3] = protect_box_corners(patch[:, :, 3], box_rect)
 
             patch_path = output_dir / f"patch_{i:03d}.png"
             cv.imwrite(str(patch_path), patch)

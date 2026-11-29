@@ -62,7 +62,6 @@ const api: LuminaAPI = {
   setSetting: (key, value) => invoke(IPC.settingsSet, key, value),
   deleteSetting: (key) => invoke(IPC.settingsDelete, key),
   setSettingsBatch: (entries) => invoke(IPC.settingsSetBatch, entries),
-  playNotificationSound: (kind) => invoke(IPC.notificationSound, kind),
   saveProject: (payload) => invoke(IPC.saveProject, payload),
   openProject: (path) => invoke(IPC.openProject, path ?? undefined),
   getPendingOpenPath: () => invoke(IPC.pendingOpenPath),

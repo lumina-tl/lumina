@@ -158,6 +158,14 @@ function getSelectedTextLayer(): PageLayer | null {
   return null;
 }
 
+function escAttr(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
 function categoryLabel(category: string): string {
   const keys: Record<string, string> = {
     dialogue: "fontMarket.catDialogue",
@@ -259,7 +267,7 @@ export const fontMarketModal = {
             <!-- Search input -->
             <div class="relative flex items-center font-gallery-search-wrap flex-1 max-w-xs">
               <i data-lucide="search" class="w-3.5 h-3.5 text-text-muted absolute left-2.5 pointer-events-none"></i>
-              <input type="text" class="input pl-8 pr-3 py-1 text-xs w-full font-gallery-search" id="font-gallery-search" value="${st.searchQuery}" placeholder="${i18n.t("fontMarket.searchPlaceholder")}" />
+              <input type="text" class="input pl-8 pr-3 py-1 text-xs w-full font-gallery-search" id="font-gallery-search" value="${escAttr(st.searchQuery)}" placeholder="${i18n.t("fontMarket.searchPlaceholder")}" />
             </div>
           </div>
 
@@ -283,7 +291,7 @@ export const fontMarketModal = {
               <!-- Custom Sample Text Input -->
               <div class="flex items-center gap-1.5 font-sample-text-wrap">
                 <span class="text-[0.65rem] text-text-muted">${i18n.t("fontMarket.sample")}</span>
-                <input type="text" class="input py-0.5 px-2 text-xs w-52" id="font-custom-sample" value="${st.customSampleText}" placeholder="${i18n.t("fontMarket.samplePlaceholder")}" />
+                <input type="text" class="input py-0.5 px-2 text-xs w-52" id="font-custom-sample" value="${escAttr(st.customSampleText)}" placeholder="${i18n.t("fontMarket.samplePlaceholder")}" />
               </div>
 
               <!-- Font Size Slider -->

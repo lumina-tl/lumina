@@ -13,7 +13,11 @@ function _open(pages: Page[]): void {
   }
   st.order = pages.slice();
   const sourceFolderName = pages[0].sourceFolderName;
-  st.folderName = "";
+  st.folderName =
+    sourceFolderName &&
+    pages.every((page) => page.sourceFolderName === sourceFolderName)
+      ? sourceFolderName
+      : "";
   st.format = "png";
   st.quality = 92;
   st.selIdx = 0;

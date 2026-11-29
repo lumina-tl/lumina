@@ -13,8 +13,6 @@ export interface AppState {
   // ── Multi-page ──
   pages: Page[];
   activePageIdx: number | null;
-  /** Active folder tab; null displays all imported pages. */
-  activeFolderPath: string | null;
 
   // ── Detection state ──
   isRunning: boolean;
@@ -69,7 +67,6 @@ export interface CompositeCache {
 export const state: AppState = new (class implements AppState {
   pages: Page[] = [];
   activePageIdx: number | null = null;
-  activeFolderPath: string | null = null;
 
   isRunning = false;
   _modelLoaded = false;

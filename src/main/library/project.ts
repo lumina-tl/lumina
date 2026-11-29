@@ -47,8 +47,6 @@ async function handleSave(
     return {
       fileName: p.fileName,
       sourceFolderName: p.sourceFolderName,
-      sourceFolderPath: p.sourceFolderPath,
-      sourceRelativePath: p.sourceRelativePath,
       naturalWidth: p.naturalWidth,
       naturalHeight: p.naturalHeight,
       textDetections: p.textDetections,

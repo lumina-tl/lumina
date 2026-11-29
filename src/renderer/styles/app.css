@@ -1960,39 +1960,6 @@ body.resizing-row {
 }
 
 /* ── Page Strip (Bottom Gallery Dock) ── */
-.folder-tabs {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 34px;
-  padding: 4px 10px 0;
-  overflow-x: auto;
-  background: rgba(18, 18, 22, 0.85);
-}
-
-.folder-tabs.hidden {
-  display: none !important;
-}
-
-.folder-tab {
-  flex: 0 0 auto;
-  max-width: 220px;
-  padding: 5px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 6px 6px 0 0;
-  color: var(--text-muted);
-  background: rgba(255, 255, 255, 0.03);
-  font-size: 0.68rem;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.folder-tab.active {
-  border-color: rgba(233, 69, 96, 0.55);
-  color: var(--text-primary);
-  background: rgba(233, 69, 96, 0.12);
-}
-
 #page-strip {
   height: 72px;
   background: rgba(18, 18, 22, 0.85);

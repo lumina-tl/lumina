@@ -13,8 +13,6 @@ export interface ProjectPageData {
   fileName: string;
   filePath: string;
   sourceFolderName?: string;
-  sourceFolderPath?: string;
-  sourceRelativePath?: string;
   naturalWidth: number;
   naturalHeight: number;
   textDetections: unknown[];

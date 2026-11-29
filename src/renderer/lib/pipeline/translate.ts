@@ -283,8 +283,8 @@ export const translate = {
     } catch (err) {
       log.error("fe", `Translate: ${err}`);
       ui.dismissToast(loadingToast);
-      ui.toast((err as Error).message || i18n.t("toast.trFailed"), "error");
       if (stepInfo) throw err;
+      ui.toast((err as Error).message || i18n.t("toast.trFailed"), "error");
     } finally {
       state.isRunning = false;
     }

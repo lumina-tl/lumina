@@ -224,6 +224,7 @@ def _query_process_ram_bytes() -> Optional[int]:
         return None
     try:
         kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined]
+        kernel32.GetCurrentProcess.restype = ctypes.c_void_p
         psapi = ctypes.windll.psapi  # type: ignore[attr-defined]
         counters = _ProcessMemoryCountersEx()
         counters.cb = ctypes.sizeof(counters)

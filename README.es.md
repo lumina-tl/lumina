@@ -30,9 +30,9 @@ Consulta el [sitio de documentación](https://lumina.navierr.dev/) para ver las 
 - **Control manual completo** — reordenar y cambiar el tamaño de los cuadros detectados, volver a traducir líneas con el contexto del diálogo, editar o eliminar máscaras de inpainting y cancelar ediciones de texto con Escape.
 - **Texto enriquecido y tipografía** — formato por caracteres (varios colores y fuentes, peso y cursiva), barra de formato flotante, editor alineado con la inclinación del texto y ajuste automático del tamaño.
 - **Mercado de fuentes y recomendaciones** — catálogo integrado con 47 fuentes manga seleccionadas (diálogo, gritos, susurros y efectos de sonido) y búsqueda de más de 1.960 fuentes de Google, con instalación en Lumina o en el sistema para Windows y Linux y vista previa inmediata.
-- **Inpainting consciente del contenido** — máscaras por instancia de texto y segmentación binaria de todo el texto de la página (`rfdetr_seg`).
+- **Inpainting consciente del contenido** — máscaras por instancia de texto, segmentación binaria de todo el texto de la página (`rfdetr_seg`), relleno sólido rápido en globos uniformes y reintento por máscara con 3 variantes de IA y fusión opcional.
 - **Herramientas de selección** — lazo y rectángulo, selección múltiple (Mayús para añadir, Alt para quitar), controles de transformación y acciones rápidas para limpiar áreas o borrar máscaras.
-- **Exportación flexible** — páginas a PNG, JPG, PDF multipágina o archivos Photoshop (PSD) con mesas de trabajo de texto editables.
+- **Exportación flexible** — páginas a PNG, JPG, WebP, PDF multipágina o archivos Photoshop (PSD) con mesas de trabajo de texto editables.
 - **Monitor de recursos** — estado de CPU, RAM, VRAM de GPU mediante NVML, modelos activos y descarga automática de modelos según presión de memoria.
 - **Traducción contextual** — diálogo de toda la página y continuidad entre páginas de un capítulo.
 - **Compatibilidad multiplataforma** — soporte nativo para Windows y Linux con detección automática de Wayland y X11.
@@ -139,7 +139,7 @@ El directorio de modelos se determina en este orden: variable `LUMINA_MODEL_DIR`
 
 «Listo» indica modelos establecidos; «En desarrollo» indica modelos funcionales que pueden presentar casos límite.
 
-Los modelos pueden instalarse o eliminarse desde Ajustes → Modelos. La memoria se administra mediante consultas NVML/Win32 con descarga automática LRU al superar el 80 % de uso.
+Los modelos pueden instalarse o eliminarse desde Ajustes → Modelos. La memoria se administra mediante consultas NVML/Win32 con descarga automática LRU al superar el 80 % de uso del sistema o el **Objetivo de RAM para modelos** configurable (mínimo 4 GB, predeterminado 8 GB) en Ajustes → General.
 
 `anglenet` es un modelo auxiliar pequeño (~2 MB) que Lumina descarga automáticamente al iniciar por primera vez. Mide la inclinación de cada cuadro de texto para rotar la traducción y adaptar el aspecto del original (`textAngle`); si no existe, usa el método heurístico PCA.
 
