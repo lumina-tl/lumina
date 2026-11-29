@@ -220,6 +220,26 @@ export function resolveLocalized(text: LocalizedText | undefined, lang: string):
 
 export const developerNotices: DeveloperNotice[] = [
   {
+    id: "notice-clean-system-rtdetr-v060",
+    version: "0.6.0",
+    type: "info",
+    badge: {
+      en: "Clean System",
+      es: "Sistema de limpieza",
+      id: "Sistem Pembersihan",
+    },
+    title: {
+      en: "Clean System Currently Supports RT-DETR",
+      es: "El nuevo sistema de limpieza solo funciona con RT-DETR",
+      id: "Sistem Pembersihan Baru Saat Ini Mendukung RT-DETR",
+    },
+    message: {
+      en: "The current clean system integration is supported only with the RT-DETR text and bubble detector. RF-DETR Seg uses a separate detection and mask flow and is not yet compatible with this clean system.",
+      es: "La integración actual del nuevo sistema de limpieza solo funciona con el detector RT-DETR de texto y bocadillos. RF-DETR Seg utiliza otro flujo de detección y máscaras y todavía no es compatible con este sistema de limpieza.",
+      id: "Integrasi sistem pembersihan saat ini hanya didukung oleh detector teks dan gelembung RT-DETR. RF-DETR Seg menggunakan alur deteksi dan mask yang terpisah dan belum kompatibel dengan sistem pembersihan ini.",
+    },
+  },
+  {
     id: "notice-rfdetr-seg-fp16-v050",
     version: "0.5.0",
     type: "info",
