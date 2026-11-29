@@ -14,6 +14,11 @@ from ..base import BaseInpaintModel, _cache_dir
 from .config import CONTEXT_PAD, MODEL_FILENAME, MODEL_ID, PREFER
 from . import postprocess as pp
 from . import preprocess as prep
+from ..mask_utils import (
+    build_solid_fill_patch,
+    protect_box_corners,
+    vary_inpaint_mask,
+)
 
 
 class LamaMangaModel(BaseInpaintModel):
@@ -31,8 +36,10 @@ class LamaMangaModel(BaseInpaintModel):
         output_dir: Optional[Path] = None,
         mask_path: Optional[str] = None,
         on_progress: Optional[Callable[[int, int], None]] = None,
+        variant: int = 1,
+        force_ai: bool = False,
     ) -> list[dict]:
-        session = self._load_session()
+        session = None
         img = cv.imread(image_path)  # BGR
         if img is None:
             raise ValueError(f"Cannot read image: {image_path}")
@@ -61,7 +68,7 @@ class LamaMangaModel(BaseInpaintModel):
 
         if output_dir is None:
             src = Path(image_path)
-            stamp = time.strftime("%Y%m%d-%H%M%S")
+            stamp = f"{time.strftime('%Y%m%d-%H%M%S')}-{time.time_ns()}"
             output_dir = _cache_dir() / f"{src.stem}_inpaint_{stamp}"
         output_dir = Path(output_dir)
         output_dir.mkdir(parents=True, exist_ok=True)
@@ -70,11 +77,12 @@ class LamaMangaModel(BaseInpaintModel):
 
         # Pre-compute padded crops to detect neighbouring boxes.
         padded_crops: list[tuple[int, int, int, int]] = []
+        context_pad = CONTEXT_PAD + (variant - 1) * 16
         for box in boxes:
-            cx0 = max(0, int(box["x"]) - CONTEXT_PAD)
-            cy0 = max(0, int(box["y"]) - CONTEXT_PAD)
-            cx1 = min(w, int(box["x"] + box["w"]) + CONTEXT_PAD)
-            cy1 = min(h, int(box["y"] + box["h"]) + CONTEXT_PAD)
+            cx0 = max(0, int(box["x"]) - context_pad)
+            cy0 = max(0, int(box["y"]) - context_pad)
+            cx1 = min(w, int(box["x"] + box["w"]) + context_pad)
+            cy1 = min(h, int(box["y"] + box["h"]) + context_pad)
             padded_crops.append((cx0, cy0, cx1, cy1))
 
         def _has_neighbor(idx: int) -> bool:
@@ -87,10 +95,10 @@ class LamaMangaModel(BaseInpaintModel):
             return False
 
         for i, box in enumerate(boxes):
-            x0 = max(0, int(box["x"]) - CONTEXT_PAD)
-            y0 = max(0, int(box["y"]) - CONTEXT_PAD)
-            x1 = min(w, int(box["x"] + box["w"]) + CONTEXT_PAD)
-            y1 = min(h, int(box["y"] + box["h"]) + CONTEXT_PAD)
+            x0 = max(0, int(box["x"]) - context_pad)
+            y0 = max(0, int(box["y"]) - context_pad)
+            x1 = min(w, int(box["x"] + box["w"]) + context_pad)
+            y1 = min(h, int(box["y"] + box["h"]) + context_pad)
             if x1 - x0 < 2 or y1 - y0 < 2:
                 if on_progress:
                     on_progress(i + 1, len(boxes))
@@ -115,28 +123,43 @@ class LamaMangaModel(BaseInpaintModel):
                     mask = prep.build_mask(crop, box_rect)
             else:
                 mask = prep.build_mask(crop, box_rect)
+            if box.get("type"):
+                mask = protect_box_corners(mask, box_rect)
+            if force_ai:
+                mask = vary_inpaint_mask(mask, variant)
 
-            img_sq, mask_sq, nw, nh, pad_x, pad_y = prep.letterbox(crop, mask)
-            image_blob, mask_blob = prep.make_blobs(img_sq, mask_sq)
+            patch = None
+            if not force_ai and box.get("type") == "text_bubble":
+                patch = build_solid_fill_patch(crop, mask, box_rect)
+                if patch is not None:
+                    log.debug(f"Inpaint box {i}: solid bubble fill")
 
-            feed: dict = {}
-            ins = session.get_inputs()
-            mask_inputs = [i for i in ins if "mask" in i.name.lower()]
-            if len(mask_inputs) == 1:
-                for inp in ins:
-                    feed[inp.name] = (
-                        mask_blob if inp is mask_inputs[0] else image_blob
-                    )
-            else:
-                # Fallback: export without a "mask"-named input — feed by order.
-                feed[ins[0].name] = image_blob
-                if len(ins) > 1:
-                    feed[ins[1].name] = mask_blob
+            if patch is None:
+                if session is None:
+                    session = self._load_session()
+                img_sq, mask_sq, nw, nh, pad_x, pad_y = prep.letterbox(crop, mask)
+                image_blob, mask_blob = prep.make_blobs(img_sq, mask_sq)
 
-            log.debug(f"Inpaint box {i}: crop({x1-x0}x{y1-y0}) feed{[(k, list(v.shape)) for k, v in feed.items()]}")
-            output = np.asarray(session.run(None, feed)[0])[0]  # CHW
-            log.debug(f"Inpaint box {i}: output{list(output.shape)}")
-            patch = pp.compose_patch(output, mask, nw, nh, pad_x, pad_y, box_rect, clamp=_has_neighbor(i))
+                feed: dict = {}
+                ins = session.get_inputs()
+                mask_inputs = [i for i in ins if "mask" in i.name.lower()]
+                if len(mask_inputs) == 1:
+                    for inp in ins:
+                        feed[inp.name] = (
+                            mask_blob if inp is mask_inputs[0] else image_blob
+                        )
+                else:
+                    # Fallback: export without a "mask"-named input — feed by order.
+                    feed[ins[0].name] = image_blob
+                    if len(ins) > 1:
+                        feed[ins[1].name] = mask_blob
+
+                log.debug(f"Inpaint box {i}: crop({x1-x0}x{y1-y0}) feed{[(k, list(v.shape)) for k, v in feed.items()]}")
+                output = np.asarray(session.run(None, feed)[0])[0]  # CHW
+                log.debug(f"Inpaint box {i}: output{list(output.shape)}")
+                patch = pp.compose_patch(output, mask, nw, nh, pad_x, pad_y, box_rect, clamp=_has_neighbor(i))
+                if box.get("type"):
+                    patch[:, :, 3] = protect_box_corners(patch[:, :, 3], box_rect)
 
             patch_path = output_dir / f"patch_{i:03d}.png"
             cv.imwrite(str(patch_path), patch)
@@ -145,6 +168,13 @@ class LamaMangaModel(BaseInpaintModel):
                 {
                     "bbox": {"x": x0, "y": y0, "w": x1 - x0, "h": y1 - y0},
                     "imagePath": str(patch_path),
+                    "sourceBox": {
+                        "x": int(box["x"]),
+                        "y": int(box["y"]),
+                        "w": int(box["w"]),
+                        "h": int(box["h"]),
+                    },
+                    "sourceType": box.get("type"),
                 }
             )
             if on_progress:

@@ -309,7 +309,13 @@ async function doExport(goBtn: HTMLButtonElement): Promise<void> {
         format === "pdf" ? "png" : format,
         quality,
       );
-      files.push({ fileName: page.fileName, data });
+      files.push({
+        fileName: page.fileName,
+        data,
+        sourceFolderName: page.sourceFolderName,
+        sourceFolderPath: page.sourceFolderPath,
+        sourceRelativePath: page.sourceRelativePath,
+      });
     }
     const res: ExportResult = await window.lumina.exportImages({
       format,

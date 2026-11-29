@@ -40,10 +40,13 @@ export interface StreamProgress {
 export interface LuminaAPI {
   importImage(): Promise<string | null>;
   importImages(): Promise<string[] | null>;
-  importImageFolder(): Promise<{
-    filePaths: string[];
-    folderName: string;
-  } | null>;
+  importImageFolder(): Promise<
+    Array<{
+      folderPath: string;
+      folderName: string;
+      files: Array<{ filePath: string; relativePath: string }>;
+    }> | null
+  >;
   apiPost<T = unknown>(endpoint: string, body: unknown): Promise<T>;
   apiPostStream<T = unknown>(
     endpoint: string,
@@ -81,6 +84,7 @@ export interface LuminaAPI {
   setSetting(key: string, value: string): Promise<void>;
   deleteSetting(key: string): Promise<void>;
   setSettingsBatch(entries: Record<string, string>): Promise<void>;
+  playNotificationSound(kind: "success" | "error"): Promise<void>;
   saveProject(payload: ProjectSavePayload): Promise<ProjectSaveResult>;
   openProject(path?: string): Promise<OpenProjectResult | null>;
   getPendingOpenPath(): Promise<string | null>;

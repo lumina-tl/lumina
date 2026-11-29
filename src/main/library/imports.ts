@@ -60,13 +60,23 @@ export function registerImportHandlers(win: BrowserWindow): void {
   });
   handle(IPC.importImageFolder, async () => {
     const result = await dialog.showOpenDialog(win, {
-      title: "Import Manga Folder",
-      properties: ["openDirectory"],
+      title: "Import Manga Folders",
+      properties: ["openDirectory", "multiSelections"],
     });
     if (result.canceled || result.filePaths.length === 0) return null;
-    const folderPath = result.filePaths[0];
-    const filePaths = await listImages(folderPath);
-    filePaths.forEach((p) => recordRecent("image", p));
-    return { filePaths, folderName: path.basename(folderPath) };
+    return Promise.all(
+      result.filePaths.map(async (folderPath) => {
+        const filePaths = await listImages(folderPath);
+        filePaths.forEach((p) => recordRecent("image", p));
+        return {
+          folderPath,
+          folderName: path.basename(folderPath),
+          files: filePaths.map((filePath) => ({
+            filePath,
+            relativePath: path.relative(folderPath, filePath),
+          })),
+        };
+      }),
+    );
   });
 }

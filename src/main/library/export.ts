@@ -63,19 +63,66 @@ async function handleExport(
         : ".png";
   let written = 0;
   const usedNames = new Set<string>();
+  const groupDirs = new Map<string, string>();
+  const usedFolderNames = new Set<string>();
+  const legacyDir = dir;
   for (const f of payload.files) {
-    const rawBase = path.basename(f.fileName, path.extname(f.fileName));
+    const groupKey = f.sourceFolderPath || f.sourceFolderName;
+    let outputDir = legacyDir;
+    if (groupKey) {
+      outputDir = groupDirs.get(groupKey) || "";
+      if (!outputDir) {
+        const safeFolder = (f.sourceFolderName || "Imported")
+          .replace(/[<>:"/\\|?*\x00-\x1f]/g, " ")
+          .replace(/[. ]+$/g, "")
+          .trim() || "Imported";
+        let outputFolder = safeFolder;
+        for (
+          let suffix = 2;
+          usedFolderNames.has(outputFolder.toLowerCase()) ||
+          fs.existsSync(path.join(parentDir, outputFolder));
+          suffix++
+        ) {
+          outputFolder = `${safeFolder} (${suffix})`;
+        }
+        usedFolderNames.add(outputFolder.toLowerCase());
+        outputDir = path.join(parentDir, outputFolder);
+        fs.mkdirSync(outputDir);
+        groupDirs.set(groupKey, outputDir);
+      }
+    }
+
+    const relativeParts = (f.sourceRelativePath || f.fileName)
+      .replace(/\\/g, "/")
+      .split("/")
+      .filter((part) => part && part !== "." && part !== "..");
+    const rawBase = path.basename(relativeParts.pop() || f.fileName, path.extname(f.fileName));
     const base =
       rawBase
         .replace(/[<>:"/\\|?*\x00-\x1f]/g, " ")
         .replace(/[. ]+$/g, "")
         .trim() || "page";
+    const safeDirs = relativeParts.map(
+      (part) =>
+        part
+          .replace(/[<>:"/\\|?*\x00-\x1f]/g, " ")
+          .replace(/[. ]+$/g, "")
+          .trim() || "folder",
+    );
+    const targetDir = path.join(outputDir, ...safeDirs);
+    const relativeTarget = path.relative(outputDir, targetDir);
+    if (relativeTarget.startsWith("..") || path.isAbsolute(relativeTarget)) {
+      throw new Error("Unsafe export path");
+    }
+    fs.mkdirSync(targetDir, { recursive: true });
+    const fileKey = path.join(targetDir, base + ext).toLowerCase();
     let outputName = base + ext;
-    for (let suffix = 2; usedNames.has(outputName.toLowerCase()); suffix++) {
+    for (let suffix = 2; usedNames.has(path.join(targetDir, outputName).toLowerCase()); suffix++) {
       outputName = `${base} (${suffix})${ext}`;
     }
-    usedNames.add(outputName.toLowerCase());
-    fs.writeFileSync(path.join(dir, outputName), Buffer.from(f.data));
+    usedNames.add(fileKey);
+    usedNames.add(path.join(targetDir, outputName).toLowerCase());
+    fs.writeFileSync(path.join(targetDir, outputName), Buffer.from(f.data));
     written++;
   }
   log.info(`Export done: ${dir} (${written} file(s), ${payload.format})`);

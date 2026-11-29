@@ -55,10 +55,12 @@ import { registerRecentHandlers } from "./library/recents";
 import { registerProjectHandlers } from "./library/project";
 import { registerExportHandlers } from "./library/export";
 import { registerTempCacheHandlers } from "./library/temp-cache";
+import { registerSoundHandler } from "./system/sound";
 import { log, registerLogHandler } from "./core/logger";
 
 /** Wire all IPC handlers for a new window. */
 function registerAll(win: BrowserWindow): void {
+  registerSoundHandler();
   registerApiHandlers();
   registerDeviceHandlers();
   registerDownloadHandlers(win);

@@ -83,6 +83,7 @@ export const IPC = {
 
   // Logging
   log: "log",
+  notificationSound: "notification-sound",
 
   // CUDA runtime
   runtimeStatus: "runtime-status",

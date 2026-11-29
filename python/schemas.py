@@ -15,6 +15,10 @@ class Bbox(BaseModel):
     h: int
 
 
+class InpaintBox(Bbox):
+    type: str | None = None
+
+
 class TextDetection(BaseModel):
     bbox: Bbox
     type: str  # "text_bubble" | "text_free"
@@ -100,15 +104,19 @@ class TranslateResponse(BaseModel):
 
 class InpaintRequest(BaseModel):
     imagePath: str
-    boxes: list[Bbox]
+    boxes: list[InpaintBox]
     model: str = "lama"
     # Optional full-page binary text mask from /detect — skips Otsu masking
     maskPath: str | None = None
+    variant: int = Field(default=1, ge=0, le=2)
+    forceAi: bool = False
 
 
 class InpaintPatch(BaseModel):
     bbox: Bbox
     imagePath: str
+    sourceBox: Bbox | None = None
+    sourceType: str | None = None
 
 
 class InpaintResponse(BaseModel):

@@ -9,6 +9,9 @@ import { canvas } from "../canvas/index";
 import * as i18n from "../i18n";
 import { ui } from "../ui";
 import { log } from "../logger";
+import { history } from "../history";
+import { project } from "../project";
+import { getSavePath, isDirty } from "../project/dirty";
 import type { PipelineStepInfo } from "./ocr";
 import type { Page } from "../../types";
 
@@ -104,18 +107,26 @@ async function runPipelineForOpenPages(
   stages: PipelineStage[],
   pagesToProcess: Page[] = [...state.pages],
   skipCompleted = true,
-): Promise<void> {
+): Promise<boolean> {
   if (
     _pipelineRunning ||
     state.isRunning ||
     pagesToProcess.length === 0
   ) {
-    return;
+    return false;
   }
   _pipelineRunning = true;
 
   const pages = [...pagesToProcess];
   const originalPage = state.getActivePage();
+  const originalFolderPath = state.activeFolderPath;
+  const allFolderPaths = new Set(
+    state.pages.map((page) => page.sourceFolderPath ?? ""),
+  );
+  if (allFolderPaths.size > 1 && pages.length === state.pages.length) {
+    state.activeFolderPath = null;
+    canvas.renderPageStrip();
+  }
   const runButton = document.getElementById(
     "btn-pipeline-all",
   ) as HTMLButtonElement | null;
@@ -147,6 +158,7 @@ async function runPipelineForOpenPages(
         if (skipCompleted && page[stage.key]) continue;
         if (stage.hasWork && !stage.hasWork(page)) {
           page[stage.key] = true;
+          history.snapshotPage(page);
           continue;
         }
         page[stage.key] = false;
@@ -158,11 +170,13 @@ async function runPipelineForOpenPages(
             "pipeline",
             `${i18n.t(stage.labelKey)} failed: ${error instanceof Error ? error.message : String(error)}`,
           );
+          history.snapshotPage(page);
         }
         if (!page[stage.key]) {
           failedStage = stage;
           break;
         }
+        history.snapshotPage(page);
       }
     }
     if (failedStage) {
@@ -172,18 +186,34 @@ async function runPipelineForOpenPages(
         }),
         "error",
       );
+      void window.lumina.playNotificationSound("error").catch((error) => {
+        log.error("pipeline", `Error notification sound failed: ${error}`);
+      });
     }
   } finally {
     try {
       const originalPageIndex = originalPage
         ? state.pages.indexOf(originalPage)
         : -1;
+      state.activeFolderPath = originalFolderPath;
       if (originalPageIndex >= 0) await canvas.switchPage(originalPageIndex);
+      else canvas.renderPageStrip();
     } finally {
       if (runButton) runButton.disabled = wasRunButtonDisabled;
       _pipelineRunning = false;
     }
   }
+  if (getSavePath()?.toLowerCase().endsWith(".lmi") && isDirty()) {
+    const saved = await project.save({ silent: true });
+    if (!saved) {
+      ui.toast(i18n.t("pipeline.progressSaveError"), "error");
+      void window.lumina.playNotificationSound("error").catch((error) => {
+        log.error("pipeline", `Error notification sound failed: ${error}`);
+      });
+      return false;
+    }
+  }
+  return failedStage === null;
 }
 
 /** Load saved preset (default: full). */
@@ -254,20 +284,37 @@ export const pipeline = {
   ): Promise<void> {
     const mode = options?.mode ?? loadMode();
     const active = state.getActivePage();
+    const processAllFolders = state.pages.some((page) =>
+      Boolean(page.sourceFolderPath),
+    );
     const pagesToProcess =
-      mode === "batch" ? [...state.pages] : active ? [active] : [];
-    const skipCompleted = mode === "batch";
+      mode === "batch" || processAllFolders
+        ? [...state.pages]
+        : active
+          ? [active]
+          : [];
+    const skipCompleted = mode === "batch" || processAllFolders;
+    let completed = false;
     if (id === "clean") {
       const stages = options?.includeOcr
         ? [DETECTION_STAGE, OCR_STAGE, TRANSLATION_STAGE, INPAINT_STAGE]
         : [DETECTION_STAGE, INPAINT_STAGE];
-      await runPipelineForOpenPages(stages, pagesToProcess, skipCompleted);
+      completed = await runPipelineForOpenPages(
+        stages,
+        pagesToProcess,
+        skipCompleted,
+      );
     } else {
-      await runPipelineForOpenPages(
+      completed = await runPipelineForOpenPages(
         [DETECTION_STAGE, OCR_STAGE, TRANSLATION_STAGE, INPAINT_STAGE],
         pagesToProcess,
         skipCompleted,
       );
+    }
+    if (completed) {
+      void window.lumina.playNotificationSound("success").catch((error) => {
+        log.error("pipeline", `Completion notification sound failed: ${error}`);
+      });
     }
   },
 };

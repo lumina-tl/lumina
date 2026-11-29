@@ -352,6 +352,8 @@ def inpaint(req: InpaintRequest):
             [b.model_dump() for b in req.boxes],
             model=req.model,
             mask_path=req.maskPath,
+            variant=req.variant,
+            force_ai=req.forceAi,
         )
         return InpaintResponse(
             patches=[InpaintPatch.model_validate(p) for p in patches]
@@ -394,6 +396,8 @@ def inpaint_stream(req: InpaintRequest):
                     model=req.model,
                     mask_path=req.maskPath,
                     on_progress=on_progress,
+                    variant=req.variant,
+                    force_ai=req.forceAi,
                 )
                 results = [
                     InpaintPatch.model_validate(p).model_dump()

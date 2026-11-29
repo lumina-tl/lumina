@@ -134,5 +134,7 @@ class BaseInpaintModel(ABC):
         output_dir: Optional[Path] = None,
         mask_path: Optional[str] = None,
         on_progress: Optional[Callable[[int, int], None]] = None,
+        variant: int = 1,
+        force_ai: bool = False,
     ) -> list[dict]:
         """Inpaint each box; write one RGBA patch PNG per box."""

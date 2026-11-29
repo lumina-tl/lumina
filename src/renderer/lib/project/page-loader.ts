@@ -76,11 +76,19 @@ export async function importImageFolder(): Promise<void> {
   try {
     const imported = await window.lumina.importImageFolder();
     if (!imported) return;
-    if (imported.filePaths.length === 0) {
+    const folders = imported.filter((folder) => folder.files.length > 0);
+    if (folders.length === 0) {
       ui.toast(i18n.t("toast.importFolderEmpty"), "warn", 4000);
       return;
     }
-    await openImagePaths(imported.filePaths, imported.folderName);
+    for (const folder of folders) {
+      await openImagePaths(
+        folder.files.map((file) => file.filePath),
+        folder.folderName,
+        folder.folderPath,
+        folder.files.map((file) => file.relativePath),
+      );
+    }
   } catch (err) {
     log.error("fe", `Folder import failed: ${err}`);
     ui.toast(
@@ -94,13 +102,31 @@ export async function importImageFolder(): Promise<void> {
 export async function openImagePaths(
   filePaths: string[],
   sourceFolderName?: string,
+  sourceFolderPath?: string,
+  sourceRelativePaths?: string[],
 ): Promise<void> {
+  if (sourceFolderName && sourceFolderPath) {
+    const usedNames = new Set(
+      L.state.pages
+        .filter((page) => page.sourceFolderPath !== sourceFolderPath)
+        .map((page) => page.sourceFolderName)
+        .filter((name): name is string => Boolean(name)),
+    );
+    const baseName = sourceFolderName;
+    for (let suffix = 2; usedNames.has(sourceFolderName); suffix++) {
+      sourceFolderName = `${baseName} (${suffix})`;
+    }
+  }
   const firstImportedIdx = L.state.pages.length;
   for (let i = 0; i < filePaths.length; i++) {
     const fp = filePaths[i];
     if (i === 0) {
       const page = await _loadImageAsPage(fp, sourceFolderName);
-      if (page) L.state.addPage(page);
+      if (page) {
+        page.sourceFolderPath = sourceFolderPath;
+        page.sourceRelativePath = sourceRelativePaths?.[i];
+        L.state.addPage(page);
+      }
     } else {
       // Non-active pages: register immediately, decode lazily on first
       // activation (pageImages.ensurePageImage). naturalWidth/Height come
@@ -111,6 +137,8 @@ export async function openImagePaths(
         filePath: fp,
         fileName: fp.split(/[/\\]/).pop() as string,
         sourceFolderName,
+        sourceFolderPath,
+        sourceRelativePath: sourceRelativePaths?.[i],
         image: null,
         naturalWidth: 0,
         naturalHeight: 0,
@@ -129,6 +157,7 @@ export async function openImagePaths(
 
   // Activate the first newly imported image, not the previously active page.
   if (L.state.pages.length > firstImportedIdx) {
+    L.state.activeFolderPath = sourceFolderPath ?? null;
     L.state.showDetBoxes = true;
     models.setHasImage(true);
     await canvas.switchPage(firstImportedIdx);

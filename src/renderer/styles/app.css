@@ -1837,6 +1837,98 @@ body.resizing-row {
   display: flex;
 }
 
+.inpaint-variant-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(5px);
+}
+
+.inpaint-variant-overlay.show {
+  display: flex;
+}
+
+.inpaint-variant-dialog {
+  width: min(940px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  background: #16161e;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+}
+
+.inpaint-variant-dialog h2 {
+  margin: 0 0 6px;
+  color: #f0f0f5;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.inpaint-variant-dialog > p {
+  margin: 0 0 16px;
+  color: #aaaab5;
+  font-size: 0.78rem;
+}
+
+.inpaint-variant-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.inpaint-variant-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 9px;
+  padding: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 9px;
+  background: #202027;
+}
+
+.inpaint-variant-card canvas {
+  width: 100%;
+  height: auto;
+  border-radius: 5px;
+}
+
+.inpaint-variant-card h3 {
+  margin: 0;
+  color: #f0f0f5;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.inpaint-variant-check {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #aaaab5;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.inpaint-variant-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+@media (max-width: 720px) {
+  .inpaint-variant-cards {
+    grid-template-columns: 1fr;
+  }
+}
+
 .download-overlay {
   position: fixed;
   inset: 0;
@@ -1868,6 +1960,39 @@ body.resizing-row {
 }
 
 /* ── Page Strip (Bottom Gallery Dock) ── */
+.folder-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 4px 10px 0;
+  overflow-x: auto;
+  background: rgba(18, 18, 22, 0.85);
+}
+
+.folder-tabs.hidden {
+  display: none !important;
+}
+
+.folder-tab {
+  flex: 0 0 auto;
+  max-width: 220px;
+  padding: 5px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 6px 6px 0 0;
+  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 0.68rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.folder-tab.active {
+  border-color: rgba(233, 69, 96, 0.55);
+  color: var(--text-primary);
+  background: rgba(233, 69, 96, 0.12);
+}
+
 #page-strip {
   height: 72px;
   background: rgba(18, 18, 22, 0.85);

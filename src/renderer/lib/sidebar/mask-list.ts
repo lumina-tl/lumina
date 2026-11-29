@@ -6,6 +6,7 @@ import { state } from "../state";
 import { sidebar } from "../sidebar";
 import { tools } from "../ui/tools";
 import { ui } from "../ui";
+import { contextMenu } from "../ui/context-menu";
 import type { Page, InpaintMask } from "../../types";
 import { esc } from "./_esc";
 
@@ -172,6 +173,32 @@ export function wireMaskEvents(): void {
     ".layer-row[data-mask-id]",
   );
   items.forEach(function (el) {
+    el.addEventListener("contextmenu", function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      const id = el.getAttribute("data-mask-id") as string;
+      if (page) {
+        page._selectedMaskId = id;
+        sidebar.render();
+      }
+      contextMenu.show(event.clientX, event.clientY, [
+        {
+          labelKey: "masks.retryInpaint",
+          action: () => {
+            void import("../pipeline/inpaint").then(({ inpaint }) =>
+              inpaint.retryMask(id),
+            ).catch((error: unknown) => {
+              ui.toast(
+                error instanceof Error
+                  ? error.message
+                  : i18n.t("masks.retryFailed"),
+                "error",
+              );
+            });
+          },
+        },
+      ]);
+    });
     el.addEventListener("click", function (e) {
       const target = e.target as HTMLElement;
       const id = el.getAttribute("data-mask-id") as string;

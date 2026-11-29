@@ -132,6 +132,8 @@ function buildPayload(
         fileName: p.fileName,
         filePath: p.filePath,
         sourceFolderName: p.sourceFolderName,
+        sourceFolderPath: p.sourceFolderPath,
+        sourceRelativePath: p.sourceRelativePath,
         naturalWidth: p.naturalWidth,
         naturalHeight: p.naturalHeight,
         textDetections: p.textDetections,
@@ -146,6 +148,8 @@ function buildPayload(
         inpaintMasks: p.inpaintMasks.map((m) => ({
           id: m.id,
           bbox: m.bbox,
+          sourceBox: m.sourceBox,
+          sourceType: m.sourceType,
           imagePath: m.imagePath,
           visible: m.visible,
           opacity: m.opacity,
@@ -401,6 +405,8 @@ export const project = {
         filePath: pd.filePath,
         fileName: pd.fileName,
         sourceFolderName: pd.sourceFolderName,
+        sourceFolderPath: pd.sourceFolderPath,
+        sourceRelativePath: pd.sourceRelativePath,
         image: null,
         naturalWidth: isActive ? pd.naturalWidth : (dims?.w ?? pd.naturalWidth),
         naturalHeight: isActive
