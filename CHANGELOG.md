@@ -62,6 +62,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Spanish & Indonesian UI localization.** Completed Spanish translations for the Font Market and release notes, and synchronized missing Indonesian UI keys (thanks @AlanSanchez06).
 - **Text box premature line wrapping.** Fixed manual and resized text boxes wrapping lines at 65%–76% of the box width instead of using the full box width.
 
+### Removed
+
+- **PaddleOCR-VL OCR model.** Removed the experimental `paddleocr_vl` OCR model, its `tokenizers` dependency, and associated documentation.
+
 ## [0.6.0] - 23-11-2026
 
 ### Added

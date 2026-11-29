@@ -150,7 +150,6 @@ The models directory is resolved in this order: the `LUMINA_MODEL_DIR` environme
 | OCR      | `manga_ocr`    | Ready (default) | CUDA / DirectML (decoder on CPU) | Fast, accurate Japanese recognizer             |
 | OCR      | `baberu`       | Ready           | CUDA / DirectML (decoder on CPU) | Multilingual manga OCR v1.2 (256-token bubble) |
 | OCR      | `ppocrv6`      | Ready           | CUDA / DirectML / CPU            | Fast multi-language text line reader           |
-| OCR      | `paddleocr_vl` | In development  | CUDA or CPU (no DirectML)        | Vision-language region reader                  |
 | Inpaint  | `lama_manga`   | Ready (default) | CUDA or CPU (no DirectML)        | Manga-tailored resolution-preserving inpainter |
 | Inpaint  | `lama`         | Ready           | CPU only                         | Standard LaMa fallback                         |
 | Aux      | `anglenet`     | Ready (aux)     | CPU (forced)                     | Auto-measures bubble slant angle (~2 MB)       |
@@ -181,7 +180,7 @@ Lumina uses ONNX Runtime with GPU support where available.
 
 - **One execution provider per environment.** The DirectML and CUDA wheels cannot coexist in a single Python environment. Two installers ship, one per provider: the universal DirectML installer and the NVIDIA-only CUDA installer (see [Installers](#installers)).
 - **`LUMINA_EP` environment variable** overrides the runtime preference: `auto` (CUDA → DirectML → CPU, falling back per wheel), `cuda` (CUDA, falling back to CPU — never DirectML), `dml`, or `cpu`.
-- **AMD Radeon on Windows uses DirectML for models configured with `auto`**, including RT-DETR, RF-DETR, PP-OCRv6, and the vision encoders for MangaOCR and Baberu; their autoregressive decoders remain on CPU. `lama` is CPU-only, while `lama_manga` and `paddleocr_vl` avoid DirectML due to known incompatibilities and therefore use CPU on AMD.
+- **AMD Radeon on Windows uses DirectML for models configured with `auto`**, including RT-DETR, RF-DETR, PP-OCRv6, and the vision encoders for MangaOCR and Baberu; their autoregressive decoders remain on CPU. `lama` is CPU-only, while `lama_manga` avoids DirectML due to known incompatibilities and therefore uses CPU on AMD.
 - When switching from the CUDA installer to DirectML, Lumina now uses the provider bundled with the current installer even if an old CUDA runtime remains in user data.
 
 ## Installers & Packages

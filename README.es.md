@@ -132,7 +132,6 @@ El directorio de modelos se determina en este orden: variable `LUMINA_MODEL_DIR`
 | OCR | `manga_ocr` | Listo (predeterminado) | CUDA / DirectML (decodificador en CPU) | Reconocedor japonés rápido y preciso |
 | OCR | `baberu` | Listo | CUDA / DirectML (decodificador en CPU) | OCR manga multilingüe v1.2 (bocadillo de 256 caracteres) |
 | OCR | `ppocrv6` | Listo | CUDA / DirectML / CPU | Lector rápido de líneas en varios idiomas |
-| OCR | `paddleocr_vl` | En desarrollo | CUDA o CPU (sin DirectML) | Lector regional de visión-lenguaje |
 | Inpaint | `lama_manga` | Listo (predeterminado) | CUDA o CPU (sin DirectML) | Inpainter especializado en manga y resolución preservada |
 | Inpaint | `lama` | Listo | Solo CPU | Alternativa LaMa estándar |
 | Auxiliar | `anglenet` | Listo (auxiliar) | Solo CPU | Mide automáticamente la inclinación del texto (~2 MB) |
@@ -163,7 +162,7 @@ Lumina utiliza ONNX Runtime con soporte GPU cuando está disponible.
 
 - **Un proveedor de ejecución por entorno.** Las ruedas DirectML y CUDA no pueden coexistir en el mismo entorno Python. Se distribuyen dos instaladores: DirectML universal y CUDA exclusivo para NVIDIA (consulta [Instaladores](#instaladores)).
 - **La variable `LUMINA_EP`** reemplaza la preferencia de ejecución: `auto` (CUDA → DirectML → CPU, según las ruedas disponibles), `cuda` (CUDA y luego CPU, nunca DirectML), `dml` o `cpu`.
-- **AMD Radeon en Windows usa DirectML en los modelos compatibles con `auto`**, incluidos RT-DETR, RF-DETR, PP-OCRv6 y los codificadores visuales de MangaOCR y Baberu; sus decodificadores autorregresivos permanecen en CPU. `lama` es solo CPU, mientras que `lama_manga` y `paddleocr_vl` evitan DirectML por incompatibilidades conocidas y también usan CPU en AMD.
+- **AMD Radeon en Windows usa DirectML en los modelos compatibles con `auto`**, incluidos RT-DETR, RF-DETR, PP-OCRv6 y los codificadores visuales de MangaOCR y Baberu; sus decodificadores autorregresivos permanecen en CPU. `lama` es solo CPU, mientras que `lama_manga` evita DirectML por incompatibilidades conocidas y también usan CPU en AMD.
 - Al cambiar del instalador CUDA al de DirectML, Lumina usa el proveedor incluido en el instalador actual aunque quede un runtime CUDA antiguo en los datos del usuario.
 
 ## Instaladores y paquetes

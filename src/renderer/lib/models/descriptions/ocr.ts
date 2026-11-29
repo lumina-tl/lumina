@@ -65,33 +65,4 @@ export const OCR_DESCS: ModelDescMap = {
 • Cepat di CPU — model OCR default yang direkomendasikan untuk manga.
 • Sumber: huggingface.co/genshiai-daichi/baberu-ocr`,
   },
-  paddleocr_vl: {
-    en: `In development — integration is still being tuned; the app works with it, but output may be unreliable.
-
-PaddleOCR-VL 1.6 (by PaddlePaddle, ONNX port by iaa2005) — a vision-language OCR model (NaViT + ERNIE-4.5 decoder) that reads whole text regions at once, in many languages (zh / en / ru / more).
-
-• Region-based: adjacent text boxes are recognized together in one pass with context — better on multi-line bubbles.
-• Multi-language, strongest on zh/en; Japanese manga typesetting is handled better by manga-ocr or Baberu.
-• Slow: roughly 10–25 s per page on CPU — a fallback model, not a daily driver.
-• ~1.2 GB download.
-• Source: huggingface.co/iaa2005/PaddleOCR-VL-1.6-ONNX`,
-    es: `En desarrollo: la integración aún se está ajustando. El modelo funciona en la aplicación, pero sus resultados pueden no ser fiables.
-
-PaddleOCR-VL 1.6 (de PaddlePaddle, conversión a ONNX de iaa2005): modelo OCR de visión y lenguaje (NaViT + decodificador ERNIE-4.5) que procesa regiones de texto completas en varios idiomas (chino, inglés, ruso y más).
-
-• Procesa regiones: reconoce cuadros de texto cercanos en una sola pasada y con contexto; funciona mejor con globos de varias líneas.
-• Multilingüe, con mejores resultados en chino e inglés. Para la tipografía del manga japonés, conviene más usar manga-ocr o Baberu.
-• Lento: aproximadamente 10–25 s por página en CPU. Es una alternativa, no la opción recomendada para el uso diario.
-• Descarga de aproximadamente 1,2 GB.
-• Fuente: huggingface.co/iaa2005/PaddleOCR-VL-1.6-ONNX`,
-    id: `Sedang disesuaikan — integrasinya masih dituning; aplikasi tetap bisa memakainya, tapi hasilnya mungkin belum akurat.
-
-PaddleOCR-VL 1.6 (oleh PaddlePaddle, port ONNX oleh iaa2005) — model OCR vision-language (NaViT + decoder ERNIE-4.5) yang membaca seluruh region teks sekaligus, multibahasa (zh / en / ru / lainnya).
-
-• Berbasis region: kotak teks yang berdekatan dikenali sekaligus dalam satu proses dengan konteks — lebih baik pada gelembung multi-baris.
-• Multibahasa, terkuat di zh/en; tata letak manga Jepang lebih baik ditangani manga-ocr atau Baberu.
-• Lambat: sekitar 10–25 detik per halaman di CPU — model cadangan, bukan untuk pemakaian harian.
-• Unduhan ±1.2 GB.
-• Sumber: huggingface.co/iaa2005/PaddleOCR-VL-1.6-ONNX`,
-  },
 };

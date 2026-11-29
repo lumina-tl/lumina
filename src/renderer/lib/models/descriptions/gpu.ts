@@ -13,14 +13,13 @@ export interface GpuBadge {
   parts?: string[];
 }
 
-/** EP plans for multi-session OCR models (manga_ocr, paddleocr_vl, etc.). */
+/** EP plans for multi-session OCR models (manga_ocr, baberu). */
 const COMPOSITE_PLANS: Record<
   string,
   { primary: string; parts: Array<{ ep: string; note: string }> }
 > = {
   manga_ocr: { primary: "auto", parts: [{ ep: "cpu", note: "decoder" }] },
   baberu: { primary: "auto", parts: [{ ep: "cpu", note: "decoder" }] },
-  paddleocr_vl: { primary: "cuda", parts: [{ ep: "cpu", note: "embedding" }] },
 };
 
 /** ORT provider names → short keys. */

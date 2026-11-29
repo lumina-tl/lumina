@@ -6,7 +6,6 @@ from typing import Callable, Optional
 from .base import BaseOcrModel, ProgressCallback
 from .baberu.model import BaberuOcrModel
 from .manga_ocr.model import MangaOcrModel
-from .paddleocr_vl.model import PaddleOcrVlModel
 from .ppocrv6.model import PPOcrV6Model
 from utils.logger import log
 
@@ -14,7 +13,6 @@ MODELS: dict[str, BaseOcrModel] = {
     "manga_ocr": MangaOcrModel(),
     "ppocrv6": PPOcrV6Model(),
     "baberu": BaberuOcrModel(),
-    "paddleocr_vl": PaddleOcrVlModel(),
 }
 DEFAULT_MODEL = "manga_ocr"
 

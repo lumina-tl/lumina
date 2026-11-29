@@ -11,4 +11,3 @@ PyYAML>=6.0.0
 Pillow>=10.0.0
 opencv-python-headless>=4.8.0
 openai>=3.5.0
-tokenizers>=0.15.0
