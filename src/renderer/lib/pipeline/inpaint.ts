@@ -196,6 +196,7 @@ export const inpaint = {
         (err as Error).message || i18n.t("toast.inpaintFailed"),
         "error",
       );
+      if (stepInfo) throw err;
     } finally {
       state.isRunning = false;
     }

@@ -158,6 +158,16 @@ function getSelectedTextLayer(): PageLayer | null {
   return null;
 }
 
+function categoryLabel(category: string): string {
+  const keys: Record<string, string> = {
+    dialogue: "fontMarket.catDialogue",
+    scream: "fontMarket.catScream",
+    whisper: "fontMarket.catWhisper",
+    sfx: "fontMarket.catSfx",
+  };
+  return i18n.t(keys[category] || category);
+}
+
 export const fontMarketModal = {
   async open(): Promise<void> {
     if (!st.overlay) {
@@ -212,11 +222,11 @@ export const fontMarketModal = {
         <div class="settings-titlebar flex items-center justify-between px-4 py-2.5 border-b border-surface-3" id="font-market-titlebar">
           <div class="flex items-center gap-2">
             <i data-lucide="store" class="w-4 h-4 text-lumina"></i>
-            <span class="text-text-primary text-xs font-semibold">Font Market</span>
-            <span class="text-[0.68rem] text-text-muted font-normal">• Manga & Comic Typography</span>
+            <span class="text-text-primary text-xs font-semibold">${i18n.t("fontMarket.titleShort")}</span>
+            <span class="text-[0.68rem] text-text-muted font-normal">• ${i18n.t("fontMarket.subtitle")}</span>
           </div>
           <div class="flex items-center gap-1.5">
-            <button class="btn p-1 text-text-secondary hover:text-text-primary" id="btn-font-market-folder" title="Open Local Fonts Folder">
+            <button class="btn p-1 text-text-secondary hover:text-text-primary" id="btn-font-market-folder" title="${i18n.t("fontMarket.openDir")}">
               <i data-lucide="folder" class="w-3.5 h-3.5"></i>
             </button>
             <button class="btn p-1 text-text-secondary hover:text-text-primary" id="btn-font-market-close">
@@ -230,26 +240,26 @@ export const fontMarketModal = {
           <!-- Row 1: Mode Segmented Tabs + Search -->
           <div class="flex items-center justify-between gap-3 flex-wrap">
             <div class="font-gallery-modes" id="font-gallery-modes">
-              <button class="font-gallery-mode-btn active" data-tab="curated">
+              <button class="font-gallery-mode-btn${st.activeTab === "curated" ? " active" : ""}" data-tab="curated">
                 <i data-lucide="star" class="w-3.5 h-3.5 text-lumina"></i>
-                <span>Curated Manga</span>
+                <span>${i18n.t("fontMarket.curated")}</span>
                 <span class="font-gallery-badge">${st.curated.length || 47}</span>
               </button>
-              <button class="font-gallery-mode-btn" data-tab="google">
+              <button class="font-gallery-mode-btn${st.activeTab === "google" ? " active" : ""}" data-tab="google">
                 <i data-lucide="globe" class="w-3.5 h-3.5"></i>
-                <span>Google Fonts</span>
+                <span>${i18n.t("fontMarket.googleFonts")}</span>
                 <span class="font-gallery-badge">1,960+</span>
               </button>
-              <button class="font-gallery-mode-btn" data-tab="installed">
+              <button class="font-gallery-mode-btn${st.activeTab === "installed" ? " active" : ""}" data-tab="installed">
                 <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
-                <span>Installed</span>
+                <span>${i18n.t("fontMarket.catInstalled")}</span>
               </button>
             </div>
 
             <!-- Search input -->
             <div class="relative flex items-center font-gallery-search-wrap flex-1 max-w-xs">
               <i data-lucide="search" class="w-3.5 h-3.5 text-text-muted absolute left-2.5 pointer-events-none"></i>
-              <input type="text" class="input pl-8 pr-3 py-1 text-xs w-full font-gallery-search" id="font-gallery-search" placeholder="Filter by name, author..." />
+              <input type="text" class="input pl-8 pr-3 py-1 text-xs w-full font-gallery-search" id="font-gallery-search" value="${st.searchQuery}" placeholder="${i18n.t("fontMarket.searchPlaceholder")}" />
             </div>
           </div>
 
@@ -257,23 +267,23 @@ export const fontMarketModal = {
           <div class="flex items-center justify-between gap-3 flex-wrap pt-0.5">
             <!-- Curated category pills (shown when in Curated mode) -->
             <div class="flex items-center gap-1 font-gallery-cat-pills" id="font-gallery-cat-pills">
-              <button class="font-cat-pill active" data-cat="all">All</button>
-              <button class="font-cat-pill" data-cat="dialogue">Dialogue</button>
-              <button class="font-cat-pill" data-cat="scream">Scream</button>
-              <button class="font-cat-pill" data-cat="whisper">Whisper</button>
-              <button class="font-cat-pill" data-cat="sfx">SFX</button>
+              <button class="font-cat-pill${st.categoryFilter === "all" ? " active" : ""}" data-cat="all">${i18n.t("fontMarket.catAll")}</button>
+              <button class="font-cat-pill${st.categoryFilter === "dialogue" ? " active" : ""}" data-cat="dialogue">${i18n.t("fontMarket.catDialogue")}</button>
+              <button class="font-cat-pill${st.categoryFilter === "scream" ? " active" : ""}" data-cat="scream">${i18n.t("fontMarket.catScream")}</button>
+              <button class="font-cat-pill${st.categoryFilter === "whisper" ? " active" : ""}" data-cat="whisper">${i18n.t("fontMarket.catWhisper")}</button>
+              <button class="font-cat-pill${st.categoryFilter === "sfx" ? " active" : ""}" data-cat="sfx">${i18n.t("fontMarket.catSfx")}</button>
             </div>
 
             <!-- Google Fonts status counter -->
             <div class="text-[0.68rem] text-text-muted hidden" id="font-google-counter">
-              Showing <span id="font-google-count">0</span> fonts
+              ${i18n.t("fontMarket.showing")} <span id="font-google-count">0</span> ${i18n.t("fontMarket.fonts")}
             </div>
 
             <div class="flex items-center gap-3 ml-auto">
               <!-- Custom Sample Text Input -->
               <div class="flex items-center gap-1.5 font-sample-text-wrap">
-                <span class="text-[0.65rem] text-text-muted">Sample:</span>
-                <input type="text" class="input py-0.5 px-2 text-xs w-52" id="font-custom-sample" value="${DEFAULT_PREVIEW_TEXT}" placeholder="Type preview text..." />
+                <span class="text-[0.65rem] text-text-muted">${i18n.t("fontMarket.sample")}</span>
+                <input type="text" class="input py-0.5 px-2 text-xs w-52" id="font-custom-sample" value="${st.customSampleText}" placeholder="${i18n.t("fontMarket.samplePlaceholder")}" />
               </div>
 
               <!-- Font Size Slider -->
@@ -290,12 +300,12 @@ export const fontMarketModal = {
           <div class="font-feed-list" id="font-feed-list"></div>
           <div class="font-feed-footer py-4 flex items-center justify-center text-text-muted text-xs hidden" id="font-feed-footer">
             <i data-lucide="loader-2" class="w-4 h-4 animate-spin text-lumina mr-2"></i>
-            <span>Loading more fonts...</span>
+            <span>${i18n.t("fontMarket.loadingMore")}</span>
           </div>
         </div>
 
         <!-- Resize Grip -->
-        <div class="settings-resize-grip" id="font-market-resize-grip" title="Resize">
+        <div class="settings-resize-grip" id="font-market-resize-grip" title="${i18n.t("settings.resize")}">
           <i data-lucide="grip" class="w-3 h-3"></i>
         </div>
       </div>
@@ -350,6 +360,8 @@ export const fontMarketModal = {
     const sizeSlider = overlay.querySelector("#font-size-slider") as HTMLInputElement;
     const sizeLabel = overlay.querySelector("#font-size-label") as HTMLElement;
     if (sizeSlider && sizeLabel) {
+      sizeSlider.value = String(st.previewFontSize);
+      sizeLabel.textContent = `${st.previewFontSize}px`;
       sizeSlider.addEventListener("input", () => {
         const sz = parseInt(sizeSlider.value, 10) || 26;
         st.previewFontSize = sz;
@@ -542,7 +554,7 @@ export const fontMarketModal = {
             id: "gfont-" + safeFamilyId(f.family),
             family: f.family,
             category: "dialogue",
-            author: "Google Fonts / Local",
+            author: i18n.t("fontMarket.localSource"),
             files: {
               regular: f.path,
             },
@@ -576,7 +588,7 @@ export const fontMarketModal = {
       listHost.innerHTML = `
         <div class="flex flex-col items-center justify-center h-56 gap-3 text-text-muted">
           <i data-lucide="loader-2" class="w-6 h-6 animate-spin text-lumina"></i>
-          <span class="text-xs">Loading font library...</span>
+          <span class="text-xs">${i18n.t("fontMarket.loading")}</span>
         </div>
       `;
       createIcons({ root: listHost });
@@ -589,7 +601,7 @@ export const fontMarketModal = {
       listHost.innerHTML = `
         <div class="flex flex-col items-center justify-center h-56 gap-2 text-text-muted">
           <i data-lucide="type" class="w-8 h-8 opacity-30"></i>
-          <span class="text-xs">No fonts found matching your search</span>
+          <span class="text-xs">${i18n.t("fontMarket.noFonts")}</span>
         </div>
       `;
       createIcons({ root: listHost });
@@ -620,14 +632,14 @@ export const fontMarketModal = {
 
     const catBadge =
       st.activeTab === "curated"
-        ? `<span class="font-cat-tag tag-${item.category}">${item.category}</span>`
-        : `<span class="font-cat-tag tag-google">Google Font</span>`;
+        ? `<span class="font-cat-tag tag-${item.category}">${categoryLabel(item.category)}</span>`
+        : `<span class="font-cat-tag tag-google">${i18n.t("fontMarket.googleFont")}</span>`;
 
     let statusChip = "";
     if (status === "system") {
-      statusChip = `<span class="font-status-badge badge-system"><i data-lucide="check" class="w-3 h-3"></i> System</span>`;
+      statusChip = `<span class="font-status-badge badge-system"><i data-lucide="check" class="w-3 h-3"></i> ${i18n.t("fontMarket.statusSystem")}</span>`;
     } else if (status === "in_app") {
-      statusChip = `<span class="font-status-badge badge-in-app"><i data-lucide="check" class="w-3 h-3"></i> In-App</span>`;
+      statusChip = `<span class="font-status-badge badge-in-app"><i data-lucide="check" class="w-3 h-3"></i> ${i18n.t("fontMarket.statusInApp")}</span>`;
     }
 
     row.innerHTML = `
@@ -636,7 +648,7 @@ export const fontMarketModal = {
         <div class="flex items-center gap-2 min-w-0">
           <span class="font-feed-family">${item.family}</span>
           ${catBadge}
-          <span class="font-feed-meta">by ${item.author} • ${item.license || "OFL"}</span>
+          <span class="font-feed-meta">${i18n.t("fontMarket.byAuthor", { author: item.author })} • ${item.license || "OFL"}</span>
         </div>
 
         <div class="flex items-center gap-2.5 ml-auto flex-shrink-0">
@@ -652,7 +664,7 @@ export const fontMarketModal = {
         contenteditable="true"
         spellcheck="false"
         style="font-family: '${item.family}', sans-serif; font-size: ${st.previewFontSize}px;"
-        title="Click to edit preview text"
+        title="${i18n.t("fontMarket.editPreview")}"
       >
         ${st.customSampleText}
       </div>
@@ -680,7 +692,7 @@ export const fontMarketModal = {
       const busyBtn = document.createElement("button");
       busyBtn.className = "btn text-xs font-market-btn-busy";
       busyBtn.disabled = true;
-      busyBtn.innerHTML = '<i data-lucide="loader-2" class="w-3 h-3 animate-spin"></i> Downloading...';
+      busyBtn.innerHTML = `<i data-lucide="loader-2" class="w-3 h-3 animate-spin"></i> ${i18n.t("fontMarket.downloading")}`;
       host.appendChild(busyBtn);
       return;
     }
@@ -692,7 +704,7 @@ export const fontMarketModal = {
       mainBtn.className = "btn primary text-xs flex items-center gap-1 font-market-single-btn";
       mainBtn.innerHTML = `
         <i data-lucide="download" class="w-3 h-3"></i>
-        <span>Install</span>
+        <span>${i18n.t("fontMarket.install")}</span>
         <i data-lucide="chevron-down" class="w-3 h-3 ml-0.5 opacity-70"></i>
       `;
       mainBtn.addEventListener("click", (e) => {
@@ -708,15 +720,15 @@ export const fontMarketModal = {
           <button class="font-dropdown-item" id="opt-inapp-${safeId}">
             <i data-lucide="sparkles" class="w-3.5 h-3.5 text-lumina"></i>
             <div class="flex flex-col text-left">
-              <span class="font-medium text-text-primary">Install for Lumina (In-App)</span>
-              <span class="text-[0.62rem] text-text-muted">Instant, clean, no administrator required</span>
+              <span class="font-medium text-text-primary">${i18n.t("fontMarket.installInApp")}</span>
+              <span class="text-[0.62rem] text-text-muted">${i18n.t("fontMarket.installInAppHint")}</span>
             </div>
           </button>
           <button class="font-dropdown-item" id="opt-system-${safeId}">
             <i data-lucide="hard-drive" class="w-3.5 h-3.5 text-text-secondary"></i>
             <div class="flex flex-col text-left">
-              <span class="font-medium text-text-primary">Install to Windows (System)</span>
-              <span class="text-[0.62rem] text-text-muted">Available in Photoshop, CSP, and OS</span>
+              <span class="font-medium text-text-primary">${i18n.t("fontMarket.installSystem")}</span>
+              <span class="text-[0.62rem] text-text-muted">${i18n.t("fontMarket.installSystemHint")}</span>
             </div>
           </button>
         `;
@@ -735,7 +747,7 @@ export const fontMarketModal = {
       installedBtn.className = "btn text-xs flex items-center gap-1 font-market-single-btn font-market-installed-btn";
       installedBtn.innerHTML = `
         <i data-lucide="check" class="w-3 h-3 text-emerald-400"></i>
-        <span>Installed</span>
+        <span>${i18n.t("fontMarket.catInstalled")}</span>
         <i data-lucide="chevron-down" class="w-3 h-3 ml-0.5 opacity-70"></i>
       `;
       installedBtn.addEventListener("click", (e) => {
@@ -753,7 +765,7 @@ export const fontMarketModal = {
           html += `
             <button class="font-dropdown-item" id="opt-use-${safeId}">
               <i data-lucide="type" class="w-3.5 h-3.5 text-lumina"></i>
-              <span class="font-medium text-text-primary">Use Font on Canvas</span>
+              <span class="font-medium text-text-primary">${i18n.t("fontMarket.useOnCanvas")}</span>
             </button>
           `;
         }
@@ -761,7 +773,7 @@ export const fontMarketModal = {
           html += `
             <button class="font-dropdown-item" id="opt-promote-${safeId}">
               <i data-lucide="hard-drive" class="w-3.5 h-3.5 text-text-secondary"></i>
-              <span class="font-medium text-text-primary">Install to Windows (System)</span>
+              <span class="font-medium text-text-primary">${i18n.t("fontMarket.installSystem")}</span>
             </button>
           `;
         }
@@ -769,7 +781,7 @@ export const fontMarketModal = {
           <div class="font-dropdown-sep"></div>
           <button class="font-dropdown-item text-red-400 hover:text-red-300" id="opt-uninstall-${safeId}">
             <i data-lucide="trash-2" class="w-3.5 h-3.5 text-red-400"></i>
-            <span>Uninstall Font</span>
+            <span>${i18n.t("fontMarket.uninstall")}</span>
           </button>
         `;
         menu.innerHTML = html;
@@ -886,3 +898,16 @@ export const fontMarketModal = {
     this.close();
   },
 };
+
+i18n.onLanguageChange(() => {
+  if (!st.overlay?.classList.contains("show")) return;
+  saveRect();
+  window.removeEventListener("resize", onWindowResize);
+  fontMarketModal.build();
+  const overlay = st.overlay;
+  if (!overlay) return;
+  overlay.classList.add("show");
+  const modal = overlay.querySelector("#font-market-modal") as HTMLElement;
+  applyRect(modal, clampRect(loadRect() ?? centerRect(940, 640), 720, 520));
+  fontMarketModal.switchTab(st.activeTab);
+});

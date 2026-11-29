@@ -397,7 +397,9 @@ export const typeSection = {
     marketBtn.type = "button";
     marketBtn.className = "font-picker-market-btn";
     marketBtn.innerHTML =
-      '<i data-lucide="store" class="w-3 h-3"></i> <span>Market</span>';
+      '<i data-lucide="store" class="w-3 h-3"></i> <span>' +
+      i18n.t("fontMarket.shortMarket") +
+      "</span>";
     marketBtn.title = i18n.t("fontMarket.title");
     marketBtn.addEventListener("click", function (e) {
       e.stopPropagation();

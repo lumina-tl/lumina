@@ -101,6 +101,7 @@ export const ocr = {
       log.error("fe", `OCR: ${err}`);
       ui.dismissToast(loadingToast);
       ui.toast((err as Error).message || i18n.t("toast.ocrFailed"), "error");
+      if (stepInfo) throw err;
     } finally {
       state.isRunning = false;
       const btn2 = document.getElementById(

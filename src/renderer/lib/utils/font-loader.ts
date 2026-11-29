@@ -1,5 +1,6 @@
 /** Register system fonts from main process as FontFace instances. */
 import { state } from "../state";
+import * as i18n from "../i18n";
 
 /** Internal family name used in CSS/Konva for a given system font */
 export function internalFontName(family: string): string {
@@ -8,7 +9,7 @@ export function internalFontName(family: string): string {
 
 /** Get human-readable font display name from internal font name */
 export function fontDisplayName(internal: string | null): string {
-  if (!internal) return "Default";
+  if (!internal) return i18n.t("type.defaultFont");
   for (const f of state.fontList || []) {
     if (internalFontName(f.family) === internal) return f.family;
   }

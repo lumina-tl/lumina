@@ -312,7 +312,7 @@ export function openChangelogModal(initialTab: "changelog" | "notices" = "change
       </div>
 
       <div class="changelog-footer pt-3.5 border-t border-surface-3 flex items-center justify-between">
-        <span class="text-[0.68rem] text-text-muted">Lumina — Illuminate every story &bull; v${pkg.version}</span>
+        <span class="text-[0.68rem] text-text-muted">Lumina — ${_esc(i18n.t("app.tagline"))} &bull; v${pkg.version}</span>
         <button class="btn primary px-5 py-1.5 text-xs font-semibold" id="btn-changelog-gotit">${_esc(gotItText)}</button>
       </div>
     </div>
