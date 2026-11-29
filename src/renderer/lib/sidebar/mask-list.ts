@@ -24,11 +24,6 @@ export function maskListHTML(page: Page | null): string {
     );
 
   let html = "";
-  html +=
-    '<button class="mask-add-btn" data-action="add-inpaint-zone">' +
-    '<i data-lucide="square-dashed"></i><span>' +
-    esc(i18n.t("masks.addZone")) +
-    "</span></button>";
   page.inpaintMasks.forEach(function (m, i) {
     html += maskRowHTML(page, m, i);
   });
@@ -161,13 +156,6 @@ function maskRowHTML(page: Page, mask: InpaintMask, idx: number): string {
 }
 
 export function wireMaskEvents(): void {
-  document
-    .querySelector<HTMLButtonElement>('[data-action="add-inpaint-zone"]')
-    ?.addEventListener("click", function () {
-      tools.setActive("rect");
-      ui.toast(i18n.t("masks.addZoneHint"), "info", 5000);
-    });
-
   const page = state.getActivePage();
   const items = document.querySelectorAll<HTMLElement>(
     ".layer-row[data-mask-id]",

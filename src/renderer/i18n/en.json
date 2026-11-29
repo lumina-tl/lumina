@@ -495,5 +495,15 @@
   "pipeline.stageOcr": "OCR",
   "pipeline.stageTranslation": "translation",
   "pipeline.stageInpaint": "cleanup",
-  "pipeline.stopped": "The workflow stopped during {{stage}}. Check the error and try again."
+  "pipeline.stopped": "The workflow stopped during {{stage}}. Check the error and try again.",
+  "export.folderName": "Folder name",
+  "export.folderNameRequired": "Enter a name for the export folder",
+  "toast.cancelRuntime": "Cancel download and installation",
+  "toast.runtimeCancelled": "CUDA runtime download and installation was cancelled",
+  "masks.edit": "Edit mask with brush",
+  "masks.editHint": "Use the brush to add to this mask and the eraser to remove from it.",
+  "masks.editFailed": "Could not save mask edit",
+  "pipeline.cleanOcrPrompt": "Also run OCR?",
+  "pipeline.cleanWithOcr": "Clean with OCR",
+  "pipeline.cleanWithoutOcr": "Clean without OCR"
 }

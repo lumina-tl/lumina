@@ -271,25 +271,17 @@ export const pipeline = {
     const pagesToProcess =
       mode === "batch" ? [...state.pages] : active ? [active] : [];
     const skipCompleted = mode === "batch";
-    try {
-      if (id === "clean") {
-        const stages = options?.includeOcr
-          ? [DETECTION_STAGE, OCR_STAGE, TRANSLATION_STAGE, INPAINT_STAGE]
-          : [DETECTION_STAGE, INPAINT_STAGE];
-        await runPipelineForOpenPages(stages, pagesToProcess, skipCompleted);
-      } else {
-        await runPipelineForOpenPages(
-          [DETECTION_STAGE, OCR_STAGE, TRANSLATION_STAGE, INPAINT_STAGE],
-          pagesToProcess,
-          skipCompleted,
-        );
-      }
-    } finally {
-      // Auto-hide detection boxes after inpaint so they don't block text/mask
-      // editing, while keeping the eye toggle button enabled.
-      state.showDetBoxes = false;
-      canvas.updateBoxToggle();
-      canvas.render();
+    if (id === "clean") {
+      const stages = options?.includeOcr
+        ? [DETECTION_STAGE, OCR_STAGE, TRANSLATION_STAGE, INPAINT_STAGE]
+        : [DETECTION_STAGE, INPAINT_STAGE];
+      await runPipelineForOpenPages(stages, pagesToProcess, skipCompleted);
+    } else {
+      await runPipelineForOpenPages(
+        [DETECTION_STAGE, OCR_STAGE, TRANSLATION_STAGE, INPAINT_STAGE],
+        pagesToProcess,
+        skipCompleted,
+      );
     }
   },
 };

@@ -5,6 +5,7 @@
  */
 import { state } from "../state";
 import * as i18n from "../i18n";
+import * as storage from "../storage";
 import { ui } from "../ui";
 import { history } from "../history";
 import { canvas } from "../canvas/index";
@@ -15,6 +16,8 @@ import { log } from "../logger";
 import type { BBox, InpaintMask, Page } from "../../types";
 import type { PipelineStepInfo } from "./ocr";
 import { showInpaintVariants } from "./inpaint-variants";
+
+export const DET_BOXES_AFTER_INPAINT_KEY = "lumina-det-boxes-after-inpaint";
 
 let maskIdSequence = 0;
 
@@ -196,8 +199,11 @@ export const inpaint = {
       page._pipelineInpaintDone = true;
       page._cleanOnlyProcessed = true;
       state._inpaintLoaded = true;
+      state.showDetBoxes =
+        storage.getItem(DET_BOXES_AFTER_INPAINT_KEY) === "true";
       invalidateComposite(page.fileName);
 
+      canvas.updateBoxToggle();
       canvas.render();
       sidebar.render();
       history.snapshot();

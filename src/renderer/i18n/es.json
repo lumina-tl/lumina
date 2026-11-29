@@ -225,8 +225,6 @@
   "layers.dialogueGroupCount": "{{count}} diálogos",
   "sidebar.noMasks": "Aún no hay máscaras; ejecuta la limpieza",
   "masks.name": "Máscara {{index}}",
-  "masks.addZone": "Añadir zona para limpiar",
-  "masks.addZoneHint": "Dibuja una selección sobre el área y pulsa «Limpiar área»",
   "masks.erasingArea": "Borrando el área seleccionada de las máscaras...",
   "masks.eraseNoOverlap": "El área seleccionada no toca ninguna máscara",
   "masks.eraseDone": "Área borrada de {{count}} máscaras",
