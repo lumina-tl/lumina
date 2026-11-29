@@ -102,6 +102,9 @@ export interface Typography {
   color: string; // hex
   strokeColor: string | null; // outline, null = off
   strokeWidth: number;
+  gradientEnabled: boolean;
+  gradientStart: string;
+  gradientEnd: string;
   /** Clockwise degrees, 0 = horizontal (auto-detected from original text) */
   rotation: number;
 }
@@ -116,6 +119,9 @@ export function defaultTypography(): Typography {
     color: "#111111",
     strokeColor: null,
     strokeWidth: 0,
+    gradientEnabled: false,
+    gradientStart: "#111111",
+    gradientEnd: "#e94560",
     rotation: 0,
   };
 }

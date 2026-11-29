@@ -219,15 +219,22 @@ export const typeSection = {
     );
     body.appendChild(row4);
 
-    // Row 5: Rotation stepper + compact Auto-fit on the same row
-    const row5 = this._grid("minmax(0,1fr) auto");
-    row5.appendChild(
+    // Row 5: Text gradient toggle and colors
+    const row5 = this._grid("76px minmax(0,1fr) minmax(0,1fr)");
+    row5.appendChild(this._gradientToggle());
+    row5.appendChild(this._gradientStartInput());
+    row5.appendChild(this._gradientEndInput());
+    body.appendChild(row5);
+
+    // Row 6: Rotation stepper + compact Auto-fit on the same row
+    const row6 = this._grid("minmax(116px,1fr) 76px");
+    row6.appendChild(
       this._field(i18n.t("type.rotation"), this._rotationField()),
     );
     const autofitBtn = document.createElement("button");
     autofitBtn.id = "type-autofit";
     autofitBtn.className = "type-align-btn type-autofit-btn";
-    autofitBtn.textContent = i18n.t("type.autoFit");
+    autofitBtn.textContent = i18n.t("type.auto");
     autofitBtn.title = i18n.t("type.autoFit");
     autofitBtn.addEventListener("click", function () {
       const page: Page | null = state.getActivePage();
@@ -239,8 +246,8 @@ export const typeSection = {
       history.snapshot();
       typeSection.refresh();
     });
-    row5.appendChild(autofitBtn);
-    body.appendChild(row5);
+    row6.appendChild(autofitBtn);
+    body.appendChild(row6);
   },
 
   /** Refresh control values from the selected layer */
@@ -289,6 +296,8 @@ export const typeSection = {
     set("type-style", t.fontStyle);
     set("type-stroke-color", t.strokeColor || "#ffffff");
     set("type-stroke-width", String(t.strokeWidth));
+    set("type-gradient-start", t.gradientStart || "#111111");
+    set("type-gradient-end", t.gradientEnd || "#e94560");
     set("type-rotation", String(Math.round(t.rotation)));
 
     // Alignment segmented active state
@@ -313,6 +322,10 @@ export const typeSection = {
         "off",
         !(t.strokeColor && t.strokeWidth > 0),
       );
+    const gradientToggle =
+      host.querySelector<HTMLButtonElement>("#type-gradient-on");
+    if (gradientToggle)
+      gradientToggle.classList.toggle("active", t.gradientEnabled);
     // Auto-fit active state (fontSize null = fitted by the box)
     const autoFitBtn = host.querySelector<HTMLButtonElement>("#type-autofit");
     if (autoFitBtn) autoFitBtn.classList.toggle("active", t.fontSize === null);
@@ -844,6 +857,60 @@ export const typeSection = {
     return el ? parseFloat(el.value || "0") : 4;
   },
 
+  _gradientToggle(): HTMLElement {
+    const wrap = document.createElement("div");
+    wrap.className = "flex flex-col gap-0.5";
+    const label = document.createElement("span");
+    label.className = "type-field-label";
+    label.textContent = i18n.t("type.gradient");
+    const button = document.createElement("button");
+    button.id = "type-gradient-on";
+    button.type = "button";
+    button.className = "type-align-btn type-square-toggle";
+    button.innerHTML = '<i data-lucide="blend"></i>';
+    button.title = i18n.t("type.gradient");
+    button.addEventListener("click", function () {
+      const page: Page | null = state.getActivePage();
+      const layer = selectedTextLayer(page);
+      const current = layer ? layer.typography : _globalType;
+      typeSection._apply({ gradientEnabled: !current.gradientEnabled });
+      createIcons({ root: button });
+    });
+    wrap.appendChild(label);
+    wrap.appendChild(button);
+    return wrap;
+  },
+
+  _gradientStartInput(): HTMLElement {
+    const input = document.createElement("input");
+    input.type = "color";
+    input.id = "type-gradient-start";
+    input.className = "type-color-well";
+    input.title = i18n.t("type.gradientStart");
+    input.addEventListener("input", function () {
+      typeSection._apply({ gradientStart: this.value }, { snapshot: false });
+    });
+    input.addEventListener("change", function () {
+      typeSection._apply({ gradientStart: this.value }, { snapshot: true });
+    });
+    return this._field(i18n.t("type.gradientStart"), input);
+  },
+
+  _gradientEndInput(): HTMLElement {
+    const input = document.createElement("input");
+    input.type = "color";
+    input.id = "type-gradient-end";
+    input.className = "type-color-well";
+    input.title = i18n.t("type.gradientEnd");
+    input.addEventListener("input", function () {
+      typeSection._apply({ gradientEnd: this.value }, { snapshot: false });
+    });
+    input.addEventListener("change", function () {
+      typeSection._apply({ gradientEnd: this.value }, { snapshot: true });
+    });
+    return this._field(i18n.t("type.gradientEnd"), input);
+  },
+
   _rotationField(): HTMLElement {
     const wrap = document.createElement("div");
     wrap.className = "flex items-center gap-1 type-stepper type-stepper-r";
@@ -908,7 +975,13 @@ export const typeSection = {
     const sel = getEditorSelection();
 
     // If text inside the active in-place editor is selected, apply to the selected span
-    if (editingId && sel && sel.start < sel.end) {
+    const hasSpanPatch =
+      patch.color !== undefined ||
+      patch.fontFamily !== undefined ||
+      patch.fontSize !== undefined ||
+      patch.fontWeight !== undefined ||
+      patch.fontStyle !== undefined;
+    if (editingId && sel && sel.start < sel.end && hasSpanPatch) {
       const lay = page
         ? page.layers.find((l) => l.id === editingId)
         : null;
