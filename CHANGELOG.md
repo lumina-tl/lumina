@@ -44,6 +44,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Clean Only OCR option.** Running the Clean Only preset now prompts whether to also run OCR and translation.
 - **Folder-grouped image export.** Pages imported from a folder are exported into a matching subfolder, while individually imported images export directly to the chosen directory.
 - **Selection-to-detection workflow.** Converting a rectangle or lasso selection to a detection box keeps the active drawing tool selected for faster multi-box creation.
+- **Cleanup mask prompt on paint.** Using the brush, eraser, or bucket without an existing cleanup mask now opens a confirmation modal to create one immediately instead of showing a passive toast hint.
 
 ### Fixed
 
@@ -59,6 +60,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Backend startup error reporting.** Added Python interpreter validation (`LUMINA_PYTHON` support) and clearer startup/model-registry error messages.
 - **DirectML vs CUDA runtime selection.** Fixed leftover CUDA runtimes in user data overriding the provider bundled with a newly installed DirectML build (thanks @AlanSanchez06).
 - **Spanish & Indonesian UI localization.** Completed Spanish translations for the Font Market and release notes, and synchronized missing Indonesian UI keys (thanks @AlanSanchez06).
+- **Text box premature line wrapping.** Fixed manual and resized text boxes wrapping lines at 65%–76% of the box width instead of using the full box width.
 
 ## [0.6.0] - 23-11-2026
 

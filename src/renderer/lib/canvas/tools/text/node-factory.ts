@@ -131,6 +131,7 @@ export function makeNode(layer: PageLayer, text: string): Konva.Group {
 
   // Fit in IMAGE space (zoom-independent), then scale to stage
   let imgFontSize = typo.fontSize;
+  const wasAutoFit = imgFontSize === null;
   if (imgFontSize === null) {
     const fit = fitTextToBox(text, layer.bbox.w, layer.bbox.h, typo);
     imgFontSize = fit.fontSize;
@@ -141,9 +142,13 @@ export function makeNode(layer: PageLayer, text: string): Konva.Group {
   // Pre-wrap using IMAGE-space measurements so line breaks stay consistent
   // across zoom levels (Canvas2D measureText sub-pixel rounding varies with
   // rendered font size, causing Konva's own wrapping to shift on zoom).
+  // Manual/resized text boxes use the full box width; only initial auto-fit
+  // uses the preset bubble ratio.
   const chars = text.replace(/[\s\n]/g, "").length;
   const preset = selectPreset(layer.bbox.w, layer.bbox.h, chars);
-  const maxW = layer.bbox.w * preset.widthUsageRatio;
+  const maxW = wasAutoFit
+    ? layer.bbox.w * preset.widthUsageRatio
+    : Math.max(4, layer.bbox.w * 0.98);
   const wrappedLines = wordWrap(text, imgFontSize, typo, maxW);
   const wrappedText = wrappedLines.join("\n");
 

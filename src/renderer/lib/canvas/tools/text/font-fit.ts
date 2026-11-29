@@ -122,12 +122,12 @@ export function selectPreset(
     };
   }
   if (aspect < 0.7) {
-    // Wide: lerp width down to 0.65, height up to 0.92
+    // Wide: allow wider horizontal usage up to 0.90 and height up to 0.92
     const t = Math.min(1, (0.7 - aspect) / 0.5); // 0→1 as aspect 0.7→0.2
     return {
       ...preset,
       widthUsageRatio:
-        preset.widthUsageRatio - t * (preset.widthUsageRatio - 0.65),
+        preset.widthUsageRatio + t * (0.9 - preset.widthUsageRatio),
       heightUsageRatio:
         preset.heightUsageRatio + t * (0.92 - preset.heightUsageRatio),
     };

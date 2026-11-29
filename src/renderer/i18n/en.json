@@ -503,6 +503,9 @@
   "masks.edit": "Edit mask with brush",
   "masks.editHint": "Use the brush to add to this mask and the eraser to remove from it.",
   "masks.editFailed": "Could not save mask edit",
+  "masks.createCleanupTitle": "No Cleanup Mask",
+  "masks.createCleanupMessage": "There is no cleanup mask on this page yet. Create one now?",
+  "masks.createCleanupConfirm": "Create",
   "pipeline.cleanOcrPrompt": "Also run OCR?",
   "pipeline.cleanWithOcr": "Clean with OCR",
   "pipeline.cleanWithoutOcr": "Clean without OCR"
