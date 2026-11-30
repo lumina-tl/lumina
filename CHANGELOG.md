@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **WebP export.** Added WebP as an image export format with quality control and file size estimation (thanks @AlanSanchez06).
 - **Model RAM target.** Added a configurable RAM budget (minimum 4 GB, default 8 GB) in Settings → General to unload idle AI models when backend memory usage exceeds the target (thanks @AlanSanchez06).
 - **Inpaint retry variants & blending.** Right-click any inpaint mask in the sidebar to generate 3 AI cleanup variations and apply one or blend two together (thanks @AlanSanchez06).
+- **Character-level text wrap fallback.** Long words that exceed a narrow text box now wrap onto the next line instead of clipping horizontally.
 - **Mask editing mode.** Edit inpaint patches with a bbox outline, optional alpha overlay, and brush/eraser/bucket tools.
 
 ### Changed

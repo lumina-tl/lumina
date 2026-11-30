@@ -139,19 +139,58 @@ export function selectPreset(
 
 export const CJK_RE = /[\u3000-\u9fff\uf900-\ufaff\uff00-\uffef]/;
 
-/** Split a word longer than maxWidth at hyphens into tokens */
-function splitLongWord(
+/** Split a word longer than maxWidth at hyphens, or by characters when breakLongWords is true */
+function splitWordByChars(
   word: string,
   size: number,
   typo: Typography,
   maxWidth: number,
 ): string[] {
+  const chars = Array.from(word);
+  if (chars.length <= 1) return [word];
+  const chunks: string[] = [];
+  let current = "";
+  for (const ch of chars) {
+    const test = current + ch;
+    if (measureLineWidth(test, size, typo) > maxWidth && current) {
+      chunks.push(current);
+      current = ch;
+    } else {
+      current = test;
+    }
+  }
+  if (current) chunks.push(current);
+  return chunks.length ? chunks : [word];
+}
+
+function splitLongWord(
+  word: string,
+  size: number,
+  typo: Typography,
+  maxWidth: number,
+  breakLongWords = false,
+): string[] {
   if (measureLineWidth(word, size, typo) <= maxWidth) return [word];
   const hyphenIdx = word.indexOf("-");
-  if (hyphenIdx === -1 || hyphenIdx === word.length - 1) return [word];
-  const head = word.slice(0, hyphenIdx + 1); // keep hyphen on token
-  const rest = splitLongWord(word.slice(hyphenIdx + 1), size, typo, maxWidth);
-  return [head, ...rest];
+  if (hyphenIdx !== -1 && hyphenIdx < word.length - 1) {
+    const head = word.slice(0, hyphenIdx + 1); // keep hyphen on token
+    const rest = splitLongWord(
+      word.slice(hyphenIdx + 1),
+      size,
+      typo,
+      maxWidth,
+      breakLongWords,
+    );
+    return [
+      ...(breakLongWords && measureLineWidth(head, size, typo) > maxWidth
+        ? splitWordByChars(head, size, typo, maxWidth)
+        : [head]),
+      ...rest,
+    ];
+  }
+  return breakLongWords
+    ? splitWordByChars(word, size, typo, maxWidth)
+    : [word];
 }
 
 export function wordWrap(
@@ -159,6 +198,7 @@ export function wordWrap(
   size: number,
   typo: Typography,
   maxWidth: number,
+  breakLongWords = true,
 ): string[] {
   // No spaces + CJK → wrap per character
   if (!/\s/.test(text) && CJK_RE.test(text)) {
@@ -169,7 +209,13 @@ export function wordWrap(
     let current = "";
     for (const rawWord of para.split(/\s+/)) {
       if (!rawWord) continue;
-      for (const word of splitLongWord(rawWord, size, typo, maxWidth)) {
+      for (const word of splitLongWord(
+        rawWord,
+        size,
+        typo,
+        maxWidth,
+        breakLongWords,
+      )) {
         const test = current ? current + " " + word : word;
         if (measureLineWidth(test, size, typo) > maxWidth && current) {
           lines.push(current);
@@ -198,14 +244,14 @@ export function fitHorizontal(
   const maxH = boxH * preset.heightUsageRatio;
 
   let bestSize = preset.minFont;
-  let bestLines = wordWrap(text, preset.minFont, typo, maxW);
+  let bestLines = wordWrap(text, preset.minFont, typo, maxW, false);
   let bestScore = -1;
   let status: FitStatus = "ok";
   let foundPerfect = false;
 
   for (let fs = preset.maxFont; fs >= preset.minFont; fs--) {
     const spacing = Math.max(1, fs * preset.spacingRatio);
-    const wrapped = wordWrap(text, fs, typo, maxW);
+    const wrapped = wordWrap(text, fs, typo, maxW, false);
     const m = measureMultiline(wrapped, fs, spacing, typo);
 
     if (m.w <= maxW && m.h <= maxH) {
