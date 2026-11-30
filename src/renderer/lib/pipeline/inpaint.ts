@@ -199,7 +199,7 @@ export const inpaint = {
       page._pipelineInpaintDone = true;
       page._cleanOnlyProcessed = true;
       state._inpaintLoaded = true;
-      state.showDetBoxes =
+      page.showDetBoxes =
         storage.getItem(DET_BOXES_AFTER_INPAINT_KEY) === "true";
       invalidateComposite(page.fileName);
 

@@ -52,6 +52,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Per-page detection box visibility.** Detection and inpaint now toggle detection box overlays per page instead of globally across all open pages.
 - **GPU VRAM growth across runs and tiles.** Disabled power-of-two CUDA arena expansion across ONNX models and enabled GPU arena shrinkage after each RF-DETR inference.
 - **False text rotation.** Fixed over-aggressive slant detection tilting straight dialogue bubbles.
 - **Update installer freeze on Windows.** Fixed update installations stalling or failing due to background process file locks.

@@ -265,6 +265,8 @@ export interface Page {
   _expandedLayerId: string | null;
   /** Selected mask row id (expand reveal opacity/delete) */
   _selectedMaskId: string | null;
+  /** Per-page detection box visibility — defaults to true when unset */
+  showDetBoxes?: boolean;
   /** Per-page viewport — each page keeps its own zoom/pan */
   _zoomLevel?: number;
   _panX?: number;

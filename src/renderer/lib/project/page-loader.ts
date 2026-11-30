@@ -129,7 +129,6 @@ export async function openImagePaths(
 
   // Activate the first newly imported image, not the previously active page.
   if (L.state.pages.length > firstImportedIdx) {
-    L.state.showDetBoxes = true;
     models.setHasImage(true);
     await canvas.switchPage(firstImportedIdx);
   }

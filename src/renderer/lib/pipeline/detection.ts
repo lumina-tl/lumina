@@ -104,11 +104,13 @@ export const detection = {
       applyDetectionResult(page, result);
       log.debug("fe", `detect: done texts=${page.textDetections.length}`);
 
-      // Fresh boxes — make sure the overlay is visible.
-      state.showDetBoxes = true;
-      canvas._clearGroups();
-      canvas.render();
-      sidebar.render();
+      // Fresh boxes — make sure the overlay is visible on this page.
+      page.showDetBoxes = true;
+      if (state.getActivePage() === page) {
+        canvas._clearGroups();
+        canvas.render();
+        sidebar.render();
+      }
 
       state._modelLoaded = true;
       history.snapshot();

@@ -166,4 +166,14 @@ Object.defineProperties(state, {
       if (p) p._panY = v;
     },
   },
+  showDetBoxes: {
+    get(this: AppState) {
+      const p = this.getActivePage();
+      return p && p.showDetBoxes !== undefined ? p.showDetBoxes : true;
+    },
+    set(this: AppState, v: boolean) {
+      const p = this.getActivePage();
+      if (p) p.showDetBoxes = v;
+    },
+  },
 });

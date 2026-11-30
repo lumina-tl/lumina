@@ -104,7 +104,7 @@ export function toDetection(): void {
     page._selectedTextIdx === null
       ? null
       : (page.layers[page._selectedTextIdx]?.id ?? null);
-  state.showDetBoxes = true; // fresh boxes must be visible
+  page.showDetBoxes = true; // fresh boxes must be visible
   canvas.render();
   sidebar.render();
   history.snapshot();
