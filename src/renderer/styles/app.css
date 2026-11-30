@@ -2997,6 +2997,18 @@ body.resizing-row {
   background: rgba(255, 255, 255, 0.1);
   color: #fff;
 }
+.selectool-bar-btn.active {
+  background: rgba(233, 69, 96, 0.25);
+  color: #ff7b92;
+}
+.selectool-bar-btn-primary {
+  background: #e94560;
+  color: #fff;
+}
+.selectool-bar-btn-primary:hover {
+  background: #f0546e;
+  color: #fff;
+}
 .selectool-bar-btn-icon {
   padding: 4px;
   color: #8a8a8e;

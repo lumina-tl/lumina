@@ -188,7 +188,7 @@ export function applyStroke(
 
 // ── Bucket flood fill (composite-aware) ──
 
-function hexToRgb(hex: string): [number, number, number] {
+export function hexToRgb(hex: string): [number, number, number] {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
   if (!m) return [17, 17, 17];
   const n = parseInt(m[1], 16);
@@ -197,7 +197,7 @@ function hexToRgb(hex: string): [number, number, number] {
 
 /** Compute the fill mask against the composite image. Returns a boolean
  *  array (length w*h) with `match[i]` = pixel inside the fill region. */
-function computeFillMask(
+export function computeFillMask(
   composite: ImageData,
   seedX: number,
   seedY: number,

@@ -7,6 +7,10 @@ import { sidebar } from "../sidebar";
 import { tools } from "../ui/tools";
 import { ui } from "../ui";
 import { contextMenu } from "../ui/context-menu";
+import {
+  enterMaskEditMode,
+  exitMaskEditMode,
+} from "../canvas/tools/paint/mask-edit";
 import type { Page, InpaintMask } from "../../types";
 import { esc } from "./_esc";
 
@@ -127,18 +131,13 @@ function maskRowHTML(page: Page, mask: InpaintMask, idx: number): string {
         "%</span>" +
         "</div>"
       : "") +
-    (selected
-        ? '<div class="mask-edit-controls">' +
-          '<span class="mask-edit-hint">' +
-          esc(i18n.t("masks.editHint")) +
-          "</span>" +
-          '<button class="det-btn mask-edit-btn" title="' +
-          esc(i18n.t("masks.edit")) +
-          '"><i data-lucide="brush"></i></button>' +
-          "</div>"
-        : "") +
     "</div>" +
     '<div class="detection-actions">' +
+    '<button class="det-btn mask-edit-btn' +
+    (state.editingMaskId === mask.id ? " active" : "") +
+    '" title="' +
+    esc(i18n.t("masks.edit")) +
+    '"><i data-lucide="pencil"></i></button>' +
     '<button class="det-btn det-btn-danger" data-action="delete" title="' +
     esc(i18n.t("masks.delete")) +
     '"><i data-lucide="trash-2"></i></button>' +
@@ -196,9 +195,8 @@ export function wireMaskEvents(): void {
 
       if (edit) {
         e.stopPropagation();
-        if (page) page._selectedMaskId = id;
-        tools.setActive("brush");
-        ui.toast(i18n.t("masks.editHint"), "info", 5000);
+        if (state.editingMaskId === id) exitMaskEditMode();
+        else enterMaskEditMode(id);
         return;
       }
       if (eye) {
@@ -212,11 +210,23 @@ export function wireMaskEvents(): void {
         return;
       }
       // Click on the row toggles the expanded options (opacity + delete)
-      if (target.closest(".mask-opacity, .mask-edit-controls")) return;
+      if (target.closest(".mask-opacity")) return;
       if (page) {
-        page._selectedMaskId = page._selectedMaskId === id ? null : id;
+        const nextId = page._selectedMaskId === id ? null : id;
+        page._selectedMaskId = nextId;
+        if (state.editingMaskId) {
+          if (nextId) enterMaskEditMode(nextId);
+          else exitMaskEditMode();
+          return;
+        }
         sidebar.render();
       }
+    });
+    el.addEventListener("dblclick", function (e) {
+      const target = e.target as HTMLElement;
+      if (target.closest(".mask-opacity, .det-btn, .layer-eye")) return;
+      const id = el.getAttribute("data-mask-id") as string;
+      enterMaskEditMode(id);
     });
   });
 

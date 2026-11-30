@@ -38,6 +38,10 @@ export interface AppState {
   showDetBoxes: boolean;
   /** Non-destructive Before/After preview toggle */
   beforePreview: boolean;
+  /** Active inpaint mask ID when Mask Editing Mode is open */
+  editingMaskId: string | null;
+  /** Quick-mask alpha tint overlay during Mask Editing Mode */
+  maskOverlay: boolean;
 
   // ── Per-page viewport accessors ──
   _zoomLevel: number;
@@ -86,6 +90,8 @@ export const state: AppState = new (class implements AppState {
   sidebarWidth = 260;
   showDetBoxes = true;
   beforePreview = false;
+  editingMaskId: string | null = null;
+  maskOverlay = false;
 
   _zoomLevel = 1;
   _panX = 0;
@@ -107,6 +113,7 @@ export const state: AppState = new (class implements AppState {
   removePage(idx: number): void {
     if (idx < 0 || idx >= this.pages.length) return;
     this.pages.splice(idx, 1);
+    this.editingMaskId = null;
     if (this.activePageIdx !== null) {
       if (this.activePageIdx >= this.pages.length) {
         this.activePageIdx =
@@ -118,6 +125,7 @@ export const state: AppState = new (class implements AppState {
   setActivePage(idx: number): Page | null {
     if (idx < 0 || idx >= this.pages.length) return null;
     this.activePageIdx = idx;
+    this.editingMaskId = null;
     return this.pages[idx];
   }
 })();

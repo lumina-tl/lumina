@@ -4,6 +4,7 @@ import * as i18n from "../i18n";
 import { canvas } from "../canvas/index";
 import { createIcons } from "./icons";
 import { paintSettings, setPaintSize } from "../canvas/tools/paint/shared";
+import { exitMaskEditMode } from "../canvas/tools/paint/mask-edit";
 import { setSliderFill } from "./slider";
 
 interface ToolItem {
@@ -64,6 +65,14 @@ export const tools = {
 
   setActive(toolId: string): void {
     state.activeTool = toolId as never;
+    const isPaint =
+      toolId === "brush" ||
+      toolId === "eraser" ||
+      toolId === "bucket" ||
+      toolId === "eyedropper";
+    if (!isPaint && state.editingMaskId) {
+      exitMaskEditMode();
+    }
 
     document.querySelectorAll<HTMLElement>(".tool-btn").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.tool === toolId);

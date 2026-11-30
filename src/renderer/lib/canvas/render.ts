@@ -29,6 +29,10 @@ import {
   bindRotateZone,
   resetRotateZoneBinding,
 } from "./tools/text/rotate-zone";
+import {
+  renderMaskEditOverlay,
+  hideMaskEditBar,
+} from "./tools/paint/mask-edit";
 import { sidebar } from "../sidebar";
 import { history } from "../history";
 let _stage: Konva.Stage | null = null;
@@ -210,18 +214,14 @@ export function blitCleanupIntoComposite(
   ctx.globalAlpha = 1;
 }
 
-/** Re-composite a cleanup region (eraser drag fast-path).
- *  Unlike blitCleanupIntoComposite, this redraws bg + inpaint + cleanup
- *  inside the rect so that erased (transparent) pixels are reflected. */
-export function recompositeCleanupRegion(
+/** Re-composite a dirty region of the baked composite (bg + inpaint + cleanup). */
+function _recompositeRegion(
   page: ReturnType<typeof state.getActivePage>,
   rect: { x: number; y: number; w: number; h: number },
 ): void {
   const cache = state._compositeCache;
-  const cc = page?.cleanupMask?.cleanupCanvas;
-  if (!page || !cache || !cc || !page.cleanupMask?.visible) return;
-  const img = page.image;
-  if (!img) return;
+  const img = page?.image;
+  if (!page || !cache || !img) return;
   const x = Math.max(0, Math.floor(rect.x));
   const y = Math.max(0, Math.floor(rect.y));
   const w = Math.min(page.naturalWidth - x, Math.ceil(rect.w));
@@ -258,10 +258,30 @@ export function recompositeCleanupRegion(
     ctx.globalAlpha = 1;
   }
   // 3. cleanup overlay
-  ctx.globalAlpha = page.cleanupMask.opacity;
-  ctx.drawImage(cc, 0, 0, page.naturalWidth, page.naturalHeight);
-  ctx.globalAlpha = 1;
+  const cc = page.cleanupMask?.cleanupCanvas;
+  if (page.cleanupMask?.visible && cc) {
+    ctx.globalAlpha = page.cleanupMask.opacity;
+    ctx.drawImage(cc, 0, 0, page.naturalWidth, page.naturalHeight);
+    ctx.globalAlpha = 1;
+  }
   ctx.restore();
+}
+
+/** Re-composite a cleanup region (eraser drag fast-path). */
+export function recompositeCleanupRegion(
+  page: ReturnType<typeof state.getActivePage>,
+  rect: { x: number; y: number; w: number; h: number },
+): void {
+  if (!page?.cleanupMask?.cleanupCanvas || !page.cleanupMask.visible) return;
+  _recompositeRegion(page, rect);
+}
+
+/** Re-composite an inpaint mask region (mask edit drag fast-path). */
+export function recompositeInpaintRegion(
+  page: ReturnType<typeof state.getActivePage>,
+  rect: { x: number; y: number; w: number; h: number },
+): void {
+  _recompositeRegion(page, rect);
 }
 
 /** Destroy main-layer children (prevent Konva node leaks). */
@@ -318,6 +338,7 @@ function _render(): void {
   _layer.add(new Konva.Rect({ name: "bg", width: w, height: h, fill: "#000" }));
 
   if (!page || !page.image) {
+    hideMaskEditBar();
     _layer.draw();
     return;
   }
@@ -379,6 +400,7 @@ function _render(): void {
   }
 
   if (state.beforePreview) {
+    hideMaskEditBar();
     const tr = canvas._getTextTransformer();
     if (tr) tr.nodes([]);
     canvas._updateStatus();
@@ -411,6 +433,9 @@ function _render(): void {
       if (b && typeof b.moveToTop === "function") b.moveToTop();
     });
   }
+
+  // Mask editing overlay (active inpaint mask outline + optional quick-mask tint)
+  renderMaskEditOverlay(_layer, page, sr, off);
 
   // Handles must sit above detection groups AND text layers.
   const tr = canvas._getTextTransformer();

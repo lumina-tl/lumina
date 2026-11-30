@@ -20,7 +20,7 @@ import { clearCleanupCanvas } from "./shared";
 import { clearSprite } from "./strokes";
 import { hitTransformer } from "../../hit-transformer";
 let _bound = false;
-let _stageBound = false;
+let _boundStage: unknown = null;
 /** Previous tool — momentary eyedropper returns here after sampling */
 let _prevTool = "brush";
 /** Ignore paint strokes briefly after an eyedropper sample (ghost mouse/touch). */
@@ -30,18 +30,18 @@ let _ignorePaintUntil = 0;
 
 /** Allow re-bind after destroyStage() creates a fresh Konva stage. */
 export function resetStageBinding(): void {
-  _stageBound = false;
+  _boundStage = null;
 }
 
 function bindStage(): void {
-  if (_stageBound) return;
   const bindWhenReady = function (): void {
     const stage = canvas.getStage();
     if (!stage) {
       setTimeout(bindWhenReady, 500);
       return;
     }
-    _stageBound = true;
+    if (_boundStage === stage) return;
+    _boundStage = stage;
 
     stage.on("mousemove", function (e) {
       if (!isPaintTool()) return;

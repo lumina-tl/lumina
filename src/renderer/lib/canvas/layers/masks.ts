@@ -9,6 +9,7 @@ import {
   ensureCleanupCanvas,
   clearCleanupCanvas,
 } from "../tools/paint/shared";
+import { hideMaskEditBar } from "../tools/paint/mask-edit";
 import type { InpaintMask } from "../../../types";
 
 function _invalidate(): void {
@@ -40,6 +41,10 @@ canvas.deleteMask = function (id: string): void {
   if (!page || i < 0) return;
   page.inpaintMasks.splice(i, 1);
   if (page._selectedMaskId === id) page._selectedMaskId = null;
+  if (state.editingMaskId === id) {
+    state.editingMaskId = null;
+    hideMaskEditBar();
+  }
   _invalidate();
   canvas.render();
   sidebar.render();

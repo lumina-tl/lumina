@@ -98,5 +98,5 @@
 - [x] add line mode in pen tool
 - [x] change texttool default cursor with inverted one
 - [x] copying objects between pages
-- [ ] add mask editing mode
+- [x] add mask editing mode
 - [ ] testing and hunt another bugs

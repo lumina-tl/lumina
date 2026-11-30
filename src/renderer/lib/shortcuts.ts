@@ -5,6 +5,8 @@ import { history } from "./history";
 import { tools } from "./ui/tools";
 import { canvas } from "./canvas/index";
 import { project } from "./project";
+import { state } from "./state";
+import { exitMaskEditMode } from "./canvas/tools/paint/mask-edit";
 import * as exportModule from "./export";
 
 export type ActionId =
@@ -130,6 +132,12 @@ export const shortcuts = {
       // Don't hijack typing in inputs
       const tag = (e.target as HTMLElement).tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+
+      if (e.key === "Escape" && state.editingMaskId) {
+        e.preventDefault();
+        exitMaskEditMode();
+        return;
+      }
 
       const combo = shortcuts.eventToCombo(e);
       if (!combo) return;
