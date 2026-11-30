@@ -94,6 +94,10 @@ export const changelogEs: Record<string, { title: string; desc: string }> = {
     title: "Error al exportar capas de imagen.",
     desc: "Corrige un error `drawImage` al exportar proyectos guardados que contienen objetos en capas.",
   },
+  "Pasted image resizing.": {
+    title: "Redimensionamiento de imágenes pegadas.",
+    desc: "Corrige el tamaño de las capas de imagen para que se conserve al redimensionar objetos pegados.",
+  },
   "Folder import and page context menu.": {
     title: "Importación de carpetas y menú contextual de páginas.",
     desc: "Permite importar recursivamente todas las páginas de una carpeta y cerrar desde el menú contextual una página, las demás o todas.",
@@ -180,7 +184,7 @@ export const changelogEs: Record<string, { title: string; desc: string }> = {
   },
   "Inpaint retry variants & blending.": {
     title: "Variantes y fusión al reintentar inpainting.",
-    desc: "Haz clic derecho en una máscara de limpieza para generar 3 variantes de IA y aplicar una o fusionar dos (gracias a @AlanSanchez06).",
+    desc: "Permite elegir entre 2 y 6 resultados distintos al reintentar inpainting y aplicar uno, fusionar dos automáticamente o pintar las zonas que se conservarán de cada uno.",
   },
   "Solid-color bubble cleanup.": {
     title: "Limpieza directa de globos de color sólido.",
