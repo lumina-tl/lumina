@@ -36,7 +36,7 @@ class RfDetrSegModel(BaseDetectModel):
         tiles = image_tiles(image)
         run_opts = None
         eps = session.get_providers()
-        if "CUDAExecutionProvider" in eps or "DmlExecutionProvider" in eps:
+        if "CUDAExecutionProvider" in eps:
             import onnxruntime as ort
 
             run_opts = ort.RunOptions()
