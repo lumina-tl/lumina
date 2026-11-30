@@ -196,7 +196,7 @@ export function spawnBackend(): Promise<void> {
       }
     });
 
-    waitForHealth(resolveOnce, rejectOnce, 30);
+    waitForHealth(resolveOnce, rejectOnce, 90);
   });
 }
 

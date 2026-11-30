@@ -58,6 +58,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Image layer export failure.** Fixed export crashing with a `drawImage` error after reopening saved projects containing layered objects.
 - **AMD/Intel GPU provider selection.** Avoided selecting `CUDAExecutionProvider` on non-NVIDIA Windows GPUs so DirectML is chosen without a slow fallback.
 - **Stage recreation cursor handlers.** Rebound hover and selection handlers whenever the Konva stage is recreated after closing all pages.
+- **Post-update startup timeout.** Increased the Python backend startup health-check timeout from 15s to 45s so cold starts after an automatic update restart do not fail prematurely.
 - **Backend startup error reporting.** Added Python interpreter validation (`LUMINA_PYTHON` support) and clearer startup/model-registry error messages.
 - **DirectML vs CUDA runtime selection.** Fixed leftover CUDA runtimes in user data overriding the provider bundled with a newly installed DirectML build (thanks @AlanSanchez06).
 - **Spanish & Indonesian UI localization.** Completed Spanish translations for the Font Market and release notes, and synchronized missing Indonesian UI keys (thanks @AlanSanchez06).

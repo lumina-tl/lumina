@@ -47,7 +47,6 @@
 - [x] add paintbucket, eyedropper, and brush tools for cleanup mask
 - [x] fix undo/redo blinking
 - [x] better translation's secret key loading
-- [ ] add masking tool for cleanup mask
 - [x] installer CUDA variant? soon~
 - [x] documentation website
 - [x] fix lazy load thumbnail
@@ -99,4 +98,5 @@
 - [x] add line mode in pen tool
 - [x] change texttool default cursor with inverted one
 - [x] copying objects between pages
+- [ ] add mask editing mode
 - [ ] testing and hunt another bugs
