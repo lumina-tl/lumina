@@ -62,6 +62,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **DirectML vs CUDA runtime selection.** Fixed leftover CUDA runtimes in user data overriding the provider bundled with a newly installed DirectML build (thanks @AlanSanchez06).
 - **Spanish & Indonesian UI localization.** Completed Spanish translations for the Font Market and release notes, and synchronized missing Indonesian UI keys (thanks @AlanSanchez06).
 - **Text box premature line wrapping.** Fixed manual and resized text boxes wrapping lines at 65%–76% of the box width instead of using the full box width.
+- **Pipeline resume & rerun prompt.** Resumes from remaining stages instead of restarting from detection, and confirms before rerunning a completed pipeline.
 
 ### Removed
 

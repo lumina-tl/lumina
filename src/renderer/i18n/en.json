@@ -511,5 +511,8 @@
   "masks.createCleanupConfirm": "Create",
   "pipeline.cleanOcrPrompt": "Also run OCR?",
   "pipeline.cleanWithOcr": "Clean with OCR",
-  "pipeline.cleanWithoutOcr": "Clean without OCR"
+  "pipeline.cleanWithoutOcr": "Clean without OCR",
+  "pipeline.rerunTitle": "Pipeline Already Completed",
+  "pipeline.rerunMessage": "All stages have already been completed. Restart from the beginning?",
+  "pipeline.rerunConfirm": "Restart"
 }

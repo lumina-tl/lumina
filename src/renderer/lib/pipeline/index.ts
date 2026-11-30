@@ -103,6 +103,19 @@ function inferPageStageState(page: Page): void {
   }
 }
 
+function isPageCompletedForStages(
+  page: Page,
+  stages: PipelineStage[],
+): boolean {
+  inferPageStageState(page);
+  return stages.every((stage) => {
+    if (page[stage.key]) return true;
+    return Boolean(
+      page._pipelineDetectionDone && stage.hasWork && !stage.hasWork(page),
+    );
+  });
+}
+
 async function runPipelineForOpenPages(
   stages: PipelineStage[],
   pagesToProcess: Page[] = [...state.pages],
@@ -132,17 +145,7 @@ async function runPipelineForOpenPages(
       const pageIndex = state.pages.indexOf(page);
       if (pageIndex < 0) continue;
 
-      inferPageStageState(page);
-      stages.forEach((stage) => {
-        if (
-          !page[stage.key] &&
-          stage.hasWork &&
-          !stage.hasWork(page)
-        ) {
-          page[stage.key] = true;
-        }
-      });
-      if (skipCompleted && stages.every((stage) => page[stage.key])) continue;
+      if (skipCompleted && isPageCompletedForStages(page, stages)) continue;
 
       await canvas.switchPage(pageIndex);
       for (let i = 0; i < stages.length; i++) {
@@ -270,18 +273,34 @@ export const pipeline = {
     const active = state.getActivePage();
     const pagesToProcess =
       mode === "batch" ? [...state.pages] : active ? [active] : [];
-    const skipCompleted = mode === "batch";
-    if (id === "clean") {
-      const stages = options?.includeOcr
-        ? [DETECTION_STAGE, OCR_STAGE, TRANSLATION_STAGE, INPAINT_STAGE]
-        : [DETECTION_STAGE, INPAINT_STAGE];
-      await runPipelineForOpenPages(stages, pagesToProcess, skipCompleted);
-    } else {
-      await runPipelineForOpenPages(
-        [DETECTION_STAGE, OCR_STAGE, TRANSLATION_STAGE, INPAINT_STAGE],
-        pagesToProcess,
-        skipCompleted,
-      );
+    if (_pipelineRunning || state.isRunning || pagesToProcess.length === 0) {
+      return;
     }
+
+    const stages =
+      id === "clean"
+        ? options?.includeOcr
+          ? [DETECTION_STAGE, OCR_STAGE, TRANSLATION_STAGE, INPAINT_STAGE]
+          : [DETECTION_STAGE, INPAINT_STAGE]
+        : [DETECTION_STAGE, OCR_STAGE, TRANSLATION_STAGE, INPAINT_STAGE];
+
+    const allCompleted = pagesToProcess.every((page) =>
+      isPageCompletedForStages(page, stages),
+    );
+
+    let skipCompleted = true;
+    if (allCompleted) {
+      const restart = await ui.confirm({
+        title: i18n.t("pipeline.rerunTitle"),
+        message: i18n.t("pipeline.rerunMessage"),
+        confirmText: i18n.t("pipeline.rerunConfirm"),
+        type: "info",
+        icon: "rotate-ccw",
+      });
+      if (!restart) return;
+      skipCompleted = false;
+    }
+
+    await runPipelineForOpenPages(stages, pagesToProcess, skipCompleted);
   },
 };

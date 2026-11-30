@@ -540,5 +540,8 @@
   "pipeline.stageOcr": "el OCR",
   "pipeline.stageTranslation": "la traducción",
   "pipeline.stageInpaint": "la limpieza",
-  "pipeline.stopped": "El flujo se detuvo durante {{stage}}. Revisa el error e inténtalo de nuevo."
+  "pipeline.stopped": "El flujo se detuvo durante {{stage}}. Revisa el error e inténtalo de nuevo.",
+  "pipeline.rerunTitle": "Flujo ya completado",
+  "pipeline.rerunMessage": "Todas las etapas ya se han completado. ¿Reiniciar desde el principio?",
+  "pipeline.rerunConfirm": "Reiniciar"
 }
