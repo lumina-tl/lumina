@@ -325,7 +325,15 @@ export const typeSection = {
     const gradientToggle =
       host.querySelector<HTMLButtonElement>("#type-gradient-on");
     if (gradientToggle)
-      gradientToggle.classList.toggle("active", t.gradientEnabled);
+      gradientToggle.classList.toggle("active", !!t.gradientEnabled);
+    const gradientStartWell =
+      host.querySelector<HTMLInputElement>("#type-gradient-start");
+    if (gradientStartWell)
+      gradientStartWell.classList.toggle("off", !t.gradientEnabled);
+    const gradientEndWell =
+      host.querySelector<HTMLInputElement>("#type-gradient-end");
+    if (gradientEndWell)
+      gradientEndWell.classList.toggle("off", !t.gradientEnabled);
     // Auto-fit active state (fontSize null = fitted by the box)
     const autoFitBtn = host.querySelector<HTMLButtonElement>("#type-autofit");
     if (autoFitBtn) autoFitBtn.classList.toggle("active", t.fontSize === null);
@@ -874,7 +882,6 @@ export const typeSection = {
       const layer = selectedTextLayer(page);
       const current = layer ? layer.typography : _globalType;
       typeSection._apply({ gradientEnabled: !current.gradientEnabled });
-      createIcons({ root: button });
     });
     wrap.appendChild(label);
     wrap.appendChild(button);
@@ -888,10 +895,16 @@ export const typeSection = {
     input.className = "type-color-well";
     input.title = i18n.t("type.gradientStart");
     input.addEventListener("input", function () {
-      typeSection._apply({ gradientStart: this.value }, { snapshot: false });
+      typeSection._apply(
+        { gradientEnabled: true, gradientStart: this.value },
+        { snapshot: false },
+      );
     });
     input.addEventListener("change", function () {
-      typeSection._apply({ gradientStart: this.value }, { snapshot: true });
+      typeSection._apply(
+        { gradientEnabled: true, gradientStart: this.value },
+        { snapshot: true },
+      );
     });
     return this._field(i18n.t("type.gradientStart"), input);
   },
@@ -903,10 +916,16 @@ export const typeSection = {
     input.className = "type-color-well";
     input.title = i18n.t("type.gradientEnd");
     input.addEventListener("input", function () {
-      typeSection._apply({ gradientEnd: this.value }, { snapshot: false });
+      typeSection._apply(
+        { gradientEnabled: true, gradientEnd: this.value },
+        { snapshot: false },
+      );
     });
     input.addEventListener("change", function () {
-      typeSection._apply({ gradientEnd: this.value }, { snapshot: true });
+      typeSection._apply(
+        { gradientEnabled: true, gradientEnd: this.value },
+        { snapshot: true },
+      );
     });
     return this._field(i18n.t("type.gradientEnd"), input);
   },
