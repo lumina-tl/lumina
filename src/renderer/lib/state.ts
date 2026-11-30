@@ -16,6 +16,7 @@ export interface AppState {
 
   // ── Detection state ──
   isRunning: boolean;
+  isTranslating: boolean;
   _modelLoaded: boolean;
   _inpaintLoaded: boolean;
 
@@ -73,6 +74,7 @@ export const state: AppState = new (class implements AppState {
   activePageIdx: number | null = null;
 
   isRunning = false;
+  isTranslating = false;
   _modelLoaded = false;
   _inpaintLoaded = false;
 

@@ -41,6 +41,7 @@ let _dlSamples: Array<{ t: number; b: number }> = [];
 
 let _currentToast: ActiveToastState | null = null;
 let _toastTimer: ReturnType<typeof setTimeout> | null = null;
+const _runningToasts = new Map<ToastEl, string>();
 
 const toastIconNames: Record<ToastType, string> = {
   info: "info",
@@ -257,6 +258,30 @@ export const ui = {
     type = type || "info"; // info | warn | error | success | running
     if (duration == null) duration = type === "error" ? 12000 : 3500;
 
+    const toastHandle = document.createElement("div") as ToastEl;
+    toastHandle.textContent = msg;
+
+    if (type === "running") {
+      if (_toastTimer) {
+        clearTimeout(_toastTimer);
+        _toastTimer = null;
+      }
+      _runningToasts.set(toastHandle, msg);
+      _currentToast = {
+        msg: Array.from(_runningToasts.values()).join(" • "),
+        type: "running",
+        duration: 0,
+        endTime: 0,
+      };
+      _applyToastPlacement(true);
+      return toastHandle;
+    }
+
+    // Keep active running task(s) visible instead of overwriting with a transient success/info toast.
+    if (_runningToasts.size > 0 && type !== "error") {
+      return toastHandle;
+    }
+
     if (_toastTimer) {
       clearTimeout(_toastTimer);
       _toastTimer = null;
@@ -271,11 +296,18 @@ export const ui = {
 
     _applyToastPlacement(true);
 
-    const toastHandle = document.createElement("div") as ToastEl;
-    toastHandle.textContent = msg;
-
     if (duration > 0) {
       _toastTimer = setTimeout(() => {
+        if (_runningToasts.size > 0) {
+          _currentToast = {
+            msg: Array.from(_runningToasts.values()).join(" • "),
+            type: "running",
+            duration: 0,
+            endTime: 0,
+          };
+          _applyToastPlacement(true);
+          return;
+        }
         ui.dismissToast(null);
       }, duration);
       toastHandle._timer = _toastTimer;
@@ -287,6 +319,10 @@ export const ui = {
   /** Update message of currently active toast */
   updateToast(toast: ToastEl | null, msg: string): void {
     if (toast) toast.textContent = msg;
+    if (toast && _runningToasts.has(toast)) {
+      _runningToasts.set(toast, msg);
+      msg = Array.from(_runningToasts.values()).join(" • ");
+    }
     if (_currentToast) {
       _currentToast.msg = msg;
       const islandText = document.getElementById("dynamic-island-text");
@@ -298,12 +334,28 @@ export const ui = {
 
   /** Dismiss active toast */
   dismissToast(toast: ToastEl | null): void {
+    if (toast && toast._timer) {
+      clearTimeout(toast._timer);
+    }
+    if (toast && _runningToasts.has(toast)) {
+      _runningToasts.delete(toast);
+      if (_runningToasts.size > 0) {
+        _currentToast = {
+          msg: Array.from(_runningToasts.values()).join(" • "),
+          type: "running",
+          duration: 0,
+          endTime: 0,
+        };
+        _applyToastPlacement(true);
+        return;
+      }
+    } else if (!toast) {
+      _runningToasts.clear();
+    }
+
     if (_toastTimer) {
       clearTimeout(_toastTimer);
       _toastTimer = null;
-    }
-    if (toast && toast._timer) {
-      clearTimeout(toast._timer);
     }
     _currentToast = null;
 

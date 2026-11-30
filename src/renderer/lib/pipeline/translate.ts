@@ -149,7 +149,7 @@ export const translate = {
   /** Translate all text detections of the active page */
   run: async function (stepInfo?: PipelineStepInfo): Promise<void> {
     const page = state.getActivePage();
-    if (state.isRunning || !page) return;
+    if (state.isTranslating || !page) return;
     const withText = page.textDetections.filter(function (d) {
       return (d.text || "").trim().length > 0;
     });
@@ -157,7 +157,7 @@ export const translate = {
       ui.toast(i18n.t("toast.trNoText"), "warn");
       return;
     }
-    state.isRunning = true;
+    state.isTranslating = true;
 
     const stepPrefix = stepInfo ? `[${stepInfo.current}/${stepInfo.total}] ` : "";
     const loadingToast = ui.toast(
@@ -271,9 +271,11 @@ export const translate = {
       });
       page._pipelineTranslationDone = true;
 
-      canvas.render();
-      sidebar.render();
-      history.snapshot();
+      if (state.getActivePage() === page) {
+        canvas.render();
+        sidebar.render();
+      }
+      history.snapshotPage(page);
       ui.dismissToast(loadingToast);
       ui.toast(
         i18n.t("toast.trDone", { count: (result.results || []).length }),
@@ -286,14 +288,14 @@ export const translate = {
       if (stepInfo) throw err;
       ui.toast((err as Error).message || i18n.t("toast.trFailed"), "error");
     } finally {
-      state.isRunning = false;
+      state.isTranslating = false;
     }
   },
 
   /** Re-translate a single layer from the layer list (per-line retranslate) */
   retranslateLayer: async function (id: string): Promise<void> {
     const page = state.getActivePage();
-    if (state.isRunning || !page) return;
+    if (state.isTranslating || !page) return;
     const i = page.layers.findIndex(function (l) {
       return l.id === id;
     });
@@ -304,7 +306,7 @@ export const translate = {
       ui.toast(i18n.t("toast.trNoText"), "warn");
       return;
     }
-    state.isRunning = true;
+    state.isTranslating = true;
 
     const loadingToast = ui.toast(
       i18n.t("toast.trRunning", { count: 1 }),
@@ -378,7 +380,7 @@ export const translate = {
       ui.dismissToast(loadingToast);
       ui.toast((err as Error).message || i18n.t("toast.trFailed"), "error");
     } finally {
-      state.isRunning = false;
+      state.isTranslating = false;
     }
   },
 };

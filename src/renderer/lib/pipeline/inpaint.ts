@@ -203,10 +203,12 @@ export const inpaint = {
         storage.getItem(DET_BOXES_AFTER_INPAINT_KEY) === "true";
       invalidateComposite(page.fileName);
 
-      canvas.updateBoxToggle();
-      canvas.render();
-      sidebar.render();
-      history.snapshot();
+      if (state.getActivePage() === page) {
+        canvas.updateBoxToggle();
+        canvas.render();
+        sidebar.render();
+      }
+      history.snapshotPage(page);
       ui.dismissToast(loadingToast);
       ui.toast(
         i18n.t("toast.inpaintDone", { count: masks.length }),

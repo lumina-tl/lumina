@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Solid-color bubble cleanup.** Uniform-background speech bubbles are now cleaned directly without loading the LaMa ONNX model, speeding up cleanup and saving memory (thanks @AlanSanchez06).
+- **Parallel translate and inpaint.** Translation and inpainting now run concurrently in the Full Pipeline and can be triggered independently, with combined progress notifications.
 - **Pipeline stage snapshots & auto-save.** Pipeline runs now snapshot history after each stage, report the exact failing stage on error, and silently save open `.lmi` projects on completion (thanks @AlanSanchez06).
 - **Post-inpaint detection box toggle.** The detection box visibility toggle in the pipeline bar remains enabled after inpainting so boxes can still be inspected on demand (thanks @AlanSanchez06).
 - **Inverted text tool cursor.** Replaced the default OS text cursor on the canvas with an inverted I-beam reticle for better visibility across light and dark pages.

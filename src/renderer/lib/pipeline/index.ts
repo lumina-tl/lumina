@@ -124,6 +124,7 @@ async function runPipelineForOpenPages(
   if (
     _pipelineRunning ||
     state.isRunning ||
+    state.isTranslating ||
     pagesToProcess.length === 0
   ) {
     return false;
@@ -148,17 +149,19 @@ async function runPipelineForOpenPages(
       if (skipCompleted && isPageCompletedForStages(page, stages)) continue;
 
       await canvas.switchPage(pageIndex);
-      for (let i = 0; i < stages.length; i++) {
-        const stage = stages[i];
-        if (skipCompleted && page[stage.key]) continue;
+      const runStage = async (
+        stage: PipelineStage,
+        stepCurrent: number,
+      ): Promise<boolean> => {
+        if (skipCompleted && page[stage.key]) return true;
         if (stage.hasWork && !stage.hasWork(page)) {
           page[stage.key] = true;
           history.snapshotPage(page);
-          continue;
+          return true;
         }
         page[stage.key] = false;
         try {
-          await stage.run({ current: i + 1, total: stages.length });
+          await stage.run({ current: stepCurrent, total: stages.length });
         } catch (error) {
           page[stage.key] = false;
           log.error(
@@ -167,7 +170,34 @@ async function runPipelineForOpenPages(
           );
           history.snapshotPage(page);
         }
-        if (!page[stage.key]) {
+        return Boolean(page[stage.key]);
+      };
+
+      for (let i = 0; i < stages.length; i++) {
+        const stage = stages[i];
+        const nextStage = stages[i + 1];
+        if (
+          stage === TRANSLATION_STAGE &&
+          nextStage === INPAINT_STAGE
+        ) {
+          const [trOk, inpOk] = await Promise.all([
+            runStage(stage, i + 1),
+            runStage(nextStage, i + 2),
+          ]);
+          history.snapshotPage(page);
+          if (!trOk) {
+            failedStage = stage;
+            break;
+          }
+          if (!inpOk) {
+            failedStage = nextStage;
+            break;
+          }
+          i++;
+          continue;
+        }
+        const ok = await runStage(stage, i + 1);
+        if (!ok) {
           failedStage = stage;
           break;
         }
