@@ -59,6 +59,14 @@ export function renderEditorContent(ta: HTMLElement, lay: PageLayer): void {
     if (span.fontFamily) styles.push(`font-family: ${span.fontFamily}`);
     if (span.fontWeight) styles.push(`font-weight: ${span.fontWeight}`);
     if (span.fontStyle) styles.push(`font-style: ${span.fontStyle}`);
+    if (typo.gradientEnabled) {
+      styles.push(
+        `background: linear-gradient(90deg, ${typo.gradientStart || "#111111"}, ${typo.gradientEnd || "#e94560"})`,
+      );
+      styles.push("-webkit-background-clip: text");
+      styles.push("-webkit-text-fill-color: transparent");
+      styles.push("background-clip: text");
+    }
     const styleAttr =
       styles.length > 0 ? ` style="${styles.join("; ")}"` : "";
     html += `<span${styleAttr}>${escapeHtml(span.text)}</span>`;

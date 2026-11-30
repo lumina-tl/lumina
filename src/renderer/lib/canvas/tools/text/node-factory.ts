@@ -104,7 +104,16 @@ function makeRichTextGlyphsNode(
             rawCtx.strokeText(seg.text, curX, baselineY);
           }
 
-          rawCtx.fillStyle = seg.color;
+          if (typo.gradientEnabled) {
+            const gradStart = typo.gradientStart || "#111111";
+            const gradEnd = typo.gradientEnd || "#e94560";
+            const gradient = rawCtx.createLinearGradient(0, 0, lw, 0);
+            gradient.addColorStop(0, gradStart);
+            gradient.addColorStop(1, gradEnd);
+            rawCtx.fillStyle = gradient;
+          } else {
+            rawCtx.fillStyle = seg.color;
+          }
           rawCtx.fillText(seg.text, curX, baselineY);
 
           curX += seg.width;
@@ -205,7 +214,14 @@ export function makeNode(layer: PageLayer, text: string): Konva.Group {
         wrap: "none",
         align: typo.align,
         verticalAlign: "middle",
-        fill: typo.color,
+        fill: typo.gradientEnabled ? undefined : typo.color,
+        fillLinearGradientStartPoint:
+          typo.gradientEnabled ? { x: 0, y: 0 } : undefined,
+        fillLinearGradientEndPoint:
+          typo.gradientEnabled ? { x: lw, y: 0 } : undefined,
+        fillLinearGradientColorStops: typo.gradientEnabled
+          ? [0, typo.gradientStart || "#111111", 1, typo.gradientEnd || "#e94560"]
+          : undefined,
         stroke: typo.strokeColor || undefined,
         strokeWidth: typo.strokeWidth * sr || 0,
         fillAfterStrokeEnabled: true,

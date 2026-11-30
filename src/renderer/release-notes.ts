@@ -18,6 +18,10 @@ export interface DeveloperNotice {
 }
 
 export const changelogEs: Record<string, { title: string; desc: string }> = {
+  "Text gradients.": {
+    title: "Degradados en el texto.",
+    desc: "Añade controles para activar un degradado y elegir los colores inicial y final en el inspector de tipografía.",
+  },
   "Adaptive paint cursor.": {
     title: "Cursor adaptable para el pincel.",
     desc: "El círculo del pincel y la cruz invierten automáticamente sus colores según el fondo del canvas para permanecer visibles sobre páginas claras.",
@@ -150,6 +154,10 @@ export const changelogEs: Record<string, { title: string; desc: string }> = {
     title: "Conversión de selecciones en cuadros de detección.",
     desc: "Al convertir una selección rectangular o de lazo en un cuadro de detección, se mantiene activa la herramienta de dibujo para crear más cuadros rápidamente.",
   },
+  "Cleanup mask prompt on paint.": {
+    title: "Aviso para crear la máscara de limpieza.",
+    desc: "Al usar el pincel, el borrador o el cubo sin una máscara de limpieza existente, aparece una confirmación para crearla inmediatamente.",
+  },
   "AMD/Intel GPU provider selection.": {
     title: "Selección del proveedor de GPU para AMD e Intel.",
     desc: "Evita seleccionar CUDA en GPU que no sean NVIDIA en Windows, para que se use DirectML sin recurrir a una alternativa más lenta.",
@@ -194,6 +202,14 @@ export const changelogEs: Record<string, { title: string; desc: string }> = {
     title: "Localización en español e indonesio.",
     desc: "Completa las traducciones al español del mercado de fuentes y notas de la versión, y sincroniza las claves faltantes en indonesio (gracias a @AlanSanchez06).",
   },
+  "Text box premature line wrapping.": {
+    title: "Ajuste de líneas en cuadros de texto.",
+    desc: "Corrige los saltos de línea prematuros en cuadros manuales y redimensionados para usar el ancho completo del cuadro.",
+  },
+  "PaddleOCR-VL OCR model.": {
+    title: "Modelo OCR PaddleOCR-VL eliminado.",
+    desc: "Elimina el modelo experimental PaddleOCR-VL, su dependencia `tokenizers` y la documentación asociada.",
+  },
 };
 
 export function resolveLocalized(text: LocalizedText | undefined, lang: string): string {
@@ -203,6 +219,26 @@ export function resolveLocalized(text: LocalizedText | undefined, lang: string):
 }
 
 export const developerNotices: DeveloperNotice[] = [
+  {
+    id: "notice-clean-system-rtdetr-v060",
+    version: "0.6.0",
+    type: "info",
+    badge: {
+      en: "Clean System",
+      es: "Sistema de limpieza",
+      id: "Sistem Pembersihan",
+    },
+    title: {
+      en: "Clean System Currently Supports RT-DETR",
+      es: "El nuevo sistema de limpieza solo funciona con RT-DETR",
+      id: "Sistem Pembersihan Baru Saat Ini Mendukung RT-DETR",
+    },
+    message: {
+      en: "The current clean system integration is supported only with the RT-DETR text and bubble detector. RF-DETR Seg uses a separate detection and mask flow and is not yet compatible with this clean system.",
+      es: "La integración actual del nuevo sistema de limpieza solo funciona con el detector RT-DETR de texto y bocadillos. RF-DETR Seg utiliza otro flujo de detección y máscaras y todavía no es compatible con este sistema de limpieza.",
+      id: "Integrasi sistem pembersihan saat ini hanya didukung oleh detector teks dan gelembung RT-DETR. RF-DETR Seg menggunakan alur deteksi dan mask yang terpisah dan belum kompatibel dengan sistem pembersihan ini.",
+    },
+  },
   {
     id: "notice-rfdetr-seg-fp16-v050",
     version: "0.5.0",
