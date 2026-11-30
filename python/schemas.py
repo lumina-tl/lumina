@@ -108,7 +108,7 @@ class InpaintRequest(BaseModel):
     model: str = "lama"
     # Optional full-page binary text mask from /detect — skips Otsu masking
     maskPath: str | None = None
-    variant: int = Field(default=1, ge=0, le=2)
+    variant: int = Field(default=1, ge=0, le=5)
     forceAi: bool = False
 
 

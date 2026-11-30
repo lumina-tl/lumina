@@ -65,7 +65,7 @@ def test_non_bubble_still_uses_onnx_model(model_type, tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("model_type", [LamaModel, LamaMangaModel])
 def test_retry_variants_use_different_contexts(model_type, tmp_path, monkeypatch):
-    image = np.full((160, 280, 3), 245, dtype=np.uint8)
+    image = np.full((600, 600, 3), 245, dtype=np.uint8)
     cv.putText(image, "TEST", (65, 74), cv.FONT_HERSHEY_SIMPLEX, 1, (20, 20, 20), 2)
     image_path = tmp_path / "retry.png"
     cv.imwrite(str(image_path), image)
@@ -79,7 +79,7 @@ def test_retry_variants_use_different_contexts(model_type, tmp_path, monkeypatch
             return [np.zeros((1, 3, 512, 512), dtype=np.float32)]
 
     monkeypatch.setattr(model, "_load_session", lambda: FakeSession())
-    boxes = [{"x": 55, "y": 45, "w": 130, "h": 40, "type": "text_bubble"}]
+    boxes = [{"x": 200, "y": 200, "w": 130, "h": 40, "type": "text_bubble"}]
     outputs = [
         model.inpaint(
             str(image_path),
@@ -88,10 +88,10 @@ def test_retry_variants_use_different_contexts(model_type, tmp_path, monkeypatch
             variant=variant,
             force_ai=True,
         )[0]
-        for variant in range(3)
+        for variant in range(6)
     ]
 
-    assert len({patch["bbox"]["w"] for patch in outputs}) == 3
+    assert len({patch["bbox"]["w"] for patch in outputs}) == 6
 
 
 def test_solid_fill_patch_uses_uniform_bubble_background_color():
@@ -110,11 +110,18 @@ def test_solid_fill_patch_uses_uniform_bubble_background_color():
 
 def test_retry_mask_variants_change_mask_dilation():
     mask = np.zeros((20, 20), dtype=np.uint8)
-    mask[8:12, 8:12] = 255
+    mask[6:14, 6:14] = 255
 
-    assert np.count_nonzero(vary_inpaint_mask(mask, 0)) < np.count_nonzero(mask)
-    assert np.count_nonzero(vary_inpaint_mask(mask, 1)) == np.count_nonzero(mask)
-    assert np.count_nonzero(vary_inpaint_mask(mask, 2)) > np.count_nonzero(mask)
+    variants = [vary_inpaint_mask(mask, variant) for variant in range(6)]
+
+    assert np.count_nonzero(variants[0]) < np.count_nonzero(mask)
+    assert np.count_nonzero(variants[1]) == np.count_nonzero(mask)
+    assert np.count_nonzero(variants[2]) > np.count_nonzero(mask)
+    assert all(
+        not np.array_equal(first, second)
+        for index, first in enumerate(variants)
+        for second in variants[index + 1 :]
+    )
 
 
 def test_solid_fill_patch_rejects_textured_background():

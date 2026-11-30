@@ -9,6 +9,10 @@ import {
   getOcrNormalizeMode,
   setOcrNormalizeMode,
 } from "../pipeline/text-norm";
+import {
+  getRetryVariantCount,
+  setRetryVariantCount,
+} from "../pipeline/inpaint-preferences";
 import { openChangelogModal } from "../ui/changelog-modal";
 import { checkUpdatesNow } from "../ui/auto-update";
 import { fontMarketModal } from "../font-market/modal";
@@ -165,6 +169,42 @@ export const generalTab = {
     ocrSel.addEventListener("change", function () {
       setOcrNormalizeMode(this.value as "none" | "lowercase" | "uppercase");
     });
+
+    // ── Inpaint retry variants ──
+    const retrySection = document.createElement("div");
+    retrySection.className = "settings-section";
+
+    const retryRow = document.createElement("div");
+    retryRow.className = "field-row items-center justify-between mb-3";
+
+    const retryLabel = document.createElement("span");
+    retryLabel.className = "text-[0.78rem] text-text-primary";
+    retryLabel.dataset.i18n = "settings.inpaintRetryVariants";
+    retryLabel.textContent = i18n.t("settings.inpaintRetryVariants");
+
+    const retrySelect = document.createElement("select");
+    retrySelect.id = "settings-inpaint-retry-variants";
+    retrySelect.className = "field-select";
+    for (let count = 2; count <= 6; count++) {
+      const option = document.createElement("option");
+      option.value = String(count);
+      option.textContent = String(count);
+      retrySelect.appendChild(option);
+    }
+    retrySelect.value = String(getRetryVariantCount());
+    retrySelect.addEventListener("change", () => {
+      setRetryVariantCount(Number(retrySelect.value));
+    });
+
+    retryRow.append(retryLabel, retrySelect);
+    retrySection.appendChild(retryRow);
+
+    const retryHint = document.createElement("p");
+    retryHint.className = "text-[0.68rem] text-text-muted leading-relaxed";
+    retryHint.dataset.i18n = "settings.inpaintRetryVariantsHint";
+    retryHint.textContent = i18n.t("settings.inpaintRetryVariantsHint");
+    retrySection.appendChild(retryHint);
+    pane.appendChild(retrySection);
 
     // ── Model RAM target ──
     const ramSection = document.createElement("div");
