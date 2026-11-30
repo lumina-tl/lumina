@@ -34,6 +34,15 @@ class RfDetrSegModel(BaseDetectModel):
         full_mask = np.zeros((height, width), np.uint8)
         has_mask = False
         tiles = image_tiles(image)
+        run_opts = None
+        eps = session.get_providers()
+        if "CUDAExecutionProvider" in eps or "DmlExecutionProvider" in eps:
+            import onnxruntime as ort
+
+            run_opts = ort.RunOptions()
+            run_opts.add_run_config_entry(
+                "memory.enable_memory_arena_shrinkage", "gpu:0"
+            )
         for tile, offset_x, offset_y in tiles:
             tensor, tile_w, tile_h = prep.preprocess(tile)
             inp_type = session.get_inputs()[0].type
@@ -41,7 +50,7 @@ class RfDetrSegModel(BaseDetectModel):
                 tensor = tensor.astype(np.float16)
             outputs = [
                 np.asarray(o, dtype=np.float32)
-                for o in session.run(None, {"input": tensor})
+                for o in session.run(None, {"input": tensor}, run_options=run_opts)
             ]
             dets, labels, masks = pp.split_outputs(session, outputs)
             result, mask = pp.postprocess(
@@ -63,6 +72,7 @@ class RfDetrSegModel(BaseDetectModel):
                     mask,
                 )
                 has_mask = True
+            del outputs, dets, labels, masks
 
         detections = merge_detections(detections)
         result = {

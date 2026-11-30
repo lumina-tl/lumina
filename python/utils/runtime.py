@@ -155,8 +155,17 @@ def create_session(
         + (", using cached optimized model" if cached else ", building optimized graph")
     )
     try:
+        provider_entries = [
+            (
+                "CUDAExecutionProvider",
+                {"arena_extend_strategy": "kSameAsRequested"},
+            )
+            if p == "CUDAExecutionProvider"
+            else p
+            for p in providers
+        ]
         session = ort.InferenceSession(
-            str(model_path), sess_options=sess_options, providers=providers
+            str(model_path), sess_options=sess_options, providers=provider_entries
         )
     except Exception as e:
         if providers == ["CPUExecutionProvider"]:
