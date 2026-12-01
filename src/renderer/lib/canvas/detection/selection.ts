@@ -8,7 +8,12 @@ import { sidebar } from "../../sidebar";
 import { groupRegistry } from "./group-registry";
 import { detBoxRect, layoutDetGroup } from "./groups";
 import { syncTransformerSelection } from "../tools/text/transformer";
-import type { Page } from "../../../types";
+import {
+  defaultTypography,
+  loadGlobalTypography,
+  type Page,
+  type PageLayer,
+} from "../../../types";
 
 // ── Clear groups (called before re-render) ──
 
@@ -54,7 +59,7 @@ export function textIdxForLayerId(
 export function dialogueLayerForTextIdx(
   page: Page | null,
   idx: number | null,
-): import("../../../types").PageLayer | null {
+): PageLayer | null {
   if (!page || idx === null) return null;
   let n = 0;
   for (const l of page.layers) {
@@ -63,6 +68,69 @@ export function dialogueLayerForTextIdx(
     n++;
   }
   return null;
+}
+
+/**
+ * Recreate missing dialogue layers from textDetections when OCR/Translate runs
+ * after Clean Only pruned empty placeholder layers.
+ */
+export function ensureDialogueLayerForTextIdx(
+  page: Page | null,
+  idx: number | null,
+): PageLayer | null {
+  if (!page || idx === null) return null;
+  const existing = dialogueLayerForTextIdx(page, idx);
+  if (existing) return existing;
+  if (idx < 0 || idx >= page.textDetections.length) return null;
+
+  const hasDialogue = page.layers.some((l) => l.type === "text-dialogue");
+  if (!hasDialogue && page.textDetections.length > 0) {
+    const otherLayers = page.layers.filter((l) => l.type !== "text-dialogue");
+    const dialogueLayers: PageLayer[] = page.textDetections.map((d, i) => ({
+      id: "layer-t" + i,
+      type: "text-dialogue",
+      bbox: Object.assign({}, d.bbox),
+      source: d.text || "",
+      translation: d.translated || "",
+      typography: Object.assign(
+        defaultTypography(),
+        loadGlobalTypography(),
+        d.textColor ? { color: d.textColor } : {},
+        typeof d.textAngle === "number" ? { rotation: d.textAngle } : {},
+      ),
+      visible: true,
+      opacity: 1,
+    }));
+    page.layers = [...dialogueLayers, ...otherLayers];
+  }
+  return dialogueLayerForTextIdx(page, idx);
+}
+
+/**
+ * Remove empty text-dialogue placeholder layers after inpaint when no OCR/translation
+ * text exists (e.g. Clean Only mode), keeping manual typesetting layer lists clean.
+ */
+export function pruneEmptyDialogueLayers(page: Page): void {
+  const dialogues = page.layers.filter((l) => l.type === "text-dialogue");
+  if (dialogues.length === 0) return;
+  const allEmpty = dialogues.every(
+    (l) => !(l.source || "").trim() && !(l.translation || "").trim(),
+  );
+  if (!allEmpty) return;
+
+  const removedIds = new Set(dialogues.map((l) => l.id));
+  page.layers = page.layers.filter((l) => l.type !== "text-dialogue");
+  if (page._selectedLayerId && removedIds.has(page._selectedLayerId)) {
+    page._selectedLayerId = null;
+  }
+  if (page._expandedLayerId && removedIds.has(page._expandedLayerId)) {
+    page._expandedLayerId = null;
+  }
+  if (page._selectedLayerIds) {
+    page._selectedLayerIds = page._selectedLayerIds.filter(
+      (id) => !removedIds.has(id),
+    );
+  }
 }
 
 /**

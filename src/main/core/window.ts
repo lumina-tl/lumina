@@ -75,8 +75,43 @@ export function createWindow(): BrowserWindow {
   let rendererWatcher: fs.FSWatcher | null = null;
   if (!app.isPackaged && process.env.LUMINA_DEV_WATCH === "1") {
     const rendererDir = path.join(MAIN_DIR, "../renderer");
+    const indexHtml = path.join(rendererDir, "index.html");
     const changed = new Set<string>();
     let timer: NodeJS.Timeout | null = null;
+    const flushReload = (): void => {
+      timer = null;
+      if (!win || win.isDestroyed()) {
+        changed.clear();
+        return;
+      }
+      if (win.webContents.isLoading()) {
+        timer = setTimeout(flushReload, 150);
+        return;
+      }
+      const files = [...changed];
+      changed.clear();
+      const cssOnly =
+        files.length > 0 && files.every((f) => f.endsWith(".css"));
+      if (cssOnly) {
+        void win.webContents.executeJavaScript(`(() => {
+          const ts = Date.now();
+          for (const el of document.querySelectorAll('link[rel="stylesheet"]')) {
+            const href = el.getAttribute("href");
+            if (!href) continue;
+            const base = href.split("?")[0];
+            if (base.endsWith(".css")) el.setAttribute("href", base + "?t=" + ts);
+          }
+        })()`);
+      } else {
+        win.webContents.reloadIgnoringCache();
+      }
+    };
+    win.webContents.on("did-fail-load", (_e, errorCode) => {
+      if (errorCode === -3 || !win || win.isDestroyed()) return; // -3 = ERR_ABORTED
+      setTimeout(() => {
+        if (win && !win.isDestroyed()) void win.loadFile(indexHtml);
+      }, 150);
+    });
     try {
       rendererWatcher = fs.watch(
         rendererDir,
@@ -84,30 +119,7 @@ export function createWindow(): BrowserWindow {
         (_event, filename) => {
           if (filename) changed.add(filename.replace(/\\/g, "/"));
           if (timer) clearTimeout(timer);
-          timer = setTimeout(() => {
-            timer = null;
-            if (!win || win.isDestroyed() || win.webContents.isLoading()) {
-              changed.clear();
-              return;
-            }
-            const files = [...changed];
-            changed.clear();
-            const cssOnly =
-              files.length > 0 && files.every((f) => f.endsWith(".css"));
-            if (cssOnly) {
-              void win.webContents.executeJavaScript(`(() => {
-                const ts = Date.now();
-                for (const el of document.querySelectorAll('link[rel="stylesheet"]')) {
-                  const href = el.getAttribute("href");
-                  if (!href) continue;
-                  const base = href.split("?")[0];
-                  if (base.endsWith(".css")) el.setAttribute("href", base + "?t=" + ts);
-                }
-              })()`);
-            } else {
-              win.webContents.reloadIgnoringCache();
-            }
-          }, 80);
+          timer = setTimeout(flushReload, 150);
         },
       );
     } catch {

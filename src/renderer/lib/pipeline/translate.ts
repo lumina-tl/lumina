@@ -11,7 +11,7 @@ import { canvas } from "../canvas/index";
 import { sidebar } from "../sidebar";
 import { normalizeAutoText } from "./text-norm";
 import {
-  dialogueLayerForTextIdx,
+  ensureDialogueLayerForTextIdx,
   textIdxForLayerId,
 } from "../canvas/detection/selection";
 import { reflowVerticalLayerBbox } from "../canvas/tools/text/vertical-reflow";
@@ -263,7 +263,7 @@ export const translate = {
         det.translated = normalizeAutoText(r.text || "") || det.text || "";
         // Mirror into the unified layer model
         const detIdx = page.textDetections.indexOf(det);
-        const layer = dialogueLayerForTextIdx(page, detIdx);
+        const layer = ensureDialogueLayerForTextIdx(page, detIdx);
         if (layer) {
           layer.translation = det.translated;
           reflowVerticalLayerBbox(layer, page);

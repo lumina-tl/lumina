@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Text gradients.** Added Photoshop-style gradient popover with presets, linear/radial/reflected styles, angle controls, color pickers, and one-click reverse to the typography inspector.
+- **Text gradients.** Added gradient popover with presets, styles, angle, and reverse controls.
 - **Adaptive paint cursor.** Brush circle and crosshair cursors now automatically invert against the canvas so they remain clearly visible on white pages.
 - **Movable text format bar.** Draggable, flippable, and auto-hides while typing.
 - **Text behind objects.** Cut out foreground objects from selections so text layers can sit behind artwork.
@@ -38,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Clean Only layer list.** Pruned empty `Untitled` detection layers after inpainting without OCR.
 - **Solid-color bubble cleanup.** Uniform-background speech bubbles are now cleaned directly without loading the LaMa ONNX model, speeding up cleanup and saving memory (thanks @AlanSanchez06).
 - **Parallel translate and inpaint.** Translation and inpainting now run concurrently in the Full Pipeline and can be triggered independently, with combined progress notifications.
 - **Pipeline stage snapshots & auto-save.** Pipeline runs now snapshot history after each stage, report the exact failing stage on error, and silently save open `.lmi` projects on completion (thanks @AlanSanchez06).

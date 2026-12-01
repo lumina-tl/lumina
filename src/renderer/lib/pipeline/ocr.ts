@@ -10,7 +10,7 @@ import { normalizeAutoText } from "./text-norm";
 import { flushDetBboxes } from "../canvas/detection/groups";
 import {
   alignDialogueLayerToDet,
-  dialogueLayerForTextIdx,
+  ensureDialogueLayerForTextIdx,
 } from "../canvas/detection/selection";
 import type { OcrResult } from "../../types";
 import { log } from "../logger";
@@ -77,7 +77,7 @@ export const ocr = {
         const text = normalizeAutoText(r.text || "");
         const det = page.textDetections[r.index];
         if (det) det.text = text;
-        const layer = dialogueLayerForTextIdx(page, r.index);
+        const layer = ensureDialogueLayerForTextIdx(page, r.index);
         if (layer) {
           layer.source = text;
           alignDialogueLayerToDet(page, r.index);
@@ -184,7 +184,7 @@ export const ocr = {
         }
         const text = normalizeAutoText(r.text || "");
         det.text = text;
-        const layer = dialogueLayerForTextIdx(page, detIdx);
+        const layer = ensureDialogueLayerForTextIdx(page, detIdx);
         if (layer) {
           layer.source = text;
           alignDialogueLayerToDet(page, detIdx);
