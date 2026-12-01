@@ -1,5 +1,5 @@
 /** App window — create, focus, close guard, open path. */
-import { BrowserWindow, shell } from "electron";
+import { app, BrowserWindow, shell } from "electron";
 import fs from "fs";
 import path from "path";
 import { IPC } from "../../shared/bridge";
@@ -70,6 +70,51 @@ export function createWindow(): BrowserWindow {
     },
   });
   win.loadFile(path.join(MAIN_DIR, "../renderer/index.html"));
+
+  // In `npm run dev` watch mode, hot-swap CSS or reload renderer on asset rebuilds.
+  let rendererWatcher: fs.FSWatcher | null = null;
+  if (!app.isPackaged && process.env.LUMINA_DEV_WATCH === "1") {
+    const rendererDir = path.join(MAIN_DIR, "../renderer");
+    const changed = new Set<string>();
+    let timer: NodeJS.Timeout | null = null;
+    try {
+      rendererWatcher = fs.watch(
+        rendererDir,
+        { recursive: true },
+        (_event, filename) => {
+          if (filename) changed.add(filename.replace(/\\/g, "/"));
+          if (timer) clearTimeout(timer);
+          timer = setTimeout(() => {
+            timer = null;
+            if (!win || win.isDestroyed() || win.webContents.isLoading()) {
+              changed.clear();
+              return;
+            }
+            const files = [...changed];
+            changed.clear();
+            const cssOnly =
+              files.length > 0 && files.every((f) => f.endsWith(".css"));
+            if (cssOnly) {
+              void win.webContents.executeJavaScript(`(() => {
+                const ts = Date.now();
+                for (const el of document.querySelectorAll('link[rel="stylesheet"]')) {
+                  const href = el.getAttribute("href");
+                  if (!href) continue;
+                  const base = href.split("?")[0];
+                  if (base.endsWith(".css")) el.setAttribute("href", base + "?t=" + ts);
+                }
+              })()`);
+            } else {
+              win.webContents.reloadIgnoringCache();
+            }
+          }, 80);
+        },
+      );
+    } catch {
+      /* ignore watch errors in dev */
+    }
+  }
+
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith("https://") || url.startsWith("http://"))
       void shell.openExternal(url);
@@ -83,6 +128,8 @@ export function createWindow(): BrowserWindow {
     wc.send(IPC.requestCloseCheck);
   });
   win.on("closed", () => {
+    rendererWatcher?.close();
+    rendererWatcher = null;
     win = null;
     allowClose = false;
   });

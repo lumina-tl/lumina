@@ -12,7 +12,7 @@
     "build:renderer": "esbuild src/renderer/renderer.ts --bundle --outfile=dist/renderer/bundle.js --format=iife --target=es2022 --loader:.html=text --loader:.md=text && node scripts/copy-renderer-assets.mjs",
     "typecheck": "tsc -p tsconfig.json",
     "start": "npm run build && node scripts/dev.mjs",
-    "dev": "npm run build && node scripts/dev.mjs",
+    "dev": "node scripts/dev.mjs --watch",
     "bundle:dml": "node scripts/bundle.mjs --variant=dml",
     "bundle:cuda": "node scripts/bundle.mjs --variant=cuda",
     "bundle:linux": "node scripts/bundle-linux.mjs --variant=cpu",
