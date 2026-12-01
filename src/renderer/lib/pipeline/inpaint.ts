@@ -16,6 +16,7 @@ import { log } from "../logger";
 import type { BBox, InpaintMask, Page } from "../../types";
 import type { PipelineStepInfo } from "./ocr";
 import { showInpaintVariants } from "./inpaint-variants";
+import { getRetryVariantCount } from "./inpaint-preferences";
 
 export const DET_BOXES_AFTER_INPAINT_KEY = "lumina-det-boxes-after-inpaint";
 
@@ -311,16 +312,17 @@ export const inpaint = {
       oldMask.sourceBox ?? matchingDetection?.bbox ?? oldMask.bbox;
     const sourceType = oldMask.sourceType ?? matchingDetection?.type;
     const model = models.selectedModel("inpaint") || "lama_manga";
+    const variantCount = getRetryVariantCount();
     const variants: InpaintMask[] = [];
     state.isRunning = true;
     const loadingToast = ui.toast(
-      i18n.t("masks.retryProgress", { current: 0, total: 3 }),
+      i18n.t("masks.retryProgress", { current: 0, total: variantCount }),
       "running",
       0,
     );
     let toastVisible = true;
     try {
-      for (let variant = 0; variant < 3; variant++) {
+      for (let variant = 0; variant < variantCount; variant++) {
         const generated = await createMasks(
           page,
           model,
@@ -331,7 +333,7 @@ export const inpaint = {
               i18n.t("masks.retryProgress", {
                 current:
                   variant + (progress.current >= progress.total ? 1 : 0),
-                total: 3,
+                total: variantCount,
               }),
             );
           },
@@ -345,7 +347,10 @@ export const inpaint = {
         variants.push(generated[0]);
         ui.updateToast(
           loadingToast,
-          i18n.t("masks.retryProgress", { current: variant + 1, total: 3 }),
+          i18n.t("masks.retryProgress", {
+            current: variant + 1,
+            total: variantCount,
+          }),
         );
       }
       ui.dismissToast(loadingToast);

@@ -1899,7 +1899,7 @@ body.resizing-row {
 
 .inpaint-variant-cards {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
   gap: 12px;
 }
 
@@ -1941,6 +1941,61 @@ body.resizing-row {
   justify-content: flex-end;
   gap: 8px;
   margin-top: 16px;
+}
+
+.inpaint-variant-choice {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 18px 0;
+}
+
+.inpaint-variant-source-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.inpaint-variant-brush {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #aaaab5;
+  font-size: 0.75rem;
+}
+
+.inpaint-variant-brush input {
+  width: min(220px, 45vw);
+}
+
+.inpaint-variant-manual {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.inpaint-variant-canvas-stage {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.inpaint-variant-manual-canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 56vh;
+  width: auto;
+  height: auto;
+  margin: 0 auto;
+  cursor: none;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 6px;
+}
+
+.inpaint-manual-brush-cursor {
+  display: none;
 }
 
 @media (max-width: 720px) {

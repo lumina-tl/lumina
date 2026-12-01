@@ -32,7 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Linux AppImage auto-updates.** Added Linux update feeds (`linux-cpu` and `linux-cuda`) and `.blockmap` generation for differential AppImage updates.
 - **WebP export.** Added WebP as an image export format with quality control and file size estimation (thanks @AlanSanchez06).
 - **Model RAM target.** Added a configurable RAM budget (minimum 4 GB, default 8 GB) in Settings → General to unload idle AI models when backend memory usage exceeds the target (thanks @AlanSanchez06).
-- **Inpaint retry variants & blending.** Right-click any inpaint mask in the sidebar to generate 3 AI cleanup variations and apply one or blend two together (thanks @AlanSanchez06).
+- **Inpaint retry variants & blending.** Choose 2–6 distinct AI cleanup results in Settings → General, apply one, or automatically blend two or paint to keep selected areas from each.
 - **Character-level text wrap fallback.** Long words that exceed a narrow text box now wrap onto the next line instead of clipping horizontally.
 - **Mask editing mode.** Edit inpaint patches with a bbox outline, optional alpha overlay, and brush/eraser/bucket tools.
 
@@ -63,6 +63,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Selection persistence on Select tool.** Fixed active selections not clearing when clicking on the canvas or objects with the Select tool.
 - **Tool cursor color inversion.** Fixed paint, selection, and pen tool cursors not inverting against bright/white canvas backgrounds.
 - **Image layer export failure.** Fixed export crashing with a `drawImage` error after reopening saved projects containing layered objects.
+- **Pasted image resizing.** Image-layer dimensions now persist after resizing pasted image objects.
 - **AMD/Intel GPU provider selection.** Avoided selecting `CUDAExecutionProvider` on non-NVIDIA Windows GPUs so DirectML is chosen without a slow fallback.
 - **Stage recreation cursor handlers.** Rebound hover and selection handlers whenever the Konva stage is recreated after closing all pages.
 - **Post-update startup timeout.** Increased the Python backend health-check timeout to 45s for cold starts after updates.

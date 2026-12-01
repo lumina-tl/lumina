@@ -6,14 +6,19 @@ import numpy as np
 
 
 def vary_inpaint_mask(mask: np.ndarray, variant: int) -> np.ndarray:
-    """Make retry inputs distinct with a subtle one-pixel mask adjustment."""
+    """Make up to six retry inputs distinct with subtle mask adjustments."""
+    kernel = cv.getStructuringElement(cv.MORPH_ELLIPSE, (3, 3))
     if variant == 0:
-        kernel = cv.getStructuringElement(cv.MORPH_ELLIPSE, (3, 3))
         return cv.erode(mask, kernel)
+    if variant == 1:
+        return mask
     if variant == 2:
-        kernel = cv.getStructuringElement(cv.MORPH_ELLIPSE, (3, 3))
         return cv.dilate(mask, kernel)
-    return mask
+    if variant == 3:
+        return cv.erode(mask, kernel, iterations=2)
+    if variant == 4:
+        return cv.dilate(mask, kernel, iterations=2)
+    return cv.GaussianBlur(mask, (3, 3), 0)
 
 
 def build_solid_fill_patch(
