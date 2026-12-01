@@ -207,8 +207,8 @@ export const typeSection = {
     );
     body.appendChild(row3);
 
-    // Row 4: Border — toggle + color well (one field so they align), width
-    const row4 = this._grid("minmax(0,1fr) minmax(0,1fr)");
+    // Row 4: Border — toggle + flexible color well, compact width stepper
+    const row4 = this._grid("minmax(0,1fr) minmax(0,104px)");
     const borderGroup = document.createElement("div");
     borderGroup.className = "flex items-center gap-1 min-w-0";
     borderGroup.appendChild(this._strokeToggle());
@@ -219,15 +219,15 @@ export const typeSection = {
     );
     body.appendChild(row4);
 
-    // Row 5: Text gradient toggle and colors
-    const row5 = this._grid("76px minmax(0,1fr) minmax(0,1fr)");
+    // Row 5: Text gradient — 26px toggle + Start/End color wells
+    const row5 = this._grid("26px minmax(0,1fr) minmax(0,1fr)");
     row5.appendChild(this._gradientToggle());
     row5.appendChild(this._gradientStartInput());
     row5.appendChild(this._gradientEndInput());
     body.appendChild(row5);
 
     // Row 6: Rotation stepper + compact Auto-fit on the same row
-    const row6 = this._grid("minmax(116px,1fr) 76px");
+    const row6 = this._grid("minmax(0,1fr) 72px");
     row6.appendChild(
       this._field(i18n.t("type.rotation"), this._rotationField()),
     );
@@ -866,15 +866,10 @@ export const typeSection = {
   },
 
   _gradientToggle(): HTMLElement {
-    const wrap = document.createElement("div");
-    wrap.className = "flex flex-col gap-0.5";
-    const label = document.createElement("span");
-    label.className = "type-field-label";
-    label.textContent = i18n.t("type.gradient");
     const button = document.createElement("button");
     button.id = "type-gradient-on";
     button.type = "button";
-    button.className = "type-align-btn type-square-toggle";
+    button.className = "type-align-btn type-square-toggle self-end";
     button.innerHTML = '<i data-lucide="blend"></i>';
     button.title = i18n.t("type.gradient");
     button.addEventListener("click", function () {
@@ -883,9 +878,7 @@ export const typeSection = {
       const current = layer ? layer.typography : _globalType;
       typeSection._apply({ gradientEnabled: !current.gradientEnabled });
     });
-    wrap.appendChild(label);
-    wrap.appendChild(button);
-    return wrap;
+    return button;
   },
 
   _gradientStartInput(): HTMLElement {

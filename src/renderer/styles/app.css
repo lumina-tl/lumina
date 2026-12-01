@@ -1295,8 +1295,8 @@ body.resizing-row {
   width: 100%;
   height: 26px;
   padding: 2px;
-  background: rgba(0, 0, 0, 0.4);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.24);
   border-radius: 6px;
   cursor: pointer;
   transition:
@@ -1307,11 +1307,11 @@ body.resizing-row {
   padding: 0;
 }
 .type-color-well::-webkit-color-swatch {
-  border: none;
+  border: 1px solid rgba(255, 255, 255, 0.3);
   border-radius: 4px;
 }
 .type-color-well:hover {
-  border-color: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.4);
 }
 .type-color-well-flex {
   flex: 1;
@@ -1459,7 +1459,7 @@ body.resizing-row {
 .type-autofit-btn {
   height: 26px;
   align-self: end;
-  width: 76px;
+  width: 100%;
   max-width: 100%;
   padding: 0 4px;
   white-space: nowrap;
