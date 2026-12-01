@@ -8,7 +8,6 @@ import pkg from "../../../../package.json";
 import * as i18n from "../i18n";
 import {
   developerNotices,
-  changelogEs,
   resolveLocalized,
   type DeveloperNotice,
 } from "../../release-notes";
@@ -199,13 +198,8 @@ export function openChangelogModal(initialTab: "changelog" | "notices" = "change
         if (!g.items.length) return "";
         const items = g.items
           .map(
-            (it) => {
-              const localized =
-                currentLang === "es" ? changelogEs[it.title] : undefined;
-              const title = localized?.title ?? it.title;
-              const desc = localized?.desc ?? it.desc;
-              return `<li>${title ? `<strong>${_esc(title)}</strong> ` : ""}${_esc(desc)}</li>`;
-            },
+            (it) =>
+              `<li>${it.title ? `<strong>${_esc(it.title)}</strong> ` : ""}${_esc(it.desc)}</li>`,
           )
           .join("");
         return `
