@@ -55,7 +55,9 @@ import {
 setRendererImport(importImages, importImageFolder);
 
 // ── Model check on startup (CHECK ONLY — downloads are manual) ──
-function checkModels(): void {
+async function checkModels(): Promise<void> {
+  await models.refreshRuntime();
+  if (models.isBusy()) return;
   models.refreshDevice();
   models.check().then(function (list) {
     if (list.length && list.some((m) => !m.ready)) {
