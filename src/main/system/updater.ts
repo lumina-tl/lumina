@@ -31,7 +31,12 @@ function getUpdateChannel(): UpdateChannel {
 }
 
 function configureFeed(channel: UpdateChannel): void {
-  const variant = installerVariant() === "cuda" ? "cuda" : "dml";
+  const variant =
+    process.platform === "linux"
+      ? `linux-${installerVariant() === "cuda" ? "cuda" : "cpu"}`
+      : installerVariant() === "cuda"
+        ? "cuda"
+        : "dml";
   const isNightlyBuild = app.getVersion().includes("-nightly.");
   if (channel === "nightly") {
     autoUpdater.allowPrerelease = true;

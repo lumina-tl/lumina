@@ -13,11 +13,16 @@ import { isDownloadBusy, withDownloadMutex } from "../../core/mutex";
 import { fetchBuffer, downloadFile } from "./download";
 import { extract7z, sha512File } from "./extract";
 import {
+  baseDir,
+  baseMarkerFile,
   cudaDir,
   getOrtNativeLibPath,
+  hasBundledPython,
   installerVariant,
+  isBaseRuntimeReady,
   isCudaRuntimeReady,
   markerFile,
+  readBaseMarker,
   readMarker,
   runtimeDir,
   type RuntimeMarker,
@@ -50,6 +55,35 @@ interface RawRuntimeManifest {
   platforms?: Record<string, PlatformRuntimeInfo>;
   url?: string;
   sha512?: string;
+}
+
+async function fetchBaseManifest(): Promise<{
+  url: string;
+  sha512: string;
+  version: string;
+  baseUrl: string;
+} | null> {
+  const variant = installerVariant();
+  const key = `${process.platform}-${variant}`;
+  const bases = [runtimeVersionBase(), legacyRuntimeVersionBase()];
+  for (const base of bases) {
+    try {
+      const buf = await fetchBuffer(`${base}/base-runtime.json`);
+      const raw = JSON.parse(buf.toString("utf-8")) as RawRuntimeManifest;
+      const platformInfo = raw?.platforms?.[key];
+      if (platformInfo?.url && platformInfo?.sha512 && raw?.version) {
+        return {
+          url: platformInfo.url,
+          sha512: platformInfo.sha512,
+          version: raw.version,
+          baseUrl: base,
+        };
+      }
+    } catch {
+      /* continue to next base */
+    }
+  }
+  return null;
 }
 
 async function fetchManifest(): Promise<{
@@ -130,7 +164,8 @@ async function ensureInternal(): Promise<void> {
   if (
     existing &&
     nativeLib &&
-    (existing.version === info.version || existing.sha512 === info.sha512)
+    existing.version === info.version &&
+    existing.sha512 === info.sha512
   ) {
     return;
   }
@@ -197,6 +232,110 @@ async function ensureInternal(): Promise<void> {
     fs.rmSync(cudaDir(), { recursive: true, force: true });
     push({ state: "error", error: String((e as Error)?.message || e) });
   }
+}
+
+async function ensureBaseInternal(
+  onBeforeReplace?: () => Promise<void>,
+): Promise<boolean> {
+  if (hasBundledPython()) return false;
+  const variant = installerVariant();
+  if (variant === "none") return false;
+
+  const ready = isBaseRuntimeReady();
+  const info = await fetchBaseManifest();
+  if (!info?.url || !info?.sha512) {
+    if (ready) return false;
+    const msg =
+      "Base runtime manifest not found. The release may not be published yet.";
+    push({ state: "error", error: msg });
+    throw new Error(msg);
+  }
+
+  const existing = readBaseMarker();
+  if (
+    ready &&
+    existing &&
+    existing.version === info.version &&
+    existing.sha512 === info.sha512
+  ) {
+    return false;
+  }
+
+  state = "downloading";
+  error = undefined;
+  progress = 0;
+  push({ state: "downloading", percent: 0 });
+
+  const archiveExt = info.url.endsWith(".tar.gz")
+    ? ".tar.gz"
+    : path.extname(info.url) ||
+      (process.platform === "win32" ? ".7z" : ".tar.gz");
+  const archive = path.join(runtimeDir(), `base-runtime${archiveExt}`);
+  fs.mkdirSync(runtimeDir(), { recursive: true });
+
+  const archiveUrl = /^https?:\/\//i.test(info.url)
+    ? info.url
+    : `${info.baseUrl}/${info.url}`;
+
+  try {
+    let lastPct = -1;
+    await downloadFile(archiveUrl, archive, (done, total) => {
+      if (total > 0) {
+        const pct = Math.min(100, Math.round((done / total) * 100));
+        if (pct !== lastPct) {
+          lastPct = pct;
+          progress = pct;
+          push({
+            state: "downloading",
+            percent: pct,
+            transferred: done,
+            total,
+          });
+        }
+      }
+    });
+    const got = await sha512File(archive);
+    if (got !== info.sha512) {
+      throw new Error(`sha512 mismatch: expected ${info.sha512}, got ${got}`);
+    }
+    if (onBeforeReplace) {
+      await onBeforeReplace();
+    }
+    push({ state: "extracting", percent: 0 });
+    fs.rmSync(baseDir(), { recursive: true, force: true });
+    await extract7z(archive, baseDir(), (pct) => {
+      push({ state: "extracting", percent: pct });
+    });
+    try {
+      fs.unlinkSync(archive);
+    } catch {
+      /* Defender may hold handle; marker decides readiness */
+    }
+    const marker: RuntimeMarker = {
+      version: info.version,
+      sha512: info.sha512,
+      size: fs.existsSync(baseDir()) ? 1 : 0,
+    };
+    fs.writeFileSync(baseMarkerFile(), JSON.stringify(marker, null, 2));
+    push({ state: "ready", version: info.version });
+    return true;
+  } catch (e) {
+    fs.rmSync(archive, { force: true });
+    fs.rmSync(archive + ".part", { force: true });
+    if (!ready) {
+      fs.rmSync(baseDir(), { recursive: true, force: true });
+    }
+    const msg = String((e as Error)?.message || e);
+    push({ state: "error", error: msg });
+    if (!ready) throw e;
+    return false;
+  }
+}
+
+export function ensureBaseRuntime(
+  onBeforeReplace?: () => Promise<void>,
+): Promise<boolean> {
+  return withDownloadMutex(() => ensureBaseInternal(onBeforeReplace));
 }
 
 export function ensureCudaRuntime(): Promise<void> {

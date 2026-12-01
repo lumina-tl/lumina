@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Pen tool line mode and stroke styles.** Added a Line mode to the Pen tool for open paths with Shift-snap 45° angles, plus stroke dash presets (`Solid`, `Dashed`, `Dotted`, `Dash-Dot`), line cap/join options, and stroke width up to 200 px.
 - **Layer copy, cut, and paste across pages.** Copy (`Ctrl+C`), cut (`Ctrl+X`), and paste (`Ctrl+V`) selected text, shape, and image layers within a page or across different pages.
 - **Before / After preview toggle.** Added a non-destructive `Before` toggle button next to the zoom controls (shortcut `\`) to preview the original unedited page without altering layer visibility.
+- **Linux AppImage auto-updates.** Added Linux update feeds (`linux-cpu` and `linux-cuda`) and `.blockmap` generation for differential AppImage updates.
 - **WebP export.** Added WebP as an image export format with quality control and file size estimation (thanks @AlanSanchez06).
 - **Model RAM target.** Added a configurable RAM budget (minimum 4 GB, default 8 GB) in Settings → General to unload idle AI models when backend memory usage exceeds the target (thanks @AlanSanchez06).
 - **Inpaint retry variants & blending.** Right-click any inpaint mask in the sidebar to generate 3 AI cleanup variations and apply one or blend two together (thanks @AlanSanchez06).
@@ -49,6 +50,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Folder-grouped image export.** Pages imported from a folder are exported into a matching subfolder, while individually imported images export directly to the chosen directory.
 - **Selection-to-detection workflow.** Converting a rectangle or lasso selection to a detection box keeps the active drawing tool selected for faster multi-box creation.
 - **Cleanup mask prompt on paint.** Using the brush, eraser, or bucket without an existing cleanup mask now opens a confirmation modal to create one immediately instead of showing a passive toast hint.
+- **Standalone base Python & runtime delivery.** Moved the bundled Python and DirectML/CPU ONNX Runtime packages into standalone runtime archives downloaded on first launch, keeping installers slim and enabling smaller differential app updates.
 
 ### Fixed
 
@@ -69,6 +71,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Spanish & Indonesian UI localization.** Completed Spanish translations for the Font Market and release notes, and synchronized missing Indonesian UI keys (thanks @AlanSanchez06).
 - **Text box premature line wrapping.** Fixed manual and resized text boxes wrapping lines at 65%–76% of the box width instead of using the full box width.
 - **Pipeline resume & rerun prompt.** Resumes from remaining stages instead of restarting from detection, and confirms before rerunning a completed pipeline.
+- **Nightly differential updates & runtime hash check.** Retained the latest 10 `.blockmap` files per variant on nightly releases and required both runtime version and SHA-512 to match before skipping runtime updates.
 
 ### Removed
 

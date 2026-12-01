@@ -6,7 +6,11 @@ import http from "http";
 import path from "path";
 import { PROJECT_ROOT } from "../core/paths";
 import { resolveModelsDir } from "../system/config";
-import { activeOrtDir } from "../models/runtime/variant";
+import {
+  activeOrtDir,
+  activePythonRoot,
+  pythonExecutable,
+} from "../models/runtime/variant";
 import { BACKEND_PORT } from "./client";
 import { CACHE_DIR, clearSessionCache } from "./cache";
 import { loadEnvFile } from "./env";
@@ -68,15 +72,12 @@ function resolvePackagedSitePackages(pyRoot: string): string {
 function resolveLaunch(): PythonLaunch {
   if (app.isPackaged) {
     const res = process.resourcesPath;
-    const pyRoot = path.join(res, "python");
+    const pyRoot = activePythonRoot();
     const pyApp = path.join(res, "backend");
     const sitePkgs = resolvePackagedSitePackages(pyRoot);
     const ortDir = activeOrtDir();
     const extra = ortDir ? [ortDir, sitePkgs] : [sitePkgs];
-    const executable =
-      process.platform === "win32"
-        ? path.join(pyRoot, "python.exe")
-        : path.join(pyRoot, "bin", "python3");
+    const executable = pythonExecutable(pyRoot);
     return {
       dir: pyApp,
       entry: path.join(pyApp, "run_backend.py"),

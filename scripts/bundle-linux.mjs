@@ -145,110 +145,114 @@ function ensurePngIcon(pyBin, sitePkgs) {
 }
 
 function main() {
-  console.log(`Building Linux backend bundle (${VARIANT})...`);
+  const bundled = process.argv.includes("--bundled");
+  console.log(
+    `Building Linux backend bundle (${VARIANT}, ${bundled ? "bundled" : "external-runtime"})...`,
+  );
   rmSync(OUT, { recursive: true, force: true });
   mkdirSync(OUT, { recursive: true });
 
-  // 1. Copy standalone Python runtime
-  const srcPyRoot = resolveStandalonePythonRoot();
-  const pyRoot = path.join(OUT, "python");
-  console.log(`Copying standalone Python from ${srcPyRoot}`);
-  cpSync(srcPyRoot, pyRoot, { recursive: true, verbatimSymlinks: true });
-  prunePython(pyRoot);
-
-  const pyBin = path.join(pyRoot, "bin", "python3");
-  const sitePkgs = path.join(pyRoot, "site-packages");
-  const ortDir = path.join(OUT, "ort", VARIANT);
-  mkdirSync(sitePkgs, { recursive: true });
-  mkdirSync(ortDir, { recursive: true });
-
-  // 2. Install backend dependencies into python/site-packages
-  console.log("Installing backend Python packages...");
-  run("uv", [
-    "pip",
-    "install",
-    "--python",
-    pyBin,
-    "--target",
-    sitePkgs,
-    "--no-compile",
-    "-r",
-    path.join(ROOT, "scripts", "requirements-backend.txt"),
-  ]);
-
-  // 3. Install ONNX Runtime for CPU variant.
-  // For CUDA, the runtime is downloaded on-demand at first run (like Windows)
-  // to keep the AppImage lightweight (~120MB instead of ~2.5GB).
   let ortVer = "1.24.4+cuda12";
-  if (VARIANT === "cpu") {
-    console.log("Installing onnxruntime (CPU)...");
+  if (bundled) {
+    // 1. Copy standalone Python runtime
+    const srcPyRoot = resolveStandalonePythonRoot();
+    const pyRoot = path.join(OUT, "python");
+    console.log(`Copying standalone Python from ${srcPyRoot}`);
+    cpSync(srcPyRoot, pyRoot, { recursive: true, verbatimSymlinks: true });
+    prunePython(pyRoot);
+
+    const pyBin = path.join(pyRoot, "bin", "python3");
+    const sitePkgs = path.join(pyRoot, "site-packages");
+    const ortDir = path.join(OUT, "ort", VARIANT);
+    mkdirSync(sitePkgs, { recursive: true });
+    mkdirSync(ortDir, { recursive: true });
+
+    // 2. Install backend dependencies into python/site-packages
+    console.log("Installing backend Python packages...");
     run("uv", [
       "pip",
       "install",
       "--python",
       pyBin,
       "--target",
-      ortDir,
+      sitePkgs,
       "--no-compile",
-      "onnxruntime",
+      "-r",
+      path.join(ROOT, "scripts", "requirements-backend.txt"),
     ]);
+
+    // 3. Install ONNX Runtime for CPU variant.
+    if (VARIANT === "cpu") {
+      console.log("Installing onnxruntime (CPU)...");
+      run("uv", [
+        "pip",
+        "install",
+        "--python",
+        pyBin,
+        "--target",
+        ortDir,
+        "--no-compile",
+        "onnxruntime",
+      ]);
+    }
+
+    // Remove __pycache__ from installed targets
+    prunePython(pyRoot);
+
+    // 4. Generate PNG icon for Linux desktop/window if needed
+    ensurePngIcon(pyBin, sitePkgs);
+
+    // 6. Verify imports via bundled Python
+    console.log("Verifying bundled Python imports...");
+    if (VARIANT === "cpu") {
+      ortVer = run(
+        pyBin,
+        [
+          "-c",
+          "import os, sys; " +
+            "sys.path[:0] = os.environ['LUMINA_PYTHONPATH'].split(os.pathsep); " +
+            "import fastapi, uvicorn, cv2, PIL, numpy, yaml, openai, onnxruntime as ort; " +
+            "print(ort.__version__)",
+        ],
+        {
+          capture: true,
+          env: {
+            ...process.env,
+            LUMINA_PYTHONPATH: `${ortDir}${path.delimiter}${sitePkgs}`,
+          },
+        },
+      ).trim();
+    } else {
+      run(
+        pyBin,
+        [
+          "-c",
+          "import os, sys; " +
+            "sys.path[:0] = os.environ['LUMINA_PYTHONPATH'].split(os.pathsep); " +
+            "import fastapi, uvicorn, cv2, PIL, numpy, yaml, openai; " +
+            "print('backend imports ok')",
+        ],
+        {
+          capture: true,
+          env: {
+            ...process.env,
+            LUMINA_PYTHONPATH: sitePkgs,
+          },
+        },
+      );
+    }
   }
 
-  // Remove __pycache__ from installed targets
-  prunePython(pyRoot);
-
-  // 4. Generate PNG icon for Linux desktop/window if needed
-  ensurePngIcon(pyBin, sitePkgs);
-
-  // 5. Copy backend sources
+  // Copy backend sources (always included in AppImage so app updates ship Python code changes)
   copyBackend(path.join(ROOT, "python"), path.join(OUT, "backend"));
 
-  // 6. Verify imports via bundled Python
-  console.log("Verifying bundled Python imports...");
-  if (VARIANT === "cpu") {
-    ortVer = run(
-      pyBin,
-      [
-        "-c",
-        "import os, sys; " +
-          "sys.path[:0] = os.environ['LUMINA_PYTHONPATH'].split(os.pathsep); " +
-          "import fastapi, uvicorn, cv2, PIL, numpy, yaml, openai, onnxruntime as ort; " +
-          "print(ort.__version__)",
-      ],
-      {
-        capture: true,
-        env: {
-          ...process.env,
-          LUMINA_PYTHONPATH: `${ortDir}${path.delimiter}${sitePkgs}`,
-        },
-      },
-    ).trim();
-  } else {
-    run(
-      pyBin,
-      [
-        "-c",
-        "import os, sys; " +
-          "sys.path[:0] = os.environ['LUMINA_PYTHONPATH'].split(os.pathsep); " +
-          "import fastapi, uvicorn, cv2, PIL, numpy, yaml, openai; " +
-          "print('backend imports ok')",
-      ],
-      {
-        capture: true,
-        env: {
-          ...process.env,
-          LUMINA_PYTHONPATH: sitePkgs,
-        },
-      },
-    );
-  }
-
-  // 7. Write manifest
+  // Write manifest
   writeFileSync(
     path.join(OUT, "manifest.json"),
     JSON.stringify(
       {
         variant: VARIANT,
+        externalRuntime: !bundled,
         platform: "linux-x64",
         python: PY_VERSION,
         onnxruntime: ortVer,
@@ -260,7 +264,7 @@ function main() {
     ),
   );
 
-  console.log(`Linux bundle ready at ${OUT} (variant=${VARIANT}, onnxruntime ${ortVer})`);
+  console.log(`Linux bundle ready at ${OUT} (variant=${VARIANT}, externalRuntime=${!bundled})`);
 }
 
 main();

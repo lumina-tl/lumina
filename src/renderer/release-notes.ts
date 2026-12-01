@@ -210,6 +210,46 @@ export const changelogEs: Record<string, { title: string; desc: string }> = {
     title: "Modelo OCR PaddleOCR-VL eliminado.",
     desc: "Elimina el modelo experimental PaddleOCR-VL, su dependencia `tokenizers` y la documentación asociada.",
   },
+  "Character-level text wrap fallback.": {
+    title: "Ajuste de línea por carácter.",
+    desc: "Las palabras largas que superan un cuadro de texto estrecho ahora se dividen en la línea siguiente en lugar de recortarse horizontalmente.",
+  },
+  "Mask editing mode.": {
+    title: "Modo de edición de máscaras.",
+    desc: "Permite editar parches de inpainting con contorno de cuadro, superposición alfa opcional y herramientas de pincel, borrador y cubo.",
+  },
+  "Parallel translate and inpaint.": {
+    title: "Traducción e inpainting en paralelo.",
+    desc: "La traducción y el inpainting ahora se ejecutan simultáneamente en el flujo completo y pueden iniciarse por separado con progreso combinado.",
+  },
+  "Per-page detection box visibility.": {
+    title: "Visibilidad de cuadros de detección por página.",
+    desc: "La detección y el inpainting ahora alternan la visibilidad de los cuadros de detección por página en lugar de hacerlo globalmente.",
+  },
+  "GPU VRAM growth across runs and tiles.": {
+    title: "Crecimiento de VRAM entre ejecuciones y mosaicos.",
+    desc: "Desactiva la expansión en potencia de dos del área de memoria CUDA en modelos ONNX y reduce el área de GPU tras cada inferencia de RF-DETR.",
+  },
+  "Post-update startup timeout.": {
+    title: "Tiempo de espera tras actualizar.",
+    desc: "Aumenta a 45 s el tiempo de espera de comprobación del backend de Python para arranques en frío después de actualizar.",
+  },
+  "Pipeline resume & rerun prompt.": {
+    title: "Reanudación y confirmación al reejecutar el flujo.",
+    desc: "Reanuda desde las etapas pendientes en lugar de reiniciar desde la detección, y solicita confirmación antes de volver a ejecutar un flujo completado.",
+  },
+  "Linux AppImage auto-updates.": {
+    title: "Actualizaciones automáticas de AppImage en Linux.",
+    desc: "Añade canales de actualización para Linux (`linux-cpu` y `linux-cuda`) y generación de `.blockmap` para actualizaciones diferenciales en AppImage.",
+  },
+  "Standalone base Python & runtime delivery.": {
+    title: "Entrega independiente de Python base y runtime.",
+    desc: "Separa Python y los paquetes de ONNX Runtime DirectML/CPU en archivos independientes descargados en el primer inicio para mantener instaladores ligeros y actualizaciones diferenciales pequeñas.",
+  },
+  "Nightly differential updates & runtime hash check.": {
+    title: "Actualizaciones diferenciales Nightly y verificación de hash.",
+    desc: "Conserva los últimos 10 archivos `.blockmap` por variante en las compilaciones nightly y exige coincidencia de versión y SHA-512 antes de omitir actualizaciones del runtime.",
+  },
 };
 
 export function resolveLocalized(text: LocalizedText | undefined, lang: string): string {

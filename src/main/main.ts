@@ -46,10 +46,16 @@ import { registerUpdaterHandlers } from "./system/updater";
 import { registerDeviceHandlers } from "./models/device";
 import { registerDownloadHandlers } from "./models/downloads";
 import {
+  ensureBaseRuntime,
   ensureCudaRuntime,
   registerRuntimeHandlers,
 } from "./models/runtime/installer";
-import { installerVariant, isCudaRuntimeReady } from "./models/runtime/variant";
+import {
+  hasBundledPython,
+  installerVariant,
+  isBaseRuntimeReady,
+  isCudaRuntimeReady,
+} from "./models/runtime/variant";
 import { registerImportHandlers } from "./library/imports";
 import { registerRecentHandlers } from "./library/recents";
 import { registerProjectHandlers } from "./library/project";
@@ -100,19 +106,53 @@ app.whenReady().then(async () => {
   setPendingOpenPath(findLumiPath(process.argv.slice(1)));
 
   prepareCache();
-  try {
-    await spawnBackend();
-  } catch (err) {
-    const detail = err instanceof Error ? err.message : String(err);
-    dialog.showErrorBox(
-      "Lumina could not start",
-      `${detail}\n\nFor a source checkout, create the Python virtual environment and install the backend dependencies as described in README.md. You can also set LUMINA_PYTHON to the path of an existing Python interpreter.`,
-    );
-    log.error(detail);
-    app.quit();
-    return;
+  const canStartBackendNow =
+    !app.isPackaged || hasBundledPython() || isBaseRuntimeReady();
+
+  if (canStartBackendNow) {
+    try {
+      await spawnBackend();
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : String(err);
+      dialog.showErrorBox(
+        "Lumina could not start",
+        `${detail}\n\nFor a source checkout, create the Python virtual environment and install the backend dependencies as described in README.md. You can also set LUMINA_PYTHON to the path of an existing Python interpreter.`,
+      );
+      log.error(detail);
+      app.quit();
+      return;
+    }
+    bootWindow();
+
+    if (app.isPackaged && !hasBundledPython()) {
+      try {
+        const baseUpdated = await ensureBaseRuntime(stopBackend);
+        if (baseUpdated) {
+          await spawnBackend();
+          send(getWindow(), IPC.checkModel);
+        }
+      } catch (err) {
+        log.error(
+          `Base runtime update check failed: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+    }
+  } else {
+    bootWindow();
+    try {
+      await ensureBaseRuntime();
+      if (installerVariant() === "cuda" && !isCudaRuntimeReady()) {
+        await ensureCudaRuntime();
+      }
+      await spawnBackend();
+      send(getWindow(), IPC.checkModel);
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : String(err);
+      dialog.showErrorBox("Lumina backend failed", detail);
+      app.quit();
+      return;
+    }
   }
-  bootWindow();
 
   if (installerVariant() === "cuda" && !isCudaRuntimeReady()) {
     try {

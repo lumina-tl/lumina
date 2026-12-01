@@ -7,6 +7,14 @@ export function runtimeDir(): string {
   return path.join(app.getPath("userData"), "runtime");
 }
 
+export function baseDir(): string {
+  return path.join(runtimeDir(), "base");
+}
+
+export function baseMarkerFile(): string {
+  return path.join(runtimeDir(), "base-runtime.json");
+}
+
 export function cudaDir(): string {
   return path.join(runtimeDir(), "cuda");
 }
@@ -21,13 +29,38 @@ export interface RuntimeMarker {
   size: number;
 }
 
-export function readMarker(): RuntimeMarker | null {
+function readJsonMarker(file: string): RuntimeMarker | null {
   try {
-    if (!fs.existsSync(markerFile())) return null;
-    return JSON.parse(fs.readFileSync(markerFile(), "utf-8")) as RuntimeMarker;
+    if (!fs.existsSync(file)) return null;
+    return JSON.parse(fs.readFileSync(file, "utf-8")) as RuntimeMarker;
   } catch {
     return null;
   }
+}
+
+export function readBaseMarker(): RuntimeMarker | null {
+  return readJsonMarker(baseMarkerFile());
+}
+
+export function readMarker(): RuntimeMarker | null {
+  return readJsonMarker(markerFile());
+}
+
+export function pythonExecutable(pyRoot: string): string {
+  return process.platform === "win32"
+    ? path.join(pyRoot, "python.exe")
+    : path.join(pyRoot, "bin", "python3");
+}
+
+export function hasBundledPython(): boolean {
+  return fs.existsSync(pythonExecutable(path.join(process.resourcesPath, "python")));
+}
+
+export function activePythonRoot(): string {
+  if (hasBundledPython()) {
+    return path.join(process.resourcesPath, "python");
+  }
+  return path.join(baseDir(), "python");
 }
 
 export function installerVariant(): string {
@@ -64,8 +97,16 @@ export function activeOrtDir(): string | null {
 
   // A CUDA runtime left in user data must not override the provider bundled
   // with the currently installed app (for example after switching to DML).
-  if (variant === "dml") return has(bundledDml) ? bundledDml : null;
-  if (variant === "cpu") return has(bundledCpu) ? bundledCpu : null;
+  if (variant === "dml") {
+    if (has(bundledDml)) return bundledDml;
+    const userDml = path.join(baseDir(), "ort", "dml");
+    return has(userDml) ? userDml : null;
+  }
+  if (variant === "cpu") {
+    if (has(bundledCpu)) return bundledCpu;
+    const userCpu = path.join(baseDir(), "ort", "cpu");
+    return has(userCpu) ? userCpu : null;
+  }
   if (variant === "cuda") {
     if (has(userCuda)) return userCuda;
     if (has(bundledCuda)) return bundledCuda;
@@ -96,6 +137,18 @@ export function getOrtNativeLibPath(baseDir: string): string | null {
 /** Check whether an ONNX Runtime native library exists in a capi folder. */
 export function hasOrtNativeLib(baseDir: string): boolean {
   return getOrtNativeLibPath(baseDir) !== null;
+}
+
+export function isBaseRuntimeReady(): boolean {
+  if (hasBundledPython()) return true;
+  if (!fs.existsSync(pythonExecutable(path.join(baseDir(), "python")))) {
+    return false;
+  }
+  const variant = installerVariant();
+  if (variant === "dml" || variant === "cpu") {
+    return hasOrtNativeLib(path.join(baseDir(), "ort", variant));
+  }
+  return true;
 }
 
 export function isCudaRuntimeReady(): boolean {

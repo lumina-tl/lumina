@@ -112,7 +112,11 @@ jobs:
           name: release-linux
           path: |
             dist/linux-cpu/*.AppImage
+            dist/linux-cpu/*.yml
+            dist/linux-cpu/*.blockmap
             dist/linux-cuda/*.AppImage
+            dist/linux-cuda/*.yml
+            dist/linux-cuda/*.blockmap
           if-no-files-found: error
 
   publish:

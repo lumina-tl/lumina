@@ -269,60 +269,64 @@ async function main() {
   if (variant !== "dml" && variant !== "cuda") {
     throw new Error(`Unknown variant '${variant}' (expected dml|cuda)`);
   }
+  const bundled = process.argv.includes("--bundled");
   const out = path.join(BUILD, `bundle-${variant}`);
   const ortVer = variant === "cuda" ? "1.24.4+cuda12" : "1.24.4";
 
-  console.log(`=== Bundling Lumina (${variant.toUpperCase()}) ===`);
+  console.log(
+    `=== Bundling Lumina (${variant.toUpperCase()}, ${bundled ? "bundled" : "external-runtime"}) ===`,
+  );
 
   mkdirSync(BUILD, { recursive: true });
-  await ensureEmbeddedPython();
-  if (variant === "cuda") await ensureSevenZr();
-  downloadBackendWheels();
-  downloadOrtWheels();
+  await ensureSevenZr();
 
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
 
-  // 1. embeddable python
-  extractZip(EMBED_ZIP, path.join(out, "python"));
-  const pyRoot = path.join(out, "python");
-  fixPth(pyRoot);
+  // Always bundle 7zr.exe so the app can extract external runtime archives on first run.
+  copyFileSync(SEVENZR_EXE, path.join(out, "7zr.exe"));
 
-  // 2. backend deps -> site-packages (common ORT deps win from WHEELS)
-  const sitePkgs = path.join(pyRoot, "Lib", "site-packages");
-  mkdirSync(sitePkgs, { recursive: true });
-  const backendWheels = listWheels(WHEELS_BACKEND).filter(
-    (w) => !COMMON_DEPS.has(distName(w)),
-  );
-  console.log(
-    `Extracting ${backendWheels.length} backend wheels -> site-packages`,
-  );
-  for (const w of backendWheels) {
-    extractZip(path.join(WHEELS_BACKEND, w), sitePkgs);
-  }
-  const commonWheels = listWheels(WHEELS).filter(
-    (w) => COMMON_DEPS.has(distName(w)) && !w.startsWith("onnxruntime"),
-  );
-  console.log(
-    `Extracting ${commonWheels.length} common wheels -> site-packages`,
-  );
-  for (const w of commonWheels) {
-    extractZip(path.join(WHEELS, w), sitePkgs);
-  }
+  if (bundled) {
+    await ensureEmbeddedPython();
+    downloadBackendWheels();
+    downloadOrtWheels();
 
-  // 3. onnxruntime variant — DML: extracted to ort/dml/; CUDA: the runtime
-  // is a standalone release artifact managed by scripts/build-cuda-runtime.mjs.
-  // 7zr.exe is bundled so the app can extract the downloaded archive on first run.
-  const ortRoot = path.join(out, "ort", variant);
-  if (variant === "cuda") {
-    // ship 7zr.exe for the app's first-run extraction
-    copyFileSync(SEVENZR_EXE, path.join(out, "7zr.exe"));
-  } else {
-    const ortWheel = listWheels(WHEELS).find((w) =>
-      w.startsWith("onnxruntime"),
+    // 1. embeddable python
+    extractZip(EMBED_ZIP, path.join(out, "python"));
+    const pyRoot = path.join(out, "python");
+    fixPth(pyRoot);
+
+    // 2. backend deps -> site-packages (common ORT deps win from WHEELS)
+    const sitePkgs = path.join(pyRoot, "Lib", "site-packages");
+    mkdirSync(sitePkgs, { recursive: true });
+    const backendWheels = listWheels(WHEELS_BACKEND).filter(
+      (w) => !COMMON_DEPS.has(distName(w)),
     );
-    if (!ortWheel) throw new Error(`onnxruntime wheel not found in ${WHEELS}`);
-    extractZip(path.join(WHEELS, ortWheel), ortRoot);
+    console.log(
+      `Extracting ${backendWheels.length} backend wheels -> site-packages`,
+    );
+    for (const w of backendWheels) {
+      extractZip(path.join(WHEELS_BACKEND, w), sitePkgs);
+    }
+    const commonWheels = listWheels(WHEELS).filter(
+      (w) => COMMON_DEPS.has(distName(w)) && !w.startsWith("onnxruntime"),
+    );
+    console.log(
+      `Extracting ${commonWheels.length} common wheels -> site-packages`,
+    );
+    for (const w of commonWheels) {
+      extractZip(path.join(WHEELS, w), sitePkgs);
+    }
+
+    // 3. onnxruntime variant (DML inline; CUDA is downloaded separately)
+    if (variant !== "cuda") {
+      const ortRoot = path.join(out, "ort", variant);
+      const ortWheel = listWheels(WHEELS).find((w) =>
+        w.startsWith("onnxruntime"),
+      );
+      if (!ortWheel) throw new Error(`onnxruntime wheel not found in ${WHEELS}`);
+      extractZip(path.join(WHEELS, ortWheel), ortRoot);
+    }
   }
 
   // 4. backend source (real files — Python cannot read inside asar)
@@ -338,6 +342,7 @@ async function main() {
     JSON.stringify(
       {
         variant,
+        externalRuntime: !bundled,
         python: PY_VER,
         onnxruntime: ortVer,
         backend: "resources/backend (from python/)",
@@ -350,17 +355,20 @@ async function main() {
 
   // sanity checks
   const checks = [
-    [path.join(pyRoot, "python.exe"), "python.exe"],
     [path.join(out, "backend", "run_backend.py"), "run_backend.py"],
-    [path.join(sitePkgs, "numpy"), "numpy in site-packages"],
+    [path.join(out, "7zr.exe"), "7zr.exe extractor"],
   ];
-  if (variant === "cuda") {
-    checks.push([path.join(out, "7zr.exe"), "7zr.exe extractor"]);
-  } else {
-    checks.push([
-      path.join(ortRoot, "onnxruntime"),
-      `onnxruntime in ort/${variant}`,
-    ]);
+  if (bundled) {
+    checks.push(
+      [path.join(out, "python", "python.exe"), "python.exe"],
+      [path.join(out, "python", "Lib", "site-packages", "numpy"), "numpy in site-packages"],
+    );
+    if (variant !== "cuda") {
+      checks.push([
+        path.join(out, "ort", variant, "onnxruntime"),
+        `onnxruntime in ort/${variant}`,
+      ]);
+    }
   }
   for (const [p, label] of checks) {
     if (!existsSync(p)) throw new Error(`Bundle check failed: ${label}`);

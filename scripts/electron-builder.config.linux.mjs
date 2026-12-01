@@ -22,6 +22,12 @@ const config = {
     buildResources: "assets",
   },
   files: ["dist/main/**", "dist/preload/**", "dist/renderer/**"],
+  publish: {
+    provider: "github",
+    owner: "lumina-tl",
+    repo: "lumina",
+    channel: `linux-${VARIANT}`,
+  },
   extraResources: [
     {
       from: path.join(ROOT, "build", `bundle-linux-${VARIANT}`),
