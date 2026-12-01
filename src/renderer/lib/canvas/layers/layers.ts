@@ -4,6 +4,7 @@ import { canvas } from "../index";
 import { invalidateComposite } from "../render";
 import { sidebar } from "../../sidebar";
 import { history } from "../../history";
+import { tools } from "../../ui/tools";
 import { textIdxForLayerId, applyTextSelection } from "../detection/selection";
 import { reflowVerticalLayerBbox } from "../tools/text/vertical-reflow";
 import {
@@ -125,6 +126,7 @@ canvas.pasteLayers = function (): void {
   });
 
   page.layers = [...pasted, ...page.layers];
+  tools.setActive("select");
   canvas.selectMultipleLayers(pasted.map((l) => l.id));
   history.snapshot();
 };

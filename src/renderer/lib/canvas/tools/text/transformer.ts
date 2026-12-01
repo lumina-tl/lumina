@@ -132,8 +132,14 @@ export function commitNodesTransform(nodes: Konva.Group[]): void {
     const pureRotate = Math.abs(sx - 1) < 0.001 && Math.abs(sy - 1) < 0.001;
 
     const rect = node.findOne<Konva.Rect>(".layer-text-box");
-    const localW = rect ? (rect.width() * sx) / sr : lay.bbox.w;
-    const localH = rect ? (rect.height() * sy) / sr : lay.bbox.h;
+    const resizeTarget =
+      rect ?? node.findOne<Konva.Image>(".layer-image-content");
+    const localW = resizeTarget
+      ? (resizeTarget.width() * sx) / sr
+      : lay.bbox.w;
+    const localH = resizeTarget
+      ? (resizeTarget.height() * sy) / sr
+      : lay.bbox.h;
 
     const oldX = lay.bbox.x;
     const oldY = lay.bbox.y;
