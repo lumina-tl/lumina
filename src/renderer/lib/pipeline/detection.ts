@@ -6,10 +6,9 @@ import { history } from "../history";
 import { canvas } from "../canvas/index";
 import { sidebar } from "../sidebar";
 import { models } from "../models";
-import type { DetectResult, PageLayer, TextDetection } from "../../types";
+import type { DetectResult, TextDetection } from "../../types";
 import { sortReadingOrder } from "../utils/reading-order";
 import { log } from "../logger";
-import { defaultTypography, loadGlobalTypography } from "../../types";
 import type { Page } from "../../types";
 import type { PipelineStepInfo } from "./ocr";
 
@@ -37,25 +36,11 @@ function applyDetectionResult(page: Page, result: DetectResult): void {
   page._pipelineTranslationDone = false;
   page._pipelineInpaintDone = false;
 
-  const otherLayers = page.layers.filter(
+  // Drop stale dialogue layers on re-detect; OCR/Translate recreate them lazily
+  // via ensureDialogueLayerForTextIdx so Detect / Clean Only stay free of Untitled rows.
+  page.layers = page.layers.filter(
     (layer) => layer.type !== "text-dialogue",
   );
-  const dialogueLayers: PageLayer[] = sortedTexts.map((d, i) => ({
-    id: "layer-t" + i,
-    type: "text-dialogue",
-    bbox: Object.assign({}, d.bbox),
-    source: d.text || "",
-    translation: d.translated || "",
-    typography: Object.assign(
-      defaultTypography(),
-      loadGlobalTypography(),
-      d.textColor ? { color: d.textColor } : {},
-      typeof d.textAngle === "number" ? { rotation: d.textAngle } : {},
-    ),
-    visible: true,
-    opacity: 1,
-  }));
-  page.layers = [...dialogueLayers, ...otherLayers];
   page._selectedLayerId = null;
   page._expandedLayerId = null;
 }

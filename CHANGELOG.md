@@ -38,7 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Clean Only layer list.** Pruned empty `Untitled` detection layers after inpainting without OCR.
+- **Clean Only layer list.** Text detection no longer creates empty `Untitled` dialogue layers until OCR/translation runs.
 - **Solid-color bubble cleanup.** Uniform-background speech bubbles are now cleaned directly without loading the LaMa ONNX model, speeding up cleanup and saving memory (thanks @AlanSanchez06).
 - **Parallel translate and inpaint.** Translation and inpainting now run concurrently in the Full Pipeline and can be triggered independently, with combined progress notifications.
 - **Pipeline stage snapshots & auto-save.** Pipeline runs now snapshot history after each stage, report the exact failing stage on error, and silently save open `.lmi` projects on completion (thanks @AlanSanchez06).
