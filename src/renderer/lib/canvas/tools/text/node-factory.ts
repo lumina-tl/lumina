@@ -7,6 +7,13 @@ import { imgToStage } from "./shared";
 import { fitTextToBox, selectPreset, wordWrap } from "./font-fit";
 import { resolveSpans } from "./spans";
 import { reflowVerticalLayerBbox } from "./vertical-reflow";
+import {
+  getGradientAngle,
+  getGradientStyle,
+  konvaGradientColorStops,
+  linearGradientPoints,
+  resolveGradientStops,
+} from "./gradient";
 import { getStrokeDashArray, nodesToSvgPath } from "../pen/path-math";
 
 function makeRichTextGlyphsNode(
@@ -105,11 +112,25 @@ function makeRichTextGlyphsNode(
           }
 
           if (typo.gradientEnabled) {
-            const gradStart = typo.gradientStart || "#111111";
-            const gradEnd = typo.gradientEnd || "#e94560";
-            const gradient = rawCtx.createLinearGradient(0, 0, lw, 0);
-            gradient.addColorStop(0, gradStart);
-            gradient.addColorStop(1, gradEnd);
+            const stops = resolveGradientStops(typo);
+            let gradient: CanvasGradient;
+            if (getGradientStyle(typo) === "radial") {
+              const cx = lw / 2;
+              const cy = lh / 2;
+              const radius = Math.max(lw, lh) / 2;
+              gradient = rawCtx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+            } else {
+              const pts = linearGradientPoints(lw, lh, getGradientAngle(typo));
+              gradient = rawCtx.createLinearGradient(
+                pts.start.x,
+                pts.start.y,
+                pts.end.x,
+                pts.end.y,
+              );
+            }
+            for (const stop of stops) {
+              gradient.addColorStop(stop.offset, stop.color);
+            }
             rawCtx.fillStyle = gradient;
           } else {
             rawCtx.fillStyle = seg.color;
@@ -215,13 +236,47 @@ export function makeNode(layer: PageLayer, text: string): Konva.Group {
         align: typo.align,
         verticalAlign: "middle",
         fill: typo.gradientEnabled ? undefined : typo.color,
-        fillLinearGradientStartPoint:
-          typo.gradientEnabled ? { x: 0, y: 0 } : undefined,
-        fillLinearGradientEndPoint:
-          typo.gradientEnabled ? { x: lw, y: 0 } : undefined,
-        fillLinearGradientColorStops: typo.gradientEnabled
-          ? [0, typo.gradientStart || "#111111", 1, typo.gradientEnd || "#e94560"]
-          : undefined,
+        ...(function () {
+          if (!typo.gradientEnabled) {
+            return {
+              fillLinearGradientStartPoint: undefined,
+              fillLinearGradientEndPoint: undefined,
+              fillLinearGradientColorStops: undefined,
+              fillRadialGradientStartPoint: undefined,
+              fillRadialGradientEndPoint: undefined,
+              fillRadialGradientStartRadius: undefined,
+              fillRadialGradientEndRadius: undefined,
+              fillRadialGradientColorStops: undefined,
+            };
+          }
+          const colorStops = konvaGradientColorStops(
+            resolveGradientStops(typo),
+          );
+          if (getGradientStyle(typo) === "radial") {
+            const center = { x: lw / 2, y: lh / 2 };
+            return {
+              fillLinearGradientStartPoint: undefined,
+              fillLinearGradientEndPoint: undefined,
+              fillLinearGradientColorStops: undefined,
+              fillRadialGradientStartPoint: center,
+              fillRadialGradientEndPoint: center,
+              fillRadialGradientStartRadius: 0,
+              fillRadialGradientEndRadius: Math.max(lw, lh) / 2,
+              fillRadialGradientColorStops: colorStops,
+            };
+          }
+          const pts = linearGradientPoints(lw, lh, getGradientAngle(typo));
+          return {
+            fillLinearGradientStartPoint: pts.start,
+            fillLinearGradientEndPoint: pts.end,
+            fillLinearGradientColorStops: colorStops,
+            fillRadialGradientStartPoint: undefined,
+            fillRadialGradientEndPoint: undefined,
+            fillRadialGradientStartRadius: undefined,
+            fillRadialGradientEndRadius: undefined,
+            fillRadialGradientColorStops: undefined,
+          };
+        })(),
         stroke: typo.strokeColor || undefined,
         strokeWidth: typo.strokeWidth * sr || 0,
         fillAfterStrokeEnabled: true,

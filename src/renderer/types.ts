@@ -93,6 +93,13 @@ export interface ShapeStyle {
   lineJoin?: StrokeLineJoin;
 }
 
+export type GradientStyle = "linear" | "radial" | "reflected";
+
+export interface GradientStop {
+  offset: number;
+  color: string;
+}
+
 export interface Typography {
   fontFamily: string | null; // null = default
   fontSize: number | null; // null = auto-fit to bbox
@@ -105,6 +112,9 @@ export interface Typography {
   gradientEnabled: boolean;
   gradientStart: string;
   gradientEnd: string;
+  gradientStyle?: GradientStyle;
+  gradientAngle?: number;
+  gradientStops?: GradientStop[] | null;
   /** Clockwise degrees, 0 = horizontal (auto-detected from original text) */
   rotation: number;
 }
@@ -122,6 +132,9 @@ export function defaultTypography(): Typography {
     gradientEnabled: false,
     gradientStart: "#111111",
     gradientEnd: "#e94560",
+    gradientStyle: "linear",
+    gradientAngle: 90,
+    gradientStops: null,
     rotation: 0,
   };
 }

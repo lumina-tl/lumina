@@ -15,8 +15,21 @@ import {
 import { getEditingLayerId } from "../canvas/tools/text/shared";
 import { applySpanStyle, getStyleAtSelection } from "../canvas/tools/text/spans";
 import { reflowVerticalLayerBbox } from "../canvas/tools/text/vertical-reflow";
+import {
+  GRADIENT_PRESETS,
+  getGradientAngle,
+  getGradientStyle,
+  gradientCss,
+  reverseGradient,
+} from "../canvas/tools/text/gradient";
 import { loadGlobalTypography, saveGlobalTypography } from "../../types";
-import type { Page, PageLayer, TextStyleSpan, Typography } from "../../types";
+import type {
+  GradientStyle,
+  Page,
+  PageLayer,
+  TextStyleSpan,
+  Typography,
+} from "../../types";
 
 const FONT_SIZE_PRESETS = [
   8, 9, 10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 64, 72, 96,
@@ -76,21 +89,38 @@ function _fontFamilyCss(internal: string | null): string {
 // each sidebar rebuild; these module-level refs track the live menu.
 let _openFontPicker: HTMLElement | null = null;
 let _openFontWrap: HTMLElement | null = null;
+let _openGradientPopover: HTMLElement | null = null;
+let _openGradientWrap: HTMLElement | null = null;
 {
   document.addEventListener("mousedown", function (e) {
-    if (!_openFontPicker) return;
     const t = e.target as Node;
-    if (_openFontWrap && !_openFontWrap.contains(t)) {
+    if (_openFontPicker && _openFontWrap && !_openFontWrap.contains(t)) {
       _openFontPicker.hidden = true;
       _openFontPicker = null;
       _openFontWrap = null;
     }
+    if (
+      _openGradientPopover &&
+      _openGradientWrap &&
+      !_openGradientWrap.contains(t)
+    ) {
+      _openGradientPopover.hidden = true;
+      _openGradientPopover = null;
+      _openGradientWrap = null;
+    }
   });
   document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && _openFontPicker) {
-      _openFontPicker.hidden = true;
-      _openFontPicker = null;
-      _openFontWrap = null;
+    if (e.key === "Escape") {
+      if (_openFontPicker) {
+        _openFontPicker.hidden = true;
+        _openFontPicker = null;
+        _openFontWrap = null;
+      }
+      if (_openGradientPopover) {
+        _openGradientPopover.hidden = true;
+        _openGradientPopover = null;
+        _openGradientWrap = null;
+      }
     }
   });
 }
@@ -219,11 +249,11 @@ export const typeSection = {
     );
     body.appendChild(row4);
 
-    // Row 5: Text gradient — 26px toggle + Start/End color wells
-    const row5 = this._grid("26px minmax(0,1fr) minmax(0,1fr)");
+    // Row 5: Text gradient — toggle + preview/preset popover + reverse
+    const row5 = this._grid("26px minmax(0,1fr) 26px");
     row5.appendChild(this._gradientToggle());
-    row5.appendChild(this._gradientStartInput());
-    row5.appendChild(this._gradientEndInput());
+    row5.appendChild(this._gradientControl());
+    row5.appendChild(this._gradientReverseBtn());
     body.appendChild(row5);
 
     // Row 6: Rotation stepper + compact Auto-fit on the same row
@@ -298,6 +328,7 @@ export const typeSection = {
     set("type-stroke-width", String(t.strokeWidth));
     set("type-gradient-start", t.gradientStart || "#111111");
     set("type-gradient-end", t.gradientEnd || "#e94560");
+    set("type-gradient-angle", String(Math.round(getGradientAngle(t))));
     set("type-rotation", String(Math.round(t.rotation)));
 
     // Alignment segmented active state
@@ -326,6 +357,43 @@ export const typeSection = {
       host.querySelector<HTMLButtonElement>("#type-gradient-on");
     if (gradientToggle)
       gradientToggle.classList.toggle("active", !!t.gradientEnabled);
+    const gradientPreview =
+      host.querySelector<HTMLElement>("#type-gradient-preview");
+    if (gradientPreview) {
+      gradientPreview.style.background = gradientCss(t);
+      gradientPreview.classList.toggle("off", !t.gradientEnabled);
+    }
+    const gradStyle = getGradientStyle(t);
+    const gradAngle = Math.round(getGradientAngle(t));
+    const gradientLabel =
+      host.querySelector<HTMLElement>("#type-gradient-label");
+    if (gradientLabel) {
+      const styleText = i18n.t(
+        gradStyle === "radial"
+          ? "type.gradientRadial"
+          : gradStyle === "reflected"
+            ? "type.gradientReflected"
+            : "type.gradientLinear",
+      );
+      gradientLabel.textContent =
+        gradStyle === "radial" ? styleText : `${styleText} · ${gradAngle}°`;
+      gradientLabel.classList.toggle("off", !t.gradientEnabled);
+    }
+    host
+      .querySelectorAll<HTMLButtonElement>("[data-grad-style]")
+      .forEach(function (btn) {
+        btn.classList.toggle("active", btn.dataset.gradStyle === gradStyle);
+      });
+    host
+      .querySelectorAll<HTMLButtonElement>("[data-grad-angle]")
+      .forEach(function (btn) {
+        btn.classList.toggle(
+          "active",
+          gradStyle !== "radial" && Number(btn.dataset.gradAngle) === gradAngle,
+        );
+      });
+    const angleRow = host.querySelector<HTMLElement>("#type-gradient-angle-row");
+    if (angleRow) angleRow.classList.toggle("off", gradStyle === "radial");
     const gradientStartWell =
       host.querySelector<HTMLInputElement>("#type-gradient-start");
     if (gradientStartWell)
@@ -881,6 +949,217 @@ export const typeSection = {
     return button;
   },
 
+  _gradientControl(): HTMLElement {
+    const wrap = document.createElement("div");
+    wrap.className = "gradient-picker";
+
+    const trigger = document.createElement("button");
+    trigger.type = "button";
+    trigger.id = "type-gradient-trigger";
+    trigger.className = "field-select gradient-trigger";
+    trigger.title = i18n.t("type.gradient");
+    const preview = document.createElement("span");
+    preview.id = "type-gradient-preview";
+    preview.className = "gradient-trigger-bar";
+    const label = document.createElement("span");
+    label.id = "type-gradient-label";
+    label.className = "gradient-trigger-label";
+    const chevron = document.createElement("i");
+    chevron.dataset.lucide = "chevron-down";
+    chevron.className = "gradient-trigger-chevron";
+    trigger.appendChild(preview);
+    trigger.appendChild(label);
+    trigger.appendChild(chevron);
+
+    const panel = document.createElement("div");
+    panel.className = "gradient-popover";
+    panel.hidden = true;
+
+    const close = function (): void {
+      panel.hidden = true;
+      _openGradientPopover = null;
+      _openGradientWrap = null;
+    };
+
+    const head = document.createElement("div");
+    head.className = "font-picker-panel-head";
+    const title = document.createElement("span");
+    title.className = "font-picker-panel-title";
+    title.textContent = i18n.t("type.gradient");
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "font-picker-close";
+    closeBtn.textContent = "✕";
+    closeBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      close();
+    });
+    head.appendChild(title);
+    head.appendChild(closeBtn);
+    panel.appendChild(head);
+
+    const body = document.createElement("div");
+    body.className = "gradient-popover-body";
+
+    // Presets grid
+    const presetLabel = document.createElement("span");
+    presetLabel.className = "type-field-label";
+    presetLabel.textContent = i18n.t("type.gradientPresets");
+    body.appendChild(presetLabel);
+
+    const presetGrid = document.createElement("div");
+    presetGrid.className = "gradient-preset-grid";
+    for (const preset of GRADIENT_PRESETS) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "gradient-preset-swatch";
+      btn.dataset.gradPreset = preset.id;
+      btn.title = preset.label;
+      btn.style.background = gradientCss({
+        gradientStart: preset.stops[0].color,
+        gradientEnd: preset.stops[preset.stops.length - 1].color,
+        gradientStyle: preset.style,
+        gradientAngle: preset.angle,
+        gradientStops: preset.stops,
+      });
+      btn.addEventListener("click", function () {
+        typeSection._apply({
+          gradientEnabled: true,
+          gradientStart: preset.stops[0].color,
+          gradientEnd: preset.stops[preset.stops.length - 1].color,
+          gradientStyle: preset.style,
+          gradientAngle: preset.angle,
+          gradientStops: preset.stops.map((s) => ({ ...s })),
+        });
+      });
+      presetGrid.appendChild(btn);
+    }
+    body.appendChild(presetGrid);
+
+    // Style segmented control
+    const styleLabel = document.createElement("span");
+    styleLabel.className = "type-field-label";
+    styleLabel.textContent = i18n.t("type.gradientStyle");
+    body.appendChild(styleLabel);
+
+    const styleSeg = document.createElement("div");
+    styleSeg.className = "type-align-seg";
+    const styles: Array<{ id: GradientStyle; key: string }> = [
+      { id: "linear", key: "type.gradientLinear" },
+      { id: "radial", key: "type.gradientRadial" },
+      { id: "reflected", key: "type.gradientReflected" },
+    ];
+    for (const st of styles) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "type-align-btn gradient-style-btn";
+      btn.dataset.gradStyle = st.id;
+      btn.textContent = i18n.t(st.key);
+      btn.addEventListener("click", function () {
+        typeSection._apply({ gradientEnabled: true, gradientStyle: st.id });
+      });
+      styleSeg.appendChild(btn);
+    }
+    body.appendChild(styleSeg);
+
+    // Angle chips + numeric input
+    const angleWrap = document.createElement("div");
+    angleWrap.id = "type-gradient-angle-row";
+    angleWrap.className = "flex flex-col gap-1";
+    const angleLabel = document.createElement("span");
+    angleLabel.className = "type-field-label";
+    angleLabel.textContent = i18n.t("type.gradientAngle");
+    angleWrap.appendChild(angleLabel);
+
+    const angleRow = document.createElement("div");
+    angleRow.className = "flex items-center gap-1";
+    for (const deg of [0, 45, 90, 135, 180]) {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "type-step-btn gradient-angle-chip";
+      chip.dataset.gradAngle = String(deg);
+      chip.textContent = `${deg}°`;
+      chip.addEventListener("click", function () {
+        typeSection._apply({ gradientEnabled: true, gradientAngle: deg });
+      });
+      angleRow.appendChild(chip);
+    }
+    const angleInput = document.createElement("input");
+    angleInput.type = "number";
+    angleInput.id = "type-gradient-angle";
+    angleInput.className = "field-select type-width-num";
+    angleInput.min = "-360";
+    angleInput.max = "360";
+    angleInput.step = "15";
+    angleInput.addEventListener("change", function () {
+      const v = parseFloat(this.value || "90");
+      typeSection._apply({
+        gradientEnabled: true,
+        gradientAngle: Number.isFinite(v) ? ((v % 360) + 360) % 360 : 90,
+      });
+    });
+    angleRow.appendChild(angleInput);
+    angleWrap.appendChild(angleRow);
+    body.appendChild(angleWrap);
+
+    // Start & End color wells (clears multi-stop preset back to 2-stop)
+    const colorsGrid = this._grid("minmax(0,1fr) minmax(0,1fr)");
+    colorsGrid.appendChild(this._gradientStartInput());
+    colorsGrid.appendChild(this._gradientEndInput());
+    body.appendChild(colorsGrid);
+
+    panel.appendChild(body);
+    wrap.appendChild(trigger);
+    wrap.appendChild(panel);
+
+    trigger.addEventListener("click", function (e) {
+      e.stopPropagation();
+      if (!panel.hidden) {
+        close();
+        return;
+      }
+      if (_openFontPicker) {
+        _openFontPicker.hidden = true;
+        _openFontPicker = null;
+        _openFontWrap = null;
+      }
+      panel.hidden = false;
+      const tr = trigger.getBoundingClientRect();
+      const pr = panel.getBoundingClientRect();
+      let left = tr.left - pr.width - 10;
+      if (left < 8) left = Math.max(8, tr.left);
+      let top = tr.top - 40;
+      if (top + pr.height > window.innerHeight - 8) {
+        top = Math.max(8, window.innerHeight - pr.height - 8);
+      }
+      panel.style.left = left + "px";
+      panel.style.top = Math.max(8, top) + "px";
+      _openGradientPopover = panel;
+      _openGradientWrap = wrap;
+    });
+
+    return this._field(i18n.t("type.gradient"), wrap);
+  },
+
+  _gradientReverseBtn(): HTMLElement {
+    const button = document.createElement("button");
+    button.id = "type-gradient-reverse";
+    button.type = "button";
+    button.className = "type-align-btn type-square-toggle self-end";
+    button.innerHTML = '<i data-lucide="arrow-left-right"></i>';
+    button.title = i18n.t("type.gradientReverse");
+    button.addEventListener("click", function () {
+      const page: Page | null = state.getActivePage();
+      const layer = selectedTextLayer(page);
+      const current = layer ? layer.typography : _globalType;
+      typeSection._apply({
+        gradientEnabled: true,
+        ...reverseGradient(current),
+      });
+    });
+    return button;
+  },
+
   _gradientStartInput(): HTMLElement {
     const input = document.createElement("input");
     input.type = "color";
@@ -889,13 +1168,13 @@ export const typeSection = {
     input.title = i18n.t("type.gradientStart");
     input.addEventListener("input", function () {
       typeSection._apply(
-        { gradientEnabled: true, gradientStart: this.value },
+        { gradientEnabled: true, gradientStart: this.value, gradientStops: null },
         { snapshot: false },
       );
     });
     input.addEventListener("change", function () {
       typeSection._apply(
-        { gradientEnabled: true, gradientStart: this.value },
+        { gradientEnabled: true, gradientStart: this.value, gradientStops: null },
         { snapshot: true },
       );
     });
@@ -910,13 +1189,13 @@ export const typeSection = {
     input.title = i18n.t("type.gradientEnd");
     input.addEventListener("input", function () {
       typeSection._apply(
-        { gradientEnabled: true, gradientEnd: this.value },
+        { gradientEnabled: true, gradientEnd: this.value, gradientStops: null },
         { snapshot: false },
       );
     });
     input.addEventListener("change", function () {
       typeSection._apply(
-        { gradientEnabled: true, gradientEnd: this.value },
+        { gradientEnabled: true, gradientEnd: this.value, gradientStops: null },
         { snapshot: true },
       );
     });

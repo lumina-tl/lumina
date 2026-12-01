@@ -21,6 +21,7 @@ import {
   setFormatBarDim,
 } from "./format-bar";
 import { resolveSpans, adjustSpansOnTextChange } from "./spans";
+import { gradientCss } from "./gradient";
 import { typeSection } from "../../../sidebar/type-section";
 import type { PageLayer } from "../../../../types";
 
@@ -60,9 +61,7 @@ export function renderEditorContent(ta: HTMLElement, lay: PageLayer): void {
     if (span.fontWeight) styles.push(`font-weight: ${span.fontWeight}`);
     if (span.fontStyle) styles.push(`font-style: ${span.fontStyle}`);
     if (typo.gradientEnabled) {
-      styles.push(
-        `background: linear-gradient(90deg, ${typo.gradientStart || "#111111"}, ${typo.gradientEnd || "#e94560"})`,
-      );
+      styles.push(`background: ${gradientCss(typo)}`);
       styles.push("-webkit-background-clip: text");
       styles.push("-webkit-text-fill-color: transparent");
       styles.push("background-clip: text");
