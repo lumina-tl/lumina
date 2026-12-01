@@ -271,6 +271,7 @@ async function ensureBaseInternal(
     : path.extname(info.url) ||
       (process.platform === "win32" ? ".7z" : ".tar.gz");
   const archive = path.join(runtimeDir(), `base-runtime${archiveExt}`);
+  const stagingDir = path.join(runtimeDir(), "base.staging");
   fs.mkdirSync(runtimeDir(), { recursive: true });
 
   const archiveUrl = /^https?:\/\//i.test(info.url)
@@ -298,14 +299,16 @@ async function ensureBaseInternal(
     if (got !== info.sha512) {
       throw new Error(`sha512 mismatch: expected ${info.sha512}, got ${got}`);
     }
+    push({ state: "extracting", percent: 0 });
+    fs.rmSync(stagingDir, { recursive: true, force: true });
+    await extract7z(archive, stagingDir, (pct) => {
+      push({ state: "extracting", percent: pct });
+    });
     if (onBeforeReplace) {
       await onBeforeReplace();
     }
-    push({ state: "extracting", percent: 0 });
     fs.rmSync(baseDir(), { recursive: true, force: true });
-    await extract7z(archive, baseDir(), (pct) => {
-      push({ state: "extracting", percent: pct });
-    });
+    fs.renameSync(stagingDir, baseDir());
     try {
       fs.unlinkSync(archive);
     } catch {
@@ -322,9 +325,7 @@ async function ensureBaseInternal(
   } catch (e) {
     fs.rmSync(archive, { force: true });
     fs.rmSync(archive + ".part", { force: true });
-    if (!ready) {
-      fs.rmSync(baseDir(), { recursive: true, force: true });
-    }
+    fs.rmSync(stagingDir, { recursive: true, force: true });
     const msg = String((e as Error)?.message || e);
     push({ state: "error", error: msg });
     if (!ready) throw e;
