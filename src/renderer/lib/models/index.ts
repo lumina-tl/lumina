@@ -189,5 +189,6 @@ export const models = {
 // After the CUDA runtime installs, main restarts the backend and pushes this
 // — refresh the model registry so ready flags + GPU badges come back live.
 window.lumina.onCheckModel(() => {
+  void models.refreshDevice();
   void models.check().then(() => models.refreshButtons());
 });
