@@ -375,6 +375,7 @@ async function main() {
   }
 
   const mb = (dir) => {
+    if (!existsSync(dir)) return "0";
     let n = 0;
     const walk = (d) => {
       for (const e of readdirSync(d, { withFileTypes: true })) {
@@ -387,9 +388,11 @@ async function main() {
     return (n / 1024 / 1024).toFixed(0);
   };
   console.log(`\n=== Done: ${out} ===`);
-  console.log(`  python:  ${mb(path.join(out, "python"))} MB`);
-  if (variant !== "cuda") {
-    console.log(`  ort/${variant}: ${mb(path.join(ortRoot))} MB`);
+  if (bundled) {
+    console.log(`  python:  ${mb(path.join(out, "python"))} MB`);
+    if (variant !== "cuda") {
+      console.log(`  ort/${variant}: ${mb(path.join(out, "ort", variant))} MB`);
+    }
   }
   console.log(`  total:   ${mb(out)} MB (installer content)`);
 }
