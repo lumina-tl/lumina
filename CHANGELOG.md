@@ -72,7 +72,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Spanish & Indonesian UI localization.** Completed Spanish translations for the Font Market and release notes, and synchronized missing Indonesian UI keys (thanks @AlanSanchez06).
 - **Text box premature line wrapping.** Fixed manual and resized text boxes wrapping lines at 65%–76% of the box width instead of using the full box width.
 - **Pipeline resume & rerun prompt.** Resumes from remaining stages instead of restarting from detection, and confirms before rerunning a completed pipeline.
-- **Nightly differential updates & runtime hash check.** Retained the latest 3 `.blockmap` files per variant on nightly releases and required both runtime version and SHA-512 to match before skipping runtime updates.
+- **Runtime hash verification.** Required both runtime version and SHA-512 to match before skipping runtime updates.
 
 ### Removed
 

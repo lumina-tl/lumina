@@ -83,9 +83,7 @@ jobs:
             dist/dml/Lumina-Setup-DML-*.exe
             dist/cuda/Lumina-Setup-CUDA-*.exe
             dist/dml/dml.yml
-            dist/dml/*.blockmap
             dist/cuda/cuda.yml
-            dist/cuda/*.blockmap
           if-no-files-found: error
 
   build-linux:
@@ -125,10 +123,8 @@ jobs:
           path: |
             dist/linux-cpu/*.AppImage
             dist/linux-cpu/linux-cpu*.yml
-            dist/linux-cpu/*.blockmap
             dist/linux-cuda/*.AppImage
             dist/linux-cuda/linux-cuda*.yml
-            dist/linux-cuda/*.blockmap
           if-no-files-found: error
 
   publish:
@@ -169,22 +165,8 @@ jobs:
         run: |
           if gh release view nightly --repo "${{ github.repository }}" >/dev/null 2>&1; then
             OLD_ASSETS=$(gh release view nightly --repo "${{ github.repository }}" --json assets --jq '.assets[].name')
-            # Remove old installers and debug metadata, but keep the latest 3 .blockmap files per variant for differential updates.
             for asset in $OLD_ASSETS; do
-              case "$asset" in
-                *.exe|*.AppImage|builder-debug.yml)
-                  gh release delete-asset nightly "$asset" --repo "${{ github.repository }}" --yes || true
-                  ;;
-              esac
-            done
-            for prefix in "Lumina-Setup-DML-" "Lumina-Setup-CUDA-" "Lumina-CPU-" "Lumina-CUDA-"; do
-              OLD_BLOCKMAPS=$(printf '%s\n' "$OLD_ASSETS" \
-                | grep "^${prefix}.*\.blockmap$" \
-                | sort -t. -k4,4nr -k5,5nr \
-                | tail -n +4 || true)
-              for bm in $OLD_BLOCKMAPS; do
-                gh release delete-asset nightly "$bm" --repo "${{ github.repository }}" --yes || true
-              done
+              gh release delete-asset nightly "$asset" --repo "${{ github.repository }}" --yes || true
             done
             gh release edit nightly \
               --repo "${{ github.repository }}" \
