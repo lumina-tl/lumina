@@ -133,10 +133,10 @@ function push(p: RuntimeProgress): void {
 export function getRuntimeStatus(): RuntimeInfo {
   const variant = installerVariant();
   const marker = readMarker();
-  const ready = isCudaRuntimeReady();
+  const ready = isBaseRuntimeReady() && isCudaRuntimeReady();
   return {
     variant,
-    state: variant === "cuda" ? (ready ? "ready" : state) : "ready",
+    state: ready ? (state === "downloading" || state === "extracting" ? state : "ready") : state,
     version: marker?.version || version,
     progress,
     error,

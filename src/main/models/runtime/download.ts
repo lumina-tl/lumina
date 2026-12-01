@@ -38,19 +38,20 @@ export function downloadFile(
   url: string,
   dest: string,
   onProgress?: (done: number, total: number) => void,
+  redirects = 5,
 ): Promise<void> {
   return new Promise((resolve, reject) => {
     const part = dest + ".part";
-    try {
-      fs.rmSync(part, { force: true });
-    } catch {
-      /* ignore */
-    }
-    const out = fs.createWriteStream(part);
     const mod = url.startsWith("https:") ? https : http;
+    let out: fs.WriteStream | null = null;
     let settled = false;
 
     const cleanup = (): void => {
+      try {
+        out?.destroy();
+      } catch {
+        /* ignore */
+      }
       try {
         fs.rmSync(part, { force: true });
       } catch {
@@ -71,17 +72,24 @@ export function downloadFile(
         if (res.statusCode && res.statusCode >= 300 && res.statusCode < 400) {
           res.resume();
           const loc = res.headers.location;
-          if (!loc) {
-            fail(new Error(`Redirect without location for ${url}`));
+          if (!loc || redirects <= 0) {
+            fail(new Error(`Too many or invalid redirects for ${url}`));
             return;
           }
-          out.close(() => {
-            if (settled) return;
-            downloadFile(new URL(loc, url).toString(), dest, onProgress).then(
-              resolve,
-              fail,
-            );
-          });
+          downloadFile(
+            new URL(loc, url).toString(),
+            dest,
+            onProgress,
+            redirects - 1,
+          ).then(
+            () => {
+              if (!settled) {
+                settled = true;
+                resolve();
+              }
+            },
+            fail,
+          );
           return;
         }
         if (res.statusCode !== 200) {
@@ -89,7 +97,35 @@ export function downloadFile(
           fail(new Error(`HTTP ${res.statusCode} for ${url}`));
           return;
         }
+
+        try {
+          fs.rmSync(part, { force: true });
+        } catch {
+          /* ignore */
+        }
+        out = fs.createWriteStream(part);
+        out.on("error", fail);
+        out.on("finish", () => {
+          out?.close(() => {
+            if (settled) return;
+            settled = true;
+            try {
+              fs.rmSync(dest, { force: true });
+              fs.renameSync(part, dest);
+              resolve();
+            } catch (e) {
+              cleanup();
+              reject(
+                new Error(
+                  `failed to finalize download: ${String((e as Error)?.message || e)}`,
+                ),
+              );
+            }
+          });
+        });
+
         res.on("error", fail);
+        res.on("aborted", () => fail(new Error(`Download aborted: ${url}`)));
         const total = Number(res.headers["content-length"] || 0);
         let done = 0;
         res.on("data", (chunk: Buffer) => {
@@ -100,24 +136,5 @@ export function downloadFile(
       },
     );
     req.on("error", fail);
-    out.on("finish", () => {
-      out.close(() => {
-        if (settled) return;
-        settled = true;
-        try {
-          fs.rmSync(dest, { force: true });
-          fs.renameSync(part, dest);
-          resolve();
-        } catch (e) {
-          cleanup();
-          reject(
-            new Error(
-              `failed to finalize download: ${String((e as Error)?.message || e)}`,
-            ),
-          );
-        }
-      });
-    });
-    out.on("error", fail);
   });
 }
