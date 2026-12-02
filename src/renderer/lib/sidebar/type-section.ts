@@ -230,11 +230,13 @@ export const typeSection = {
     row2.appendChild(this._field(i18n.t("type.style"), this._styleSelect()));
     body.appendChild(row2);
 
-    // Row 3: Alignment (full width — direction note removed)
+    // Row 3: Alignment — horizontal + vertical (full width, split evenly)
     const row3 = this._grid("minmax(0,1fr)");
-    row3.appendChild(
-      this._field(i18n.t("type.alignment"), this._alignSegmented()),
-    );
+    const alignGroup = document.createElement("div");
+    alignGroup.className = "grid grid-cols-2 gap-1 min-w-0";
+    alignGroup.appendChild(this._alignSegmented());
+    alignGroup.appendChild(this._vAlignSegmented());
+    row3.appendChild(this._field(i18n.t("type.alignment"), alignGroup));
     body.appendChild(row3);
 
     // Row 4: Border — toggle + flexible color well, compact width stepper
@@ -336,6 +338,14 @@ export const typeSection = {
       .querySelectorAll<HTMLButtonElement>("[data-align]")
       .forEach(function (btn) {
         btn.classList.toggle("active", btn.dataset.align === t.align);
+      });
+    host
+      .querySelectorAll<HTMLButtonElement>("[data-valign]")
+      .forEach(function (btn) {
+        btn.classList.toggle(
+          "active",
+          btn.dataset.valign === (t.verticalAlign || "middle"),
+        );
       });
     // Stroke toggle visual
     const strokeToggle =
@@ -827,9 +837,32 @@ export const typeSection = {
       const btn = document.createElement("button");
       btn.dataset.align = value;
       btn.className = "type-align-btn";
+      btn.title = i18n.t("type.align" + value.charAt(0).toUpperCase() + value.slice(1));
       btn.innerHTML = '<i data-lucide="' + icon + '"></i>';
       btn.addEventListener("click", function () {
         typeSection._apply({ align: value });
+      });
+      wrap.appendChild(btn);
+    }
+    return wrap;
+  },
+
+  _vAlignSegmented(): HTMLElement {
+    const wrap = document.createElement("div");
+    wrap.className = "type-align-seg";
+    const items = [
+      ["top", "align-vertical-justify-start", "type.vAlignTop"],
+      ["middle", "align-vertical-justify-center", "type.vAlignMiddle"],
+      ["bottom", "align-vertical-justify-end", "type.vAlignBottom"],
+    ] as const;
+    for (const [value, icon, key] of items) {
+      const btn = document.createElement("button");
+      btn.dataset.valign = value;
+      btn.className = "type-align-btn";
+      btn.title = i18n.t(key);
+      btn.innerHTML = '<i data-lucide="' + icon + '"></i>';
+      btn.addEventListener("click", function () {
+        typeSection._apply({ verticalAlign: value });
       });
       wrap.appendChild(btn);
     }

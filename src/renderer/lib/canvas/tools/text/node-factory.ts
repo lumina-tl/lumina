@@ -16,6 +16,12 @@ import {
 } from "./gradient";
 import { getStrokeDashArray, nodesToSvgPath } from "../pen/path-math";
 
+function verticalStartY(lh: number, totalH: number, va: Typography["verticalAlign"]): number {
+  if (va === "top") return 0;
+  if (va === "bottom") return Math.max(0, lh - totalH);
+  return Math.max(0, (lh - totalH) / 2);
+}
+
 function makeRichTextGlyphsNode(
   layer: PageLayer,
   text: string,
@@ -42,7 +48,7 @@ function makeRichTextGlyphsNode(
 
       const lineHeight = imgFontSize * 1.25 * sr;
       const totalH = wrappedLines.length * lineHeight;
-      const startY = Math.max(0, (lh - totalH) / 2);
+      const startY = verticalStartY(lh, totalH, typo.verticalAlign || "middle");
 
       let textOffset = 0;
 
@@ -188,8 +194,7 @@ export function makeNode(layer: PageLayer, text: string): Konva.Group {
   // transformer's own border, so no duplicate outline appears.
   //
   // The group is rotated as a whole (box + glyphs together, Photoshop-style)
-  // around its top-left corner; glyphs sit centered in the box so the
-  // visual rotation is around the box center.
+  // around its top-left corner; glyphs use verticalAlign inside the box.
   const group = new Konva.Group({
     name: "layer-text",
     layerId: layer.id,
@@ -234,7 +239,7 @@ export function makeNode(layer: PageLayer, text: string): Konva.Group {
         fontVariant: typo.fontWeight >= 700 ? "bold" : "normal",
         wrap: "none",
         align: typo.align,
-        verticalAlign: "middle",
+        verticalAlign: typo.verticalAlign || "middle",
         fill: typo.gradientEnabled ? undefined : typo.color,
         ...(function () {
           if (!typo.gradientEnabled) {

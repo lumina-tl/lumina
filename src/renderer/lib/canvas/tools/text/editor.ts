@@ -23,7 +23,7 @@ import {
 import { resolveSpans, adjustSpansOnTextChange } from "./spans";
 import { gradientCss } from "./gradient";
 import { typeSection } from "../../../sidebar/type-section";
-import type { PageLayer } from "../../../../types";
+import type { PageLayer, Typography } from "../../../../types";
 
 export interface TextSelectionRange {
   start: number;
@@ -267,9 +267,15 @@ document.addEventListener("mouseup", function () {
   }
 });
 
-/** Vertically center single-line content (Photoshop-like). */
+/** Vertically position content inside the box (Photoshop-style). */
 function _fitLineHeight(ta: HTMLElement): void {
   ta.style.lineHeight = "1.25";
+}
+
+function justifyContentFor(va: Typography["verticalAlign"] | undefined): string {
+  if (va === "top") return "flex-start";
+  if (va === "bottom") return "flex-end";
+  return "center";
 }
 
 /** Show a contenteditable div positioned exactly over the layer's box — live preview */
@@ -309,7 +315,7 @@ export function startEdit(layerId: string): void {
   ta.style.wordBreak = "break-word";
   ta.style.display = "flex";
   ta.style.flexDirection = "column";
-  ta.style.justifyContent = "center";
+  ta.style.justifyContent = justifyContentFor(typo.verticalAlign);
 
   renderEditorContent(ta, lay);
 
@@ -477,6 +483,7 @@ export function syncEditorBox(): void {
   ta.style.fontStyle = typo.fontStyle;
   ta.style.fontWeight = String(typo.fontWeight);
   ta.style.textAlign = typo.align;
+  ta.style.justifyContent = justifyContentFor(typo.verticalAlign);
   // Match the box rotation — Konva.Group rotates around its top-left (p.x, p.y),
   // so the textarea must also rotate around "0 0" (top-left) to align with the transformer.
   const rot = lay.bbox.rotation || lay.typography.rotation || 0;

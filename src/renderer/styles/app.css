@@ -1397,8 +1397,8 @@ body.resizing-row {
   transition: all 0.15s ease;
 }
 .type-align-btn svg {
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
 }
 .type-align-btn:hover {
   color: #ffffff;

@@ -106,6 +106,8 @@ export interface Typography {
   fontWeight: number; // 100-900
   fontStyle: "normal" | "italic";
   align: "left" | "center" | "right";
+  /** Vertical anchor inside the box — default middle (legacy layout). */
+  verticalAlign: "top" | "middle" | "bottom";
   color: string; // hex
   strokeColor: string | null; // outline, null = off
   strokeWidth: number;
@@ -126,6 +128,7 @@ export function defaultTypography(): Typography {
     fontWeight: 400,
     fontStyle: "normal",
     align: "center",
+    verticalAlign: "middle",
     color: "#111111",
     strokeColor: null,
     strokeWidth: 0,
