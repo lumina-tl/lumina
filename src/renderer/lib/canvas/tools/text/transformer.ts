@@ -4,7 +4,7 @@ import { state } from "../../../state";
 import { canvas } from "../../index";
 import { sidebar } from "../../../sidebar";
 import { history } from "../../../history";
-import { layerTextNodes, stageToImg } from "./shared";
+import { layerTextNodes, stageToImg, getEditingLayerId } from "./shared";
 import { isEditingShapePath } from "../pen/direct-select";
 
 let _textTransformers: Konva.Transformer[] = [];
@@ -23,12 +23,14 @@ export function resetTransformer(): void {
 }
 
 function createTextTransformer(node: Konva.Group): Konva.Transformer {
+  const editingId = getEditingLayerId();
+  const nodeId = node.getAttr("layerId") as string;
+  // Edit mode = reshape box (font stays). Outside = uniform scale (layout stays).
+  const keepRatio = editingId !== nodeId;
   const tr = new Konva.Transformer({
     nodes: [node],
     rotateEnabled: false,
-    // Uniform scale — preserves text layout (Photoshop-style). Alt still
-    // scales from center via Konva (`centeredScaling || e.altKey`).
-    keepRatio: true,
+    keepRatio,
     shiftBehavior: "none",
     enabledAnchors: [
       "top-left",
@@ -133,7 +135,9 @@ export function commitNodesTransform(nodes: Konva.Group[]): void {
     const sy = node.scaleY();
     const rot = normalizeRotation(node.rotation() || 0);
     const pureRotate = Math.abs(sx - 1) < 0.001 && Math.abs(sy - 1) < 0.001;
-    // keepRatio → sx ≈ sy; use one k so box, font, spans, stroke share scale.
+    const editingId = getEditingLayerId();
+    const editing = editingId !== null && editingId === id;
+    // Uniform k only when not editing — edit mode reshapes box per-axis.
     const k = pureRotate ? 1 : (Math.abs(sx) + Math.abs(sy)) / 2;
 
     const rect = node.findOne<Konva.Rect>(".layer-text-box");
@@ -149,9 +153,15 @@ export function commitNodesTransform(nodes: Konva.Group[]): void {
     lay.bbox.x = p.x;
     lay.bbox.y = p.y;
     if (resizeTarget && lay.type !== "image") {
-      // Text/shapes: one k on both axes keeps aspect + wrap points stable.
-      lay.bbox.w = Math.max(8, Math.round(oldW * k));
-      lay.bbox.h = Math.max(8, Math.round(oldH * k));
+      if (editing) {
+        // Reshape only — sx/sy independent; font untouched.
+        lay.bbox.w = Math.max(8, Math.round((resizeTarget.width() * sx) / sr));
+        lay.bbox.h = Math.max(8, Math.round((resizeTarget.height() * sy) / sr));
+      } else {
+        // One k on both axes keeps aspect + wrap points stable.
+        lay.bbox.w = Math.max(8, Math.round(oldW * k));
+        lay.bbox.h = Math.max(8, Math.round(oldH * k));
+      }
     } else if (resizeTarget) {
       // Images keep Konva's per-axis scale (side handles change one side).
       lay.bbox.w = Math.max(8, Math.round((resizeTarget.width() * sx) / sr));
@@ -175,11 +185,10 @@ export function commitNodesTransform(nodes: Konva.Group[]): void {
       });
     }
 
-    // Photoshop free-transform: type scales with the box on every tool so
-    // line breaks stay identical (same k for font and bbox).
+    // Outside edit mode only: scale type with the box (Photoshop free-transform).
     const isTextLayer =
       lay.type === "text-free" || lay.type === "text-dialogue";
-    if (!pureRotate && isTextLayer && k !== 1) {
+    if (!pureRotate && !editing && isTextLayer && k !== 1) {
       if (lay.typography.fontSize !== null) {
         // 1-decimal keeps small drags from rounding the layout away.
         lay.typography.fontSize = Math.max(

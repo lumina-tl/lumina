@@ -11,7 +11,7 @@ import {
   getEditingLayerId,
 } from "./shared";
 import { layerTextNodes } from "./shared";
-import { getTransformer } from "./transformer";
+import { getTransformer, syncTransformerSelection } from "./transformer";
 import {
   showFormatBar,
   updateFormatBar,
@@ -218,6 +218,8 @@ export function removeEditor(commit: boolean): void {
   } else {
     canvas.render(); // restore hidden node visuals
   }
+  // Back to uniform scale for free-transform.
+  syncTransformerSelection();
 }
 
 /** True when the last pointer press (in stage coords) falls on the edited
@@ -415,6 +417,8 @@ export function startEdit(layerId: string): void {
   setEditingLayerId(layerId);
   syncEditorBox();
   showFormatBar(layerId);
+  // Recreate transformer with edit-mode keepRatio (reshape, not scale).
+  syncTransformerSelection();
   ta.focus();
   setCaretOffset(ta, 0, initial.length);
   saveEditorSelection();
