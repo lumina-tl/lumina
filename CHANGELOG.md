@@ -55,6 +55,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Text resize layout.** Free-transform now scales type uniformly with the box on both Select and Text tools (line breaks stay stable); Alt scales from center like Photoshop.
 - **Per-page detection box visibility.** Detection and inpaint now toggle detection box overlays per page instead of globally across all open pages.
 - **GPU VRAM growth across runs and tiles.** Disabled power-of-two CUDA arena expansion across ONNX models and enabled GPU arena shrinkage after each RF-DETR inference.
 - **False text rotation.** Fixed over-aggressive slant detection tilting straight dialogue bubbles.

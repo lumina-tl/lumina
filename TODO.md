@@ -99,4 +99,5 @@
 - [x] change texttool default cursor with inverted one
 - [x] copying objects between pages
 - [x] add mask editing mode
+- [x] fix resizing text object ngancurin layout font
 - [ ] testing and hunt another bugs

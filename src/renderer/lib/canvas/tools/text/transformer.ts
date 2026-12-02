@@ -26,7 +26,10 @@ function createTextTransformer(node: Konva.Group): Konva.Transformer {
   const tr = new Konva.Transformer({
     nodes: [node],
     rotateEnabled: false,
-    keepRatio: false,
+    // Uniform scale — preserves text layout (Photoshop-style). Alt still
+    // scales from center via Konva (`centeredScaling || e.altKey`).
+    keepRatio: true,
+    shiftBehavior: "none",
     enabledAnchors: [
       "top-left",
       "top-center",
@@ -130,16 +133,12 @@ export function commitNodesTransform(nodes: Konva.Group[]): void {
     const sy = node.scaleY();
     const rot = normalizeRotation(node.rotation() || 0);
     const pureRotate = Math.abs(sx - 1) < 0.001 && Math.abs(sy - 1) < 0.001;
+    // keepRatio → sx ≈ sy; use one k so box, font, spans, stroke share scale.
+    const k = pureRotate ? 1 : (Math.abs(sx) + Math.abs(sy)) / 2;
 
     const rect = node.findOne<Konva.Rect>(".layer-text-box");
     const resizeTarget =
       rect ?? node.findOne<Konva.Image>(".layer-image-content");
-    const localW = resizeTarget
-      ? (resizeTarget.width() * sx) / sr
-      : lay.bbox.w;
-    const localH = resizeTarget
-      ? (resizeTarget.height() * sy) / sr
-      : lay.bbox.h;
 
     const oldX = lay.bbox.x;
     const oldY = lay.bbox.y;
@@ -149,8 +148,15 @@ export function commitNodesTransform(nodes: Konva.Group[]): void {
     const p = stageToImg(node.x(), node.y());
     lay.bbox.x = p.x;
     lay.bbox.y = p.y;
-    lay.bbox.w = Math.max(8, Math.round(localW));
-    lay.bbox.h = Math.max(8, Math.round(localH));
+    if (resizeTarget && lay.type !== "image") {
+      // Text/shapes: one k on both axes keeps aspect + wrap points stable.
+      lay.bbox.w = Math.max(8, Math.round(oldW * k));
+      lay.bbox.h = Math.max(8, Math.round(oldH * k));
+    } else if (resizeTarget) {
+      // Images keep Konva's per-axis scale (side handles change one side).
+      lay.bbox.w = Math.max(8, Math.round((resizeTarget.width() * sx) / sr));
+      lay.bbox.h = Math.max(8, Math.round((resizeTarget.height() * sy) / sr));
+    }
     lay.bbox.rotation = rot;
     lay.typography.rotation = rot;
 
@@ -169,12 +175,32 @@ export function commitNodesTransform(nodes: Konva.Group[]): void {
       });
     }
 
-    if (state.activeTool === "select" && !pureRotate) {
+    // Photoshop free-transform: type scales with the box on every tool so
+    // line breaks stay identical (same k for font and bbox).
+    const isTextLayer =
+      lay.type === "text-free" || lay.type === "text-dialogue";
+    if (!pureRotate && isTextLayer && k !== 1) {
       if (lay.typography.fontSize !== null) {
-        const ratio = Math.sqrt(Math.abs(sx * sy));
+        // 1-decimal keeps small drags from rounding the layout away.
         lay.typography.fontSize = Math.max(
           4,
-          Math.round(lay.typography.fontSize * ratio),
+          Math.round(lay.typography.fontSize * k * 10) / 10,
+        );
+      }
+      if (lay.typography.strokeWidth > 0) {
+        lay.typography.strokeWidth = Math.max(
+          0,
+          Math.round(lay.typography.strokeWidth * k * 10) / 10,
+        );
+      }
+      if (lay.spans?.length) {
+        lay.spans = lay.spans.map((s) =>
+          s.fontSize != null
+            ? {
+                ...s,
+                fontSize: Math.max(4, Math.round(s.fontSize * k * 10) / 10),
+              }
+            : s,
         );
       }
     }
