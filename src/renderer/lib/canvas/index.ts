@@ -291,6 +291,35 @@ canvas._initDeselectClick = function (): void {
     if (e.target !== stage && e.target.getParent() !== canvas.getLayer())
       return;
     e.evt.preventDefault();
+    const page = state.getActivePage();
+    const pointer = stage.getPointerPosition();
+    if (page && pointer) {
+      const scale = canvas.getScaleRatio();
+      const offset = canvas.getOffset();
+      const x = (pointer.x - offset.x) / scale;
+      const y = (pointer.y - offset.y) / scale;
+      const lockedLayer = page.layers.find((layer) => {
+        if (!layer.visible || !layer.locked) return false;
+        const rotation = -((layer.typography?.rotation || 0) * Math.PI) / 180;
+        const dx = x - layer.bbox.x;
+        const dy = y - layer.bbox.y;
+        const localX = dx * Math.cos(rotation) - dy * Math.sin(rotation);
+        const localY = dx * Math.sin(rotation) + dy * Math.cos(rotation);
+        return localX >= 0 && localY >= 0 && localX <= layer.bbox.w && localY <= layer.bbox.h;
+      });
+      if (lockedLayer) {
+        contextMenu.show(e.evt.clientX, e.evt.clientY, [
+          {
+            labelKey: "ctx.unlock",
+            action: () => {
+              canvas.toggleLayerLocked(lockedLayer.id);
+              canvas.selectLayer(lockedLayer.id);
+            },
+          },
+        ]);
+        return;
+      }
+    }
     contextMenu.show(e.evt.clientX, e.evt.clientY, [
       {
         labelKey: "ctx.deselect",

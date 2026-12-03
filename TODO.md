@@ -100,4 +100,9 @@
 - [x] copying objects between pages
 - [x] add mask editing mode
 - [x] outer glow effect for text tool
+- [x] context menu on right-click object selection
+- [ ] select and copy pattern from image
+- [ ] add mirror text feature
+- [ ] optimize export to psd
+- [ ] warp/free-transform text feature
 - [ ] testing and hunt another bugs

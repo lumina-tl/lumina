@@ -35,6 +35,12 @@ import {
   refreshEditingState,
   restoreEditorSelection,
 } from "./editor";
+import { contextMenu, type MenuItem } from "../../../ui/context-menu";
+import * as i18n from "../../../i18n";
+
+function paintBlocked(): boolean {
+  return ["brush", "eraser", "bucket", "eyedropper"].includes(state.activeTool);
+}
 
 /** Rebuild all layer text nodes on stage (one Konva.Text per layer). */
 export function renderLayerTextNodes(): void {
@@ -67,12 +73,55 @@ export function renderLayerTextNodes(): void {
         node = makeNode(lay, text);
       }
       if (lay.locked) {
-        node.listening(false);
         node.draggable(false);
       }
+      node.on("contextmenu", function (e) {
+        e.cancelBubble = true;
+        e.evt.preventDefault();
+        if (isEditing() || paintBlocked()) return;
+        if (lay.locked) {
+          contextMenu.show(e.evt.clientX, e.evt.clientY, [
+            {
+              label: i18n.t("ctx.unlock"),
+              action: () => canvas.toggleLayerLocked(lay.id),
+            },
+          ]);
+          return;
+        }
+        const page = state.getActivePage();
+        if (!page) return;
+        const selectedIds = page._selectedLayerIds || [];
+        if (!selectedIds.includes(lay.id)) canvas.selectLayer(lay.id);
+        const ids = selectedIds.includes(lay.id) ? selectedIds : [lay.id];
+        const selectedLayers = ids
+          .map((id) => page.layers.find((layer) => layer.id === id))
+          .filter((layer): layer is (typeof page.layers)[number] => !!layer);
+        const single = selectedLayers.length === 1 ? selectedLayers[0] : null;
+        const items: MenuItem[] = [
+          { label: i18n.t("ctx.cut"), action: () => canvas.cutSelectedLayers() },
+          { label: i18n.t("ctx.copy"), action: () => canvas.copySelectedLayers() },
+          { label: i18n.t("ctx.duplicate"), action: () => { canvas.copySelectedLayers(); canvas.pasteLayers(); } },
+          { label: i18n.t("ctx.delete"), danger: true, action: () => canvas.deleteMultipleLayers(ids) },
+        ];
+        if (single) {
+          items.push(
+            { label: single.visible ? i18n.t("ctx.hide") : i18n.t("ctx.show"), separatorBefore: true, action: () => canvas.toggleLayerVisible(single.id) },
+            { label: single.locked ? i18n.t("ctx.unlock") : i18n.t("ctx.lock"), action: () => canvas.toggleLayerLocked(single.id) },
+            { label: i18n.t("ctx.bringForward"), separatorBefore: true, action: () => { const index = page.layers.findIndex((layer) => layer.id === single.id); if (index > 0) canvas.moveLayerTo(single.id, index - 1); } },
+            { label: i18n.t("ctx.sendBackward"), action: () => { const index = page.layers.findIndex((layer) => layer.id === single.id); if (index < page.layers.length - 1) canvas.moveLayerTo(single.id, index + 2); } },
+          );
+          if (single.type === "text-dialogue" || single.type === "text-free") {
+            items.push(
+              { label: i18n.t("ctx.editText"), separatorBefore: true, action: () => { if (state.activeTool !== "text") tools.setActive("text"); startEdit(single.id); canvas.expandLayer(single.id); } },
+              { label: i18n.t("ctx.copyText"), action: () => { void navigator.clipboard.writeText(single.translation || single.source || ""); } },
+            );
+          }
+        }
+        contextMenu.show(e.evt.clientX, e.evt.clientY, items);
+      });
       node.on("click tap", function (e) {
         e.cancelBubble = true;
-        if (isEditing()) return;
+        if (lay.locked || isEditing()) return;
         // Paint tools own the pointer — brush/eraser/bucket/eyedropper must
         // never select text layers underneath.
         const t = state.activeTool;
