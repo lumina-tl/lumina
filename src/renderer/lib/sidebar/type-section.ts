@@ -91,6 +91,8 @@ let _openFontPicker: HTMLElement | null = null;
 let _openFontWrap: HTMLElement | null = null;
 let _openGradientPopover: HTMLElement | null = null;
 let _openGradientWrap: HTMLElement | null = null;
+let _openGlowPopover: HTMLElement | null = null;
+let _openGlowWrap: HTMLElement | null = null;
 {
   document.addEventListener("mousedown", function (e) {
     const t = e.target as Node;
@@ -108,6 +110,11 @@ let _openGradientWrap: HTMLElement | null = null;
       _openGradientPopover = null;
       _openGradientWrap = null;
     }
+    if (_openGlowPopover && _openGlowWrap && !_openGlowWrap.contains(t)) {
+      _openGlowPopover.hidden = true;
+      _openGlowPopover = null;
+      _openGlowWrap = null;
+    }
   });
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") {
@@ -120,6 +127,11 @@ let _openGradientWrap: HTMLElement | null = null;
         _openGradientPopover.hidden = true;
         _openGradientPopover = null;
         _openGradientWrap = null;
+      }
+      if (_openGlowPopover) {
+        _openGlowPopover.hidden = true;
+        _openGlowPopover = null;
+        _openGlowWrap = null;
       }
     }
   });
@@ -251,17 +263,22 @@ export const typeSection = {
     );
     body.appendChild(row4);
 
-    // Row 5: Text gradient — toggle + preview/preset popover + reverse
-    const row5 = this._grid("26px minmax(0,1fr) 26px");
-    row5.style.marginLeft = "-26px";
-    row5.appendChild(this._gradientToggle());
-    row5.appendChild(this._gradientControl());
-    row5.appendChild(this._gradientReverseBtn());
+    // Row 5: Outer glow, with presets and editable layer-style controls.
+    const row5 = this._grid("26px minmax(0,1fr)");
+    row5.appendChild(this._glowToggle());
+    row5.appendChild(this._glowControl());
     body.appendChild(row5);
 
-    // Row 6: Rotation stepper + compact Auto-fit on the same row
-    const row6 = this._grid("minmax(0,1fr) 72px");
-    row6.appendChild(
+    // Row 6: Text gradient — toggle + preview/preset popover + reverse
+    const row6 = this._grid("26px minmax(0,1fr) 26px");
+    row6.appendChild(this._gradientToggle());
+    row6.appendChild(this._gradientControl());
+    row6.appendChild(this._gradientReverseBtn());
+    body.appendChild(row6);
+
+    // Row 7: Rotation stepper + compact Auto-fit on the same row
+    const row7 = this._grid("minmax(0,1fr) 72px");
+    row7.appendChild(
       this._field(i18n.t("type.rotation"), this._rotationField()),
     );
     const autofitBtn = document.createElement("button");
@@ -279,8 +296,8 @@ export const typeSection = {
       history.snapshot();
       typeSection.refresh();
     });
-    row6.appendChild(autofitBtn);
-    body.appendChild(row6);
+    row7.appendChild(autofitBtn);
+    body.appendChild(row7);
   },
 
   /** Refresh control values from the selected layer */
@@ -332,6 +349,17 @@ export const typeSection = {
     set("type-gradient-start", t.gradientStart || "#111111");
     set("type-gradient-end", t.gradientEnd || "#e94560");
     set("type-gradient-angle", String(Math.round(getGradientAngle(t))));
+    set("type-glow-color", t.outerGlowColor || "#63e6ff");
+    set("type-glow-opacity", String(Math.round((t.outerGlowOpacity ?? 0.75) * 100)));
+    set("type-glow-spread", String(t.outerGlowSpread ?? 2));
+    set("type-glow-size", String(t.outerGlowSize ?? 12));
+    for (const id of ["type-glow-opacity", "type-glow-spread", "type-glow-size"]) {
+      const input = host.querySelector<HTMLInputElement>(`#${id}`);
+      const output = input?.parentElement?.querySelector("output");
+      if (input && output) {
+        output.textContent = `${input.value}${id === "type-glow-opacity" ? "%" : "px"}`;
+      }
+    }
     set("type-rotation", String(Math.round(t.rotation)));
 
     // Alignment segmented active state
@@ -364,6 +392,20 @@ export const typeSection = {
         "off",
         !(t.strokeColor && t.strokeWidth > 0),
       );
+    const glowToggle = host.querySelector<HTMLButtonElement>("#type-glow-on");
+    if (glowToggle) glowToggle.classList.toggle("active", !!t.outerGlowEnabled);
+    const glowPreview = host.querySelector<HTMLElement>("#type-glow-preview");
+    if (glowPreview) {
+      glowPreview.style.background = `radial-gradient(circle, ${t.outerGlowColor || "#63e6ff"}, transparent 75%)`;
+      glowPreview.classList.toggle("off", !t.outerGlowEnabled);
+    }
+    const glowLabel = host.querySelector<HTMLElement>("#type-glow-label");
+    if (glowLabel) {
+      glowLabel.textContent = t.outerGlowEnabled
+        ? `${Math.round((t.outerGlowOpacity ?? 0.75) * 100)}% · ${t.outerGlowSize ?? 12}px`
+        : i18n.t("type.outerGlow");
+      glowLabel.classList.toggle("off", !t.outerGlowEnabled);
+    }
     const gradientToggle =
       host.querySelector<HTMLButtonElement>("#type-gradient-on");
     if (gradientToggle)
@@ -967,6 +1009,179 @@ export const typeSection = {
     return el ? parseFloat(el.value || "0") : 4;
   },
 
+  _glowToggle(): HTMLElement {
+    const button = document.createElement("button");
+    button.id = "type-glow-on";
+    button.type = "button";
+    button.className = "type-align-btn type-square-toggle self-end";
+    button.innerHTML = '<i data-lucide="sparkles"></i>';
+    button.title = i18n.t("type.outerGlow");
+    button.addEventListener("click", function () {
+      const page = state.getActivePage();
+      const layer = selectedTextLayer(page);
+      const current = layer ? layer.typography : _globalType;
+      typeSection._apply({ outerGlowEnabled: !current.outerGlowEnabled });
+    });
+    return button;
+  },
+
+  _glowControl(): HTMLElement {
+    const wrap = document.createElement("div");
+    wrap.className = "gradient-picker";
+    const trigger = document.createElement("button");
+    trigger.type = "button";
+    trigger.id = "type-glow-trigger";
+    trigger.className = "field-select gradient-trigger";
+    trigger.title = i18n.t("type.outerGlow");
+    const preview = document.createElement("span");
+    preview.id = "type-glow-preview";
+    preview.className = "gradient-trigger-bar";
+    const label = document.createElement("span");
+    label.id = "type-glow-label";
+    label.className = "gradient-trigger-label";
+    const chevron = document.createElement("i");
+    chevron.dataset.lucide = "chevron-down";
+    chevron.className = "gradient-trigger-chevron";
+    trigger.append(preview, label, chevron);
+    const panel = document.createElement("div");
+    panel.className = "gradient-popover";
+    panel.hidden = true;
+    const head = document.createElement("div");
+    head.className = "font-picker-panel-head";
+    const title = document.createElement("span");
+    title.className = "font-picker-panel-title";
+    title.textContent = i18n.t("type.outerGlow");
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "font-picker-close";
+    closeBtn.textContent = "✕";
+    closeBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      panel.hidden = true;
+      _openGlowPopover = null;
+      _openGlowWrap = null;
+    });
+    head.append(title, closeBtn);
+    panel.appendChild(head);
+    const body = document.createElement("div");
+    body.className = "gradient-popover-body";
+    const presetLabel = document.createElement("span");
+    presetLabel.className = "type-field-label";
+    presetLabel.textContent = i18n.t("type.outerGlowPresets");
+    body.appendChild(presetLabel);
+    const presets = [
+          { name: i18n.t("type.glowWarm"), color: "#ffd36a", opacity: 0.8, spread: 1, size: 10 },
+      { name: i18n.t("type.glowCyan"), color: "#39d9ff", opacity: 0.9, spread: 3, size: 18 },
+      { name: i18n.t("type.glowPink"), color: "#ff4fa3", opacity: 0.85, spread: 2, size: 16 },
+      { name: i18n.t("type.glowDark"), color: "#111111", opacity: 0.8, spread: 2, size: 8 },
+    ];
+    const presetGrid = document.createElement("div");
+    presetGrid.className = "gradient-preset-grid glow-preset-grid";
+    for (const preset of presets) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "gradient-preset-swatch";
+      btn.title = preset.name;
+      const sample = document.createElement("span");
+      sample.className = "glow-preset-sample";
+      sample.textContent = "Aa";
+      sample.style.textShadow = `0 0 ${Math.max(3, preset.size / 2)}px ${preset.color}, 0 0 ${preset.size}px ${preset.color}`;
+      btn.appendChild(sample);
+      btn.addEventListener("click", () => typeSection._apply({
+        outerGlowEnabled: true,
+        outerGlowColor: preset.color,
+        outerGlowOpacity: preset.opacity,
+        outerGlowSpread: preset.spread,
+        outerGlowSize: preset.size,
+      }));
+      presetGrid.appendChild(btn);
+    }
+    body.appendChild(presetGrid);
+    const controls = document.createElement("div");
+    controls.className = "glow-controls";
+    const addControl = (id: string, key: string, type: string, min: number, max: number, value: string) => {
+      const labelEl = document.createElement("label");
+      labelEl.className = "glow-control";
+      const caption = document.createElement("span");
+      caption.className = "type-field-label";
+      caption.textContent = i18n.t(key);
+      const input = document.createElement("input");
+      input.id = id;
+      input.type = type;
+      if (type === "range") {
+        input.className = "mask-opacity";
+        input.min = String(min);
+        input.max = String(max);
+        input.step = "1";
+      }
+      input.value = value;
+      const readout = document.createElement("output");
+      if (type === "range") {
+        readout.htmlFor = id;
+        readout.textContent = `${value}${id === "type-glow-opacity" ? "%" : "px"}`;
+      } else {
+        input.className = "type-color-well glow-color-input";
+      }
+      input.addEventListener("input", () => {
+        if (type === "range") {
+          readout.textContent = `${input.value}${id === "type-glow-opacity" ? "%" : "px"}`;
+        }
+        const valueNum = Number(input.value);
+        const patch: Partial<Typography> = id === "type-glow-color"
+          ? { outerGlowEnabled: true, outerGlowColor: input.value }
+          : id === "type-glow-opacity"
+            ? { outerGlowEnabled: true, outerGlowOpacity: valueNum / 100 }
+            : id === "type-glow-spread"
+              ? { outerGlowEnabled: true, outerGlowSpread: valueNum }
+              : { outerGlowEnabled: true, outerGlowSize: valueNum };
+        typeSection._apply(patch, { snapshot: false });
+      });
+      labelEl.append(caption, input);
+      if (type === "range") labelEl.appendChild(readout);
+      controls.appendChild(labelEl);
+    };
+    addControl("type-glow-color", "type.glowColor", "color", 0, 0, "#ffd36a");
+    addControl("type-glow-opacity", "type.glowOpacity", "range", 0, 100, "75");
+    addControl("type-glow-spread", "type.glowSpread", "range", 0, 20, "2");
+    addControl("type-glow-size", "type.glowSize", "range", 0, 40, "12");
+    body.appendChild(controls);
+    panel.appendChild(body);
+    trigger.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!panel.hidden) {
+        panel.hidden = true;
+        _openGlowPopover = null;
+        _openGlowWrap = null;
+        return;
+      }
+      if (_openFontPicker) {
+        _openFontPicker.hidden = true;
+        _openFontPicker = null;
+        _openFontWrap = null;
+      }
+      if (_openGradientPopover) {
+        _openGradientPopover.hidden = true;
+        _openGradientPopover = null;
+        _openGradientWrap = null;
+      }
+      panel.hidden = false;
+      const tr = trigger.getBoundingClientRect();
+      const pr = panel.getBoundingClientRect();
+      let left = tr.left - pr.width - 10;
+      if (left < 8) left = Math.max(8, tr.left);
+      let top = tr.top - 40;
+      if (top + pr.height > window.innerHeight - 8) {
+        top = Math.max(8, window.innerHeight - pr.height - 8);
+      }
+      panel.style.left = left + "px";
+      panel.style.top = Math.max(8, top) + "px";
+      _openGlowPopover = panel;
+      _openGlowWrap = wrap;
+    });
+    wrap.append(trigger, panel);
+    return this._field(i18n.t("type.outerGlow"), wrap);
+  },
+
   _gradientToggle(): HTMLElement {
     const button = document.createElement("button");
     button.id = "type-gradient-on";
@@ -1156,6 +1371,11 @@ export const typeSection = {
         _openFontPicker.hidden = true;
         _openFontPicker = null;
         _openFontWrap = null;
+      }
+      if (_openGlowPopover) {
+        _openGlowPopover.hidden = true;
+        _openGlowPopover = null;
+        _openGlowWrap = null;
       }
       panel.hidden = false;
       const tr = trigger.getBoundingClientRect();

@@ -99,6 +99,6 @@
 - [x] change texttool default cursor with inverted one
 - [x] copying objects between pages
 - [x] add mask editing mode
-- [ ] outer glow effect for text tool
+- [x] outer glow effect for text tool
 - [ ] smart object and free transform
 - [ ] testing and hunt another bugs

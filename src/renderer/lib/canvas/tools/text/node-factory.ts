@@ -110,6 +110,26 @@ function makeRichTextGlyphsNode(
           const font = `${seg.fontStyle} ${weight} ${fs}px ${seg.fontFamily || typo.fontFamily || "Arial, sans-serif"}`;
           rawCtx.font = font;
 
+          if (typo.outerGlowEnabled) {
+            const opacity = Math.max(0, Math.min(1, typo.outerGlowOpacity ?? 0.75));
+            const spread = Math.max(0, typo.outerGlowSpread ?? 2);
+            const size = Math.max(0, typo.outerGlowSize ?? 12);
+            if (opacity > 0 && size > 0) {
+              rawCtx.save();
+              rawCtx.shadowColor = typo.outerGlowColor || "#ffd36a";
+              rawCtx.shadowBlur = size * sr;
+              rawCtx.shadowOffsetX = 0;
+              rawCtx.shadowOffsetY = 0;
+              rawCtx.miterLimit = 2;
+              rawCtx.shadowOffsetX = 0;
+              rawCtx.shadowOffsetY = 0;
+              rawCtx.globalAlpha *= opacity;
+              rawCtx.shadowBlur = (size + spread) * sr;
+              rawCtx.fillText(seg.text, curX, baselineY);
+              rawCtx.restore();
+            }
+          }
+
           if (typo.strokeColor && typo.strokeWidth > 0) {
             rawCtx.strokeStyle = typo.strokeColor;
             rawCtx.lineWidth = typo.strokeWidth * sr;
@@ -288,6 +308,30 @@ export function makeNode(layer: PageLayer, text: string): Konva.Group {
         opacity: layer.opacity,
         listening: true,
       });
+
+  if (!hasSpans && typo.outerGlowEnabled && glyphsNode instanceof Konva.Text) {
+    const glowOpacity = Math.max(0, Math.min(1, typo.outerGlowOpacity ?? 0.75));
+    const glowSpread = Math.max(0, typo.outerGlowSpread ?? 2) * sr;
+    const glowSize = Math.max(0, typo.outerGlowSize ?? 12) * sr;
+    if (glowOpacity > 0 && (glowSpread > 0 || glowSize > 0)) {
+      group.add(
+        glyphsNode.clone({
+          name: "layer-text-glow",
+          fill: typo.outerGlowColor || "#ffd36a",
+          stroke: typo.outerGlowColor || "#ffd36a",
+          strokeWidth: glowSpread * 2,
+          shadowColor: typo.outerGlowColor || "#ffd36a",
+          shadowBlur: glowSize,
+          shadowOpacity: glowOpacity,
+          shadowOffsetX: 0,
+          shadowOffsetY: 0,
+          opacity: layer.opacity,
+          listening: false,
+          perfectDrawEnabled: false,
+        }),
+      );
+    }
+  }
 
   group.add(glyphsNode);
 

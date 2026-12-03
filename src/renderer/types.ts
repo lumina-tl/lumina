@@ -117,6 +117,11 @@ export interface Typography {
   gradientStyle?: GradientStyle;
   gradientAngle?: number;
   gradientStops?: GradientStop[] | null;
+  outerGlowEnabled?: boolean;
+  outerGlowColor?: string;
+  outerGlowOpacity?: number;
+  outerGlowSpread?: number;
+  outerGlowSize?: number;
   /** Clockwise degrees, 0 = horizontal (auto-detected from original text) */
   rotation: number;
 }
@@ -138,6 +143,11 @@ export function defaultTypography(): Typography {
     gradientStyle: "linear",
     gradientAngle: 90,
     gradientStops: null,
+    outerGlowEnabled: false,
+    outerGlowColor: "#63e6ff",
+    outerGlowOpacity: 0.75,
+    outerGlowSpread: 2,
+    outerGlowSize: 12,
     rotation: 0,
   };
 }

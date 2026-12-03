@@ -21,7 +21,6 @@ import {
   setFormatBarDim,
 } from "./format-bar";
 import { resolveSpans, adjustSpansOnTextChange } from "./spans";
-import { gradientCss } from "./gradient";
 import { typeSection } from "../../../sidebar/type-section";
 import type { PageLayer, Typography } from "../../../../types";
 
@@ -60,11 +59,17 @@ export function renderEditorContent(ta: HTMLElement, lay: PageLayer): void {
     if (span.fontFamily) styles.push(`font-family: ${span.fontFamily}`);
     if (span.fontWeight) styles.push(`font-weight: ${span.fontWeight}`);
     if (span.fontStyle) styles.push(`font-style: ${span.fontStyle}`);
-    if (typo.gradientEnabled) {
-      styles.push(`background: ${gradientCss(typo)}`);
-      styles.push("-webkit-background-clip: text");
-      styles.push("-webkit-text-fill-color: transparent");
-      styles.push("background-clip: text");
+    if (typo.outerGlowEnabled) {
+      const color = typo.outerGlowColor || "#63e6ff";
+      const opacity = Math.max(0, Math.min(1, typo.outerGlowOpacity ?? 0.75));
+      const size = Math.max(0, typo.outerGlowSize ?? 12);
+      const spread = Math.max(0, typo.outerGlowSpread ?? 2);
+      const hex = color.replace("#", "");
+      const alphaColor = /^([0-9a-f]{6})$/i.test(hex)
+        ? `rgba(${parseInt(hex.slice(0, 2), 16)}, ${parseInt(hex.slice(2, 4), 16)}, ${parseInt(hex.slice(4, 6), 16)}, ${opacity})`
+        : color;
+      if (size > 0) styles.push(`text-shadow: 0 0 ${size}px ${alphaColor}`);
+      if (spread > 0) styles.push(`-webkit-text-stroke: ${spread}px ${alphaColor}`);
     }
     const styleAttr =
       styles.length > 0 ? ` style="${styles.join("; ")}"` : "";
