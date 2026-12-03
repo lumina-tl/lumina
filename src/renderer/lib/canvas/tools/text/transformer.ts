@@ -8,6 +8,7 @@ import { layerTextNodes, stageToImg, getEditingLayerId } from "./shared";
 import { isEditingShapePath } from "../pen/direct-select";
 
 let _textTransformers: Konva.Transformer[] = [];
+const transformAnchors = new WeakMap<Konva.Group, string>();
 
 export function getTransformer(): Konva.Transformer | null {
   return _textTransformers[0] || null;
@@ -25,7 +26,7 @@ export function resetTransformer(): void {
 function createTextTransformer(node: Konva.Group): Konva.Transformer {
   const editingId = getEditingLayerId();
   const nodeId = node.getAttr("layerId") as string;
-  // Edit mode = reshape box (font stays). Outside = uniform scale (layout stays).
+  // Corner anchors keep the text layout proportional; side anchors reshape one axis.
   const keepRatio = editingId !== nodeId;
   const tr = new Konva.Transformer({
     nodes: [node],
@@ -51,8 +52,12 @@ function createTextTransformer(node: Konva.Group): Konva.Transformer {
     padding: 0,
     ignoreStroke: true,
   });
+  tr.on("transformstart", function () {
+    transformAnchors.set(node, tr.getActiveAnchor() || "");
+  });
   tr.on("transformend", function () {
-    commitNodesTransform([node]);
+    commitNodesTransform([node], transformAnchors.get(node));
+    transformAnchors.delete(node);
   });
   return tr;
 }
@@ -119,7 +124,10 @@ function normalizeRotation(deg: number): number {
 }
 
 /** Commit transforms of one or more nodes back to the layer model */
-export function commitNodesTransform(nodes: Konva.Group[]): void {
+export function commitNodesTransform(
+  nodes: Konva.Group[],
+  anchor?: string,
+): void {
   const page = state.getActivePage();
   if (!page || !nodes.length) return;
   const sr = canvas.getScaleRatio();
@@ -137,8 +145,23 @@ export function commitNodesTransform(nodes: Konva.Group[]): void {
     const pureRotate = Math.abs(sx - 1) < 0.001 && Math.abs(sy - 1) < 0.001;
     const editingId = getEditingLayerId();
     const editing = editingId !== null && editingId === id;
-    // Uniform k only when not editing — edit mode reshapes box per-axis.
-    const k = pureRotate ? 1 : (Math.abs(sx) + Math.abs(sy)) / 2;
+    const horizontalAnchor =
+      anchor === "middle-left" ||
+      anchor === "middle-right" ||
+      (anchor === undefined && Math.abs(sy - 1) < 0.001 && Math.abs(sx - 1) >= 0.001);
+    const verticalAnchor =
+      anchor === "top-center" ||
+      anchor === "bottom-center" ||
+      (anchor === undefined && Math.abs(sx - 1) < 0.001 && Math.abs(sy - 1) >= 0.001);
+    const sideAnchor = horizontalAnchor || verticalAnchor;
+    // Side anchors resize a single axis; corners retain uniform scaling.
+    const k = pureRotate
+      ? 1
+      : sideAnchor
+        ? horizontalAnchor
+          ? Math.abs(sx)
+          : Math.abs(sy)
+        : (Math.abs(sx) + Math.abs(sy)) / 2;
 
     const rect = node.findOne<Konva.Rect>(".layer-text-box");
     const resizeTarget =
@@ -153,12 +176,12 @@ export function commitNodesTransform(nodes: Konva.Group[]): void {
     lay.bbox.x = p.x;
     lay.bbox.y = p.y;
     if (resizeTarget && lay.type !== "image") {
-      if (editing) {
-        // Reshape only — sx/sy independent; font untouched.
+      if (editing || sideAnchor) {
+        // Editing and side handles reshape the box without scaling the type.
         lay.bbox.w = Math.max(8, Math.round((resizeTarget.width() * sx) / sr));
         lay.bbox.h = Math.max(8, Math.round((resizeTarget.height() * sy) / sr));
       } else {
-        // One k on both axes keeps aspect + wrap points stable.
+        // Corner handles scale the box uniformly to preserve the layout.
         lay.bbox.w = Math.max(8, Math.round(oldW * k));
         lay.bbox.h = Math.max(8, Math.round(oldH * k));
       }
@@ -188,7 +211,7 @@ export function commitNodesTransform(nodes: Konva.Group[]): void {
     // Outside edit mode only: scale type with the box (Photoshop free-transform).
     const isTextLayer =
       lay.type === "text-free" || lay.type === "text-dialogue";
-    if (!pureRotate && !editing && isTextLayer && k !== 1) {
+    if (!pureRotate && !editing && !sideAnchor && isTextLayer && k !== 1) {
       if (lay.typography.fontSize !== null) {
         // 1-decimal keeps small drags from rounding the layout away.
         lay.typography.fontSize = Math.max(
