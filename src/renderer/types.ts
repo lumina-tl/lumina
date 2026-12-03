@@ -209,6 +209,7 @@ export interface PageLayer {
   fitStatus?: "ok" | "overflow-tolerated" | "forced-minimum";
   /** Character-level style overrides (multi-color, multi-font) */
   spans?: TextStyleSpan[];
+  mirror?: "horizontal" | "vertical";
   /** Cutout/image canvas for foreground occlusion layers */
   imageCanvas?: HTMLCanvasElement;
   imagePath?: string;

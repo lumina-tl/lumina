@@ -1944,10 +1944,12 @@ body.resizing-row {
   font-weight: 700;
 }
 .ctx-caret {
+  width: 15px;
+  height: 15px;
   margin-left: auto;
   flex: none;
   color: #71717a;
-  font-size: 0.65rem;
+  stroke-width: 1.75;
 }
 .ctx-item.ctx-disabled {
   opacity: 0.4;

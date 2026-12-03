@@ -1,5 +1,6 @@
 /** Lumina Context Menu */
 import * as i18n from "../i18n";
+import { createIcons } from "./icons";
 
 export interface MenuItem {
   /** i18n key of the row label — used when `label` is not given. */
@@ -109,9 +110,9 @@ export const contextMenu = {
       btn.appendChild(label);
       const hasSub = !!(item.children && item.children.length);
       if (hasSub) {
-        const caret = document.createElement("span");
+        const caret = document.createElement("i");
         caret.className = "ctx-caret";
-        caret.textContent = "▸";
+        caret.dataset.lucide = "chevron-right";
         btn.appendChild(caret);
       }
       if (item.title) btn.title = item.title;
@@ -129,6 +130,7 @@ export const contextMenu = {
       }
       container.appendChild(btn);
     });
+    createIcons({ root: container });
   },
 
   /** Open (or swap to) a fly-out anchored to the hovered parent row. */

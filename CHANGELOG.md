@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Text mirroring.** Mirror text left–right or top–bottom from its context menu.
 - **Object context menu.** Right-click objects to copy, duplicate, delete, arrange, lock, or edit them.
 - **outer glow effect with customizable presets and controls.** Added a new outer glow effect with customizable presets and controls for text and other elements.
 - **Text gradients.** Added gradient popover with presets, styles, angle, and reverse controls.

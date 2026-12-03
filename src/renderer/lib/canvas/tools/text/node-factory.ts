@@ -333,6 +333,16 @@ export function makeNode(layer: PageLayer, text: string): Konva.Group {
     }
   }
 
+  if (layer.mirror) {
+    glyphsNode.setAttrs({
+      x: lw / 2,
+      y: lh / 2,
+      offsetX: lw / 2,
+      offsetY: lh / 2,
+      scaleX: layer.mirror === "horizontal" ? -1 : 1,
+      scaleY: layer.mirror === "vertical" ? -1 : 1,
+    });
+  }
   group.add(glyphsNode);
 
   return group;

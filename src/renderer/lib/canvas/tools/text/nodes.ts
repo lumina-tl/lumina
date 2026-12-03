@@ -111,6 +111,42 @@ export function renderLayerTextNodes(): void {
             { label: i18n.t("ctx.sendBackward"), action: () => { const index = page.layers.findIndex((layer) => layer.id === single.id); if (index < page.layers.length - 1) canvas.moveLayerTo(single.id, index + 2); } },
           );
           if (single.type === "text-dialogue" || single.type === "text-free") {
+            items.push({
+              label: i18n.t("ctx.mirrorText"),
+              separatorBefore: true,
+              children: [
+                {
+                  label: i18n.t("ctx.mirrorHorizontal"),
+                  checked: single.mirror === "horizontal",
+                  action: () => {
+                    if (single.mirror === "horizontal") delete single.mirror;
+                    else single.mirror = "horizontal";
+                    canvas.render();
+                    history.snapshot();
+                  },
+                },
+                {
+                  label: i18n.t("ctx.mirrorVertical"),
+                  checked: single.mirror === "vertical",
+                  action: () => {
+                    if (single.mirror === "vertical") delete single.mirror;
+                    else single.mirror = "vertical";
+                    canvas.render();
+                    history.snapshot();
+                  },
+                },
+              ],
+            });
+            if (single.mirror) {
+              items.push({
+                label: i18n.t("ctx.undoMirror"),
+                action: () => {
+                  delete single.mirror;
+                  canvas.render();
+                  history.snapshot();
+                },
+              });
+            }
             items.push(
               { label: i18n.t("ctx.editText"), separatorBefore: true, action: () => { if (state.activeTool !== "text") tools.setActive("text"); startEdit(single.id); canvas.expandLayer(single.id); } },
               { label: i18n.t("ctx.copyText"), action: () => { void navigator.clipboard.writeText(single.translation || single.source || ""); } },
