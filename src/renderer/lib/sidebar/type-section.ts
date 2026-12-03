@@ -253,6 +253,7 @@ export const typeSection = {
 
     // Row 5: Text gradient — toggle + preview/preset popover + reverse
     const row5 = this._grid("26px minmax(0,1fr) 26px");
+    row5.style.marginLeft = "-26px";
     row5.appendChild(this._gradientToggle());
     row5.appendChild(this._gradientControl());
     row5.appendChild(this._gradientReverseBtn());
