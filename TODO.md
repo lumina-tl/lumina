@@ -100,5 +100,4 @@
 - [x] copying objects between pages
 - [x] add mask editing mode
 - [x] outer glow effect for text tool
-- [ ] smart object and free transform
 - [ ] testing and hunt another bugs

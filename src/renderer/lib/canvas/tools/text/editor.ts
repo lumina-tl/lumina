@@ -21,7 +21,7 @@ import {
   setFormatBarDim,
 } from "./format-bar";
 import { resolveSpans, adjustSpansOnTextChange } from "./spans";
-import { typeSection } from "../../../sidebar/type-section";
+import { typeSection } from "../../../sidebar/type-section/index";
 import type { PageLayer, Typography } from "../../../../types";
 
 export interface TextSelectionRange {

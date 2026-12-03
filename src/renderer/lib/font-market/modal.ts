@@ -19,7 +19,7 @@ import {
   internalFontName,
   reloadFonts,
 } from "../utils/font-loader";
-import { typeSection } from "../sidebar/type-section";
+import { typeSection } from "../sidebar/type-section/index";
 import { log } from "../logger";
 import type {
   FontMarketItem,

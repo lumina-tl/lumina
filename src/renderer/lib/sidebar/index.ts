@@ -6,7 +6,7 @@ import { createIcons } from "../ui/icons";
 import type { Page } from "../../types";
 import { layerListHTML, wireEvents } from "./layer-list";
 import { maskListHTML, wireMaskEvents } from "./mask-list";
-import { typeSection } from "./type-section";
+import { typeSection } from "./type-section/index";
 import { shapeSection } from "./shape-section";
 import { esc } from "./_esc";
 

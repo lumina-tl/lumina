@@ -2,7 +2,7 @@
 import { canvas } from "../../index";
 import { state } from "../../../state";
 import { imgToStage, getEditingLayerId } from "./shared";
-import { typeSection } from "../../../sidebar/type-section";
+import { typeSection } from "../../../sidebar/type-section/index";
 import { createIcons } from "../../../ui/icons";
 import { removeEditor, getEditorSelection } from "./editor";
 import { getStyleAtSelection } from "./spans";
