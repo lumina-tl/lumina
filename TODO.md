@@ -101,6 +101,7 @@
 - [x] add mask editing mode
 - [x] outer glow effect for text tool
 - [x] context menu on right-click object selection
+- [ ] generative fill ft FLUX 2 Klein 4B
 - [ ] select and copy pattern from image
 - [x] add mirror text feature
 - [ ] optimize export to psd
