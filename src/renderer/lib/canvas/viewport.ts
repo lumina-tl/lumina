@@ -237,11 +237,7 @@ export function bindPanWhenStageReady(): void {
   const s = canvas.getStage()!;
   s.on("mousedown touchstart", function (e) {
     const middleBtn = e.evt && e.evt.button === 1;
-    if (middleBtn || _isSpaceDown) {
-      // middle-mouse or space+drag pans
-    } else {
-      return;
-    }
+    if (!middleBtn && !_isSpaceDown) return;
     _panState.active = true;
     _panState.last = { x: e.evt.clientX, y: e.evt.clientY };
     const container = document.getElementById("canvas-container");

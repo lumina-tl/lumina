@@ -254,6 +254,7 @@ export function bindStageInteractions(): void {
       drag.pointsImg = [startImg];
       drag.lastClientX = clientX;
       drag.lastClientY = clientY;
+      updateAutoPanPointer(clientX, clientY);
       updatePreview(drag.mode, [pos], pos.x, pos.y);
 
       startAutoPan({
