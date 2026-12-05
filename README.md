@@ -31,6 +31,7 @@ See the [documentation website](https://lumina.navierr.dev/) for guides and deta
 - **Rich text & typography** — character-level formatting (multi-color, multi-font, weight, italic), floating formatting toolbar, rotated in-place editor matching text slant, and auto-fit sizing.
 - **Font Market & Recommendations** — built-in catalog with 47 curated manga fonts (Dialogue, Scream, Whisper, SFX) and live search across 1,960+ Google Fonts, supporting one-click in-app or system user-space installation (Windows and Linux) with instant glyph preview.
 - **Content-aware inpainting** — text-instance masking plus full-page binary text segmentation (`rfdetr_seg`), solid-color bubble fast-fill, and per-mask retry with 3 AI variants and optional blending.
+- **Generative fill** — create image content in selected areas with the optional FLUX.2 Klein 4B ONNX int4 model.
 - **Selection tools** — lasso and rectangle with multi-selection (Shift add, Alt subtract), transform controls, and quick actions (clean area / erase masks).
 - **Flexible export** — export pages to PNG, JPG, WebP, multi-page PDF documents, or layered Photoshop (PSD) files with editable text artboards.
 - **Hardware resource monitor** — real-time status bar monitor for CPU, RAM, GPU VRAM (via NVML), active models, and automatic memory-pressure LRU eviction.
@@ -152,6 +153,7 @@ The models directory is resolved in this order: the `LUMINA_MODEL_DIR` environme
 | OCR      | `ppocrv6`      | Ready           | CUDA / DirectML / CPU            | Fast multi-language text line reader           |
 | Inpaint  | `lama_manga`   | Ready (default) | CUDA or CPU (no DirectML)        | Manga-tailored resolution-preserving inpainter |
 | Inpaint  | `lama`         | Ready           | CPU only                         | Standard LaMa fallback                         |
+| Generative fill | `flux_2_klein_4b` | Optional | CUDA / DirectML / CPU | FLUX.2 Klein 4B ONNX int4; about 5 GB download |
 | Aux      | `anglenet`     | Ready (aux)     | CPU (forced)                     | Auto-measures bubble slant angle (~2 MB)       |
 
 "Ready" models are stable; "In development" models work but may still have rough edges.

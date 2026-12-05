@@ -31,6 +31,7 @@ Consulta el [sitio de documentación](https://lumina.navierr.dev/) para ver las 
 - **Texto enriquecido y tipografía** — formato por caracteres (varios colores y fuentes, peso y cursiva), barra de formato flotante, editor alineado con la inclinación del texto y ajuste automático del tamaño.
 - **Mercado de fuentes y recomendaciones** — catálogo integrado con 47 fuentes manga seleccionadas (diálogo, gritos, susurros y efectos de sonido) y búsqueda de más de 1.960 fuentes de Google, con instalación en Lumina o en el sistema para Windows y Linux y vista previa inmediata.
 - **Inpainting consciente del contenido** — máscaras por instancia de texto, segmentación binaria de todo el texto de la página (`rfdetr_seg`), relleno sólido rápido en globos uniformes y reintento por máscara con 3 variantes de IA y fusión opcional.
+- **Relleno generativo** — crea contenido en las zonas seleccionadas con el modelo opcional FLUX.2 Klein 4B ONNX int4.
 - **Herramientas de selección** — lazo y rectángulo, selección múltiple (Mayús para añadir, Alt para quitar), controles de transformación y acciones rápidas para limpiar áreas o borrar máscaras.
 - **Exportación flexible** — páginas a PNG, JPG, WebP, PDF multipágina o archivos Photoshop (PSD) con mesas de trabajo de texto editables.
 - **Monitor de recursos** — estado de CPU, RAM, VRAM de GPU mediante NVML, modelos activos y descarga automática de modelos según presión de memoria.
@@ -134,6 +135,7 @@ El directorio de modelos se determina en este orden: variable `LUMINA_MODEL_DIR`
 | OCR | `ppocrv6` | Listo | CUDA / DirectML / CPU | Lector rápido de líneas en varios idiomas |
 | Inpaint | `lama_manga` | Listo (predeterminado) | CUDA o CPU (sin DirectML) | Inpainter especializado en manga y resolución preservada |
 | Inpaint | `lama` | Listo | Solo CPU | Alternativa LaMa estándar |
+| Relleno generativo | `flux_2_klein_4b` | Opcional | CUDA / DirectML / CPU | FLUX.2 Klein 4B ONNX int4; descarga de unos 5 GB |
 | Auxiliar | `anglenet` | Listo (auxiliar) | Solo CPU | Mide automáticamente la inclinación del texto (~2 MB) |
 
 «Listo» indica modelos establecidos; «En desarrollo» indica modelos funcionales que pueden presentar casos límite.
