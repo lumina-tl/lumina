@@ -3,7 +3,7 @@ MODEL_ID = "flux_2_klein_4b"
 NAME = "FLUX.2 Klein 4B (ONNX int4)"
 MODEL_DIR_NAME = "FLUX.2-klein-4B-ONNX"
 MODEL_HUB_ID = "moonbox-dev/FLUX.2-klein-4B-ONNX"
-PREFER = "cuda"
+PREFER = "auto"
 GRAPH_FILES = [
     "int4/text_encoder/model.onnx",
     "int4/text_encoder/model.onnx.data",
