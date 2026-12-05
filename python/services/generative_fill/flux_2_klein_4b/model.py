@@ -14,7 +14,14 @@ from . import config
 ProgressCallback = Callable[[int, int, int], None] | None
 
 class InferenceSession(Protocol):
-    def run(self, output_names: list[str] | None, input_feed: dict[str, Any]) -> list[Any]: ...
+    def run(
+        self,
+        output_names: list[str] | None,
+        input_feed: dict[str, Any],
+        run_options: Any = None,
+    ) -> list[Any]: ...
+
+    def get_providers(self) -> list[str]: ...
 
 
 def _models_root() -> Path:
@@ -125,6 +132,15 @@ class Flux2Klein4BModel:
                 self._vae_stats = stats["running_mean"], stats["running_var"]
         return self._tokenizer, self._scheduler, self._vae_stats
 
+    def _run_options(self, session: InferenceSession) -> Any:
+        if "CUDAExecutionProvider" not in session.get_providers():
+            return None
+        from utils.runtime import ort
+
+        options = ort.RunOptions()
+        options.add_run_config_entry("memory.enable_memory_arena_shrinkage", "gpu:0")
+        return options
+
     def generate(self, image_path: str, boxes: list[dict], prompt: str) -> list[dict]:
         import cv2 as cv
         import numpy as np
@@ -151,8 +167,15 @@ class Flux2Klein4BModel:
         encoded = tokenizer.encode(prompt_text, add_special_tokens=False)
         input_ids = np.asarray([encoded.ids], dtype=np.int64)
         attention_mask = np.asarray([encoded.attention_mask], dtype=np.int64)
-        embeds = self._session("text_encoder").run(None, {"input_ids": input_ids, "attention_mask": attention_mask})[0]
-        self._sessions.pop("text_encoder", None)
+        encoder = self._session("text_encoder")
+        try:
+            embeds = encoder.run(
+                None,
+                {"input_ids": input_ids, "attention_mask": attention_mask},
+                run_options=self._run_options(encoder),
+            )[0]
+        finally:
+            self._sessions.pop("text_encoder", None)
         eps = json.loads((self.model_dir / "vae" / "config.json").read_text(encoding="utf-8"))["batch_norm_eps"]
         std = np.sqrt(var + eps)
         outputs = []
@@ -169,8 +192,15 @@ class Flux2Klein4BModel:
             padded_w, padded_h = (out_w + 15) // 16 * 16, (out_h + 15) // 16 * 16
             resized = cv.copyMakeBorder(resized, 0, padded_h - out_h, 0, padded_w - out_w, cv.BORDER_REFLECT_101)
             pixels = (resized.astype(np.float32).transpose(2, 0, 1)[None] / 127.5) - 1
-            vae_latents = self._session("vae_encoder").run(None, {"image": pixels.astype(np.float16)})[0].astype(np.float32)
-            self._sessions.pop("vae_encoder", None)
+            encoder = self._session("vae_encoder")
+            try:
+                vae_latents = encoder.run(
+                    None,
+                    {"image": pixels.astype(np.float16)},
+                    run_options=self._run_options(encoder),
+                )[0].astype(np.float32)
+            finally:
+                self._sessions.pop("vae_encoder", None)
             ref = ((patchify(vae_latents) - mean) / std).reshape(1, 128, -1).transpose(0, 2, 1).astype(np.float16)
             latent_h, latent_w = padded_h // 16, padded_w // 16
             count = latent_h * latent_w
@@ -182,14 +212,30 @@ class Flux2Klein4BModel:
             steps = 4
             schedule = np.append(sigmas(steps, scheduler_config, count), 0.0)
             transformer = self._session("transformer")
-            for step in range(steps):
-                current = np.concatenate([latent.astype(np.float16), ref], axis=1)
-                timestep = np.array([schedule[step]], dtype=np.float16)
-                noise = transformer.run(None, {"hidden_states": current, "encoder_hidden_states": embeds, "timestep": timestep, "img_ids": image_ids, "txt_ids": text_ids})[0][:, :count].astype(np.float32)
-                latent += (schedule[step + 1] - schedule[step]) * noise
+            try:
+                run_options = self._run_options(transformer)
+                for step in range(steps):
+                    current = np.concatenate([latent.astype(np.float16), ref], axis=1)
+                    timestep = np.array([schedule[step]], dtype=np.float16)
+                    noise = transformer.run(
+                        None,
+                        {"hidden_states": current, "encoder_hidden_states": embeds, "timestep": timestep, "img_ids": image_ids, "txt_ids": text_ids},
+                        run_options=run_options,
+                    )[0][:, :count].astype(np.float32)
+                    latent += (schedule[step + 1] - schedule[step]) * noise
+            finally:
+                self._sessions.pop("transformer", None)
             packed = latent.transpose(0, 2, 1).reshape(1, 128, latent_h, latent_w)
             decoded = unpatchify(packed * std + mean)
-            generated = self._session("vae_decoder").run(None, {"latents": decoded.astype(np.float16)})[0][0].transpose(1, 2, 0)
+            decoder = self._session("vae_decoder")
+            try:
+                generated = decoder.run(
+                    None,
+                    {"latents": decoded.astype(np.float16)},
+                    run_options=self._run_options(decoder),
+                )[0][0].transpose(1, 2, 0)
+            finally:
+                self._sessions.pop("vae_decoder", None)
             generated = np.clip((generated.astype(np.float32) + 1) * 127.5, 0, 255).astype(np.uint8)
             generated = cv.resize(generated, (padded_w, padded_h), interpolation=cv.INTER_LANCZOS4)
             generated = cv.resize(generated[:out_h, :out_w], (crop_w, crop_h), interpolation=cv.INTER_LANCZOS4)

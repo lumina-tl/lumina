@@ -30,6 +30,27 @@ def test_empty_flux_session_cache_is_not_reported_as_loaded():
     assert not _is_model_loaded(model)
 
 
+def test_flux_arena_shrinkage_is_enabled_only_for_cuda(monkeypatch):
+    from services.generative_fill.flux_2_klein_4b.model import Flux2Klein4BModel
+    import utils.runtime
+
+    calls = []
+
+    class RunOptions:
+        def add_run_config_entry(self, key, value):
+            calls.append((key, value))
+
+    class Ort:
+        pass
+
+    Ort.RunOptions = RunOptions
+    monkeypatch.setattr(utils.runtime, "ort", Ort)
+    model = Flux2Klein4BModel()
+    assert model._run_options(type("Session", (), {"get_providers": lambda self: ["CPUExecutionProvider"]})()) is None
+    assert model._run_options(type("Session", (), {"get_providers": lambda self: ["CUDAExecutionProvider"]})()) is not None
+    assert calls == [("memory.enable_memory_arena_shrinkage", "gpu:0")]
+
+
 def test_bundled_vae_stats_are_valid():
     import numpy as np
     sidecar = Path(__file__).resolve().parents[1] / "services" / "generative_fill" / "flux_2_klein_4b" / config.SIDECAR_STATS
