@@ -123,10 +123,23 @@ class InpaintResponse(BaseModel):
     patches: list[InpaintPatch]
 
 
+class GenerativeFillRequest(BaseModel):
+    imagePath: str
+    boxes: list[Bbox] = Field(min_length=1, max_length=32)
+    prompt: str = Field(min_length=1, max_length=2000)
+    model: str = "flux_2_klein_4b"
+
+class GenerativeFillResult(BaseModel):
+    bbox: Bbox
+    imagePath: str
+
+class GenerativeFillResponse(BaseModel):
+    results: list[GenerativeFillResult]
+
 class ModelInfo(BaseModel):
-    id: str  # "detect" | "ocr" | inpaint registry key ("lama")
+    id: str  # registered model id
     name: str  # display name
-    kind: str  # "detect" | "ocr" | "inpaint"
+    kind: str  # "detect" | "ocr" | "inpaint" | "generative_fill"
     status: str = "ready"  # "ready" | "dev" — dev = in development, still usable
     ready: bool
     size: int | None = None  # bytes of installed weights; None if not installed

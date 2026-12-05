@@ -211,7 +211,7 @@ function main() {
           "-c",
           "import os, sys; " +
             "sys.path[:0] = os.environ['LUMINA_PYTHONPATH'].split(os.pathsep); " +
-            "import fastapi, uvicorn, cv2, PIL, numpy, yaml, openai, onnxruntime as ort; " +
+            "import fastapi, uvicorn, cv2, PIL, numpy, yaml, openai, tokenizers, onnxruntime as ort; " +
             "print(ort.__version__)",
         ],
         {
@@ -229,7 +229,7 @@ function main() {
           "-c",
           "import os, sys; " +
             "sys.path[:0] = os.environ['LUMINA_PYTHONPATH'].split(os.pathsep); " +
-            "import fastapi, uvicorn, cv2, PIL, numpy, yaml, openai; " +
+            "import fastapi, uvicorn, cv2, PIL, numpy, yaml, openai, tokenizers; " +
             "print('backend imports ok')",
         ],
         {

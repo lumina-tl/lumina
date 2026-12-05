@@ -356,6 +356,7 @@ async function main() {
   // sanity checks
   const checks = [
     [path.join(out, "backend", "run_backend.py"), "run_backend.py"],
+    [path.join(out, "backend", "prompts", "generative-fill-default.md"), "generative-fill prompt"],
     [path.join(out, "7zr.exe"), "7zr.exe extractor"],
   ];
   if (bundled) {

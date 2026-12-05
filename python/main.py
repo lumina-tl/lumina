@@ -32,6 +32,8 @@ from schemas import (
     InpaintPatch,
     InpaintRequest,
     InpaintResponse,
+    GenerativeFillRequest,
+    GenerativeFillResponse,
     SystemResourcesResponse,
     UnloadModelsRequest,
     MemoryBudgetRequest,
@@ -158,10 +160,12 @@ def _register_models() -> None:
     from services.detect import unload_models as unload_detect
     from services.ocr import unload_models as unload_ocr
     from services.inpaint import unload_models as unload_inpaint
+    from services.generative_fill import unload_models as unload_generative_fill
 
     _tracker.register("detect", unload_detect)
     _tracker.register("ocr", unload_ocr)
     _tracker.register("inpaint", unload_inpaint)
+    _tracker.register("generative_fill", unload_generative_fill)
 
 def _keep_one_hot(kind: str) -> None:
     """Touch model kind and evict idle ones if memory is under pressure.
@@ -424,10 +428,31 @@ def inpaint_stream(req: InpaintRequest):
     return StreamingResponse(generate(), media_type="application/x-ndjson")
 
 
+@app.post("/generative-fill", response_model=GenerativeFillResponse)
+def generative_fill(req: GenerativeFillRequest):
+    from services import generative_fill as service
+
+    model = service.MODELS.get(req.model)
+    if model is None:
+        raise HTTPException(status_code=400, detail=f"Unknown generative-fill model: {req.model}")
+    try:
+        for box in req.boxes:
+            if box.w < 1 or box.h < 1:
+                raise ValueError("Fill regions must have positive dimensions")
+        results = model.generate(req.imagePath, [box.model_dump() for box in req.boxes], req.prompt)
+        _keep_one_hot("generative_fill")
+        return GenerativeFillResponse.model_validate({"results": results})
+    except (FileNotFoundError, ValueError) as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+    except Exception as e:
+        log.error(f"Generative fill failed: {e}")
+        raise HTTPException(status_code=500, detail=f"Generative fill failed: {e}") from e
+
 def _all_model_infos() -> list[dict]:
     from services.detect import get_models_info as detect_infos
     from services.ocr import get_models_info as ocr_infos
     from services.inpaint import get_models_info as inpaint_infos
+    from services.generative_fill import get_models_info as generative_fill_infos
     from services import anglenet
 
     aux = {
@@ -439,7 +464,7 @@ def _all_model_infos() -> list[dict]:
         "size": anglenet.size(),
         "prefer": "cpu",
     }
-    return detect_infos() + ocr_infos() + inpaint_infos() + [aux]
+    return detect_infos() + ocr_infos() + inpaint_infos() + generative_fill_infos() + [aux]
 
 
 @app.get("/models", response_model=ModelStatus)
@@ -464,6 +489,7 @@ def model_download(req: ModelDownloadRequest):
     from services import detect as detect_service
     from services import ocr as ocr_service
     from services import inpaint as inpaint_service
+    from services import generative_fill as generative_fill_service
 
     if _download_state["running"]:
         return {"status": "started"}
@@ -508,6 +534,16 @@ def model_download(req: ModelDownloadRequest):
         model = inpaint_service.MODELS[name]
         if not model.is_ready():
             targets.append(("inpaint", lambda m=model: m.download(_cb)))
+
+    generative_ids = (
+        list(generative_fill_service.MODELS)
+        if _wants("generative_fill")
+        else [x for x in (want or []) if x in generative_fill_service.MODELS]
+    )
+    for name in generative_ids:
+        model = generative_fill_service.MODELS[name]
+        if not model.is_ready():
+            targets.append(("generative_fill", lambda m=model: m.download(_cb)))
 
     from services import anglenet
 
@@ -570,11 +606,12 @@ def model_delete(req: ModelDeleteRequest):
         raise HTTPException(status_code=409, detail="A model download is active")
 
     import shutil
+    from services.detect.base import _models_dir
     from services import anglenet
     from services import detect as detect_service
     from services import inpaint as inpaint_service
     from services import ocr as ocr_service
-    from services.detect.base import _models_dir
+    from services import generative_fill as generative_fill_service
 
     target: Path | None = None
     unload: Callable[[], None] | None = None
@@ -591,6 +628,10 @@ def model_delete(req: ModelDeleteRequest):
         inp_m = inpaint_service.MODELS[req.modelId]
         target = inp_m.model_path
         unload = inp_m.unload
+    elif req.modelId in generative_fill_service.MODELS:
+        gen_m = generative_fill_service.MODELS[req.modelId]
+        target = gen_m.model_dir
+        unload = gen_m.unload
     elif req.modelId == "anglenet":
         target = anglenet.model_dir(_models_dir())
         unload = anglenet.unload
@@ -626,7 +667,7 @@ def model_delete(req: ModelDeleteRequest):
 def _is_model_loaded(m: Any) -> bool:
     return any(
         getattr(m, attr, None) is not None
-        for attr in ("_session", "_enc", "_vis")
+        for attr in ("_session", "_sessions", "_enc", "_vis")
     )
 
 
@@ -649,6 +690,13 @@ def _get_loaded_models() -> list[dict[str, str]]:
     try:
         from services import inpaint as inpaint_service
         for model_id, m in inpaint_service.MODELS.items():
+            if _is_model_loaded(m):
+                loaded.append({"id": model_id, "name": m.name or model_id})
+    except Exception:
+        pass
+    try:
+        from services import generative_fill as generative_fill_service
+        for model_id, m in generative_fill_service.MODELS.items():
             if _is_model_loaded(m):
                 loaded.append({"id": model_id, "name": m.name or model_id})
     except Exception:
@@ -686,6 +734,7 @@ def system_unload_models(req: UnloadModelsRequest = Body(default_factory=UnloadM
         from services import detect as detect_service
         from services import inpaint as inpaint_service
         from services import ocr as ocr_service
+        from services import generative_fill as generative_fill_service
 
         model_id = req.modelId
         kind: str | None = None
@@ -703,6 +752,10 @@ def system_unload_models(req: UnloadModelsRequest = Body(default_factory=UnloadM
         elif model_id in inpaint_service.MODELS:
             kind = "inpaint"
             models_map = inpaint_service.MODELS
+            unload = models_map[model_id].unload
+        elif model_id in generative_fill_service.MODELS:
+            kind = "generative_fill"
+            models_map = generative_fill_service.MODELS
             unload = models_map[model_id].unload
         elif model_id == "anglenet":
             unload = anglenet.unload
@@ -732,6 +785,12 @@ def system_unload_models(req: UnloadModelsRequest = Body(default_factory=UnloadM
     try:
         from services import inpaint as inpaint_service
         inpaint_service.unload_models()
+        count += 1
+    except Exception:
+        pass
+    try:
+        from services import generative_fill as generative_fill_service
+        generative_fill_service.unload_models()
         count += 1
     except Exception:
         pass
