@@ -4425,6 +4425,23 @@ body.resizing-row {
   gap: 8px;
 }
 
+.custom-dialog-input {
+  width: 100%;
+  min-height: 92px;
+  resize: vertical;
+  padding: 9px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.2);
+  color: var(--color-text-primary);
+  font: inherit;
+  line-height: 1.45;
+}
+.custom-dialog-input:focus-visible {
+  outline: 2px solid #569cd6;
+  outline-offset: 2px;
+}
+
 .custom-dialog-card .btn {
   padding: 5px 14px;
   border-radius: 6px;
@@ -4440,6 +4457,258 @@ body.resizing-row {
 .dialog-btn-danger:hover {
   background: rgba(233, 69, 96, 0.22);
   border-color: rgba(233, 69, 96, 0.5);
+  color: #fff;
+}
+
+/* ── Generative Fill prompt panel (pipeline-bar pill style) ── */
+.gf-prompt-panel {
+  position: absolute;
+  z-index: 60;
+  width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  background: rgba(30, 30, 30, 0.88);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(0, 0, 0, 0.2);
+  pointer-events: auto;
+  user-select: none;
+}
+.gf-panel-header {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  cursor: grab;
+  touch-action: none;
+}
+.gf-panel-header .gf-spark {
+  position: static;
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  margin-right: 4px;
+}
+.gf-panel-header .gf-spark i {
+  width: 13px;
+  height: 13px;
+}
+.gf-panel-header:active {
+  cursor: grabbing;
+}
+.gf-panel-grip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 22px;
+  color: #6a6a6a;
+  border-radius: 4px;
+  transition:
+    color 0.15s,
+    background 0.15s;
+}
+.gf-panel-grip:hover {
+  color: #d4d4d4;
+  background: rgba(255, 255, 255, 0.05);
+}
+.gf-panel-grip i {
+  width: 13px;
+  height: 13px;
+}
+.gf-panel-title {
+  flex: 1;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #d4d4d4;
+}
+.gf-panel-close {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #969696;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.gf-panel-close:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+.gf-panel-close i {
+  width: 13px;
+  height: 13px;
+}
+
+/* Row 1 — optional idea row (hidden until ✨ opens it) */
+.gf-idea-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 6px;
+  border: 1px dashed rgba(255, 255, 255, 0.14);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.03);
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.gf-idea-row:hover {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+.gf-idea-row[hidden] {
+  display: none;
+}
+.gf-idea-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: #d4d4d4;
+  font: inherit;
+  font-size: 0.68rem;
+}
+.gf-idea-input:focus-visible {
+  outline: none;
+}
+.gf-idea-input::placeholder {
+  color: #6a6a6a;
+}
+.gf-idea-go {
+  padding: 3px 9px;
+  border: none;
+  border-radius: 5px;
+  background: #e94560;
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s;
+}
+.gf-idea-go:hover {
+  background: #ff5c75;
+}
+.gf-idea-go:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+.gf-idea-error {
+  flex-basis: 100%;
+  font-size: 0.62rem;
+  color: #ff5c75;
+}
+
+/* Row 2 — main prompt */
+.gf-prompt-wrap {
+  position: relative;
+}
+.gf-spark {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.04);
+  color: #8a8a8a;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.gf-spark:hover {
+  background: rgba(233, 69, 96, 0.25);
+  color: #ff7b92;
+}
+.gf-spark:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+.gf-spark.is-busy i {
+  animation: spin 1s linear infinite;
+}
+.gf-spark i {
+  width: 13px;
+  height: 13px;
+}
+.gf-prompt-input {
+  width: 100%;
+  min-height: 38px;
+  max-height: 180px;
+  overflow-y: hidden;
+  overscroll-behavior: contain;
+  resize: vertical;
+  padding: 7px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.03);
+  color: #d4d4d4;
+  font: inherit;
+  font-size: 0.7rem;
+  line-height: 1.45;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.gf-prompt-input:hover {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+.gf-prompt-input:focus-visible {
+  outline: none;
+  border-color: rgba(233, 69, 96, 0.5);
+  background: rgba(255, 255, 255, 0.05);
+}
+.gf-panel-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.gf-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: #d4d4d4;
+  font-size: 0.68rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    color 0.15s,
+    background 0.15s;
+}
+.gf-btn:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.05);
+}
+.gf-btn-primary {
+  background: #e94560;
+  color: #fff;
+  font-weight: 600;
+}
+.gf-btn-primary:hover {
+  background: #ff5c75;
   color: #fff;
 }
 

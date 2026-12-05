@@ -4,6 +4,12 @@ export interface ProjectMaskData {
   bbox: { x: number; y: number; w: number; h: number };
   sourceBox?: { x: number; y: number; w: number; h: number };
   sourceType?: string;
+  kind?: "inpaint" | "generative-fill";
+  prompt?: string;
+  selectionShapes?: Array<
+    | { kind: "rect"; x: number; y: number; w: number; h: number }
+    | { kind: "polygon"; points: Array<{ x: number; y: number }> }
+  >;
   imagePath: string;
   visible: boolean;
   opacity: number;

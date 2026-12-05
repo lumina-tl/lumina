@@ -116,7 +116,20 @@ function maskRowHTML(page: Page, mask: InpaintMask, idx: number): string {
     '" alt="">' +
     '<div class="layer-name-wrap">' +
     '<span class="layer-name">' +
-    esc(i18n.t("masks.name", { index: idx + 1 })) +
+    esc(
+      mask.kind === "generative-fill"
+        ? i18n.t("masks.generativeFillName", {
+            index:
+              page.inpaintMasks
+                .slice(0, idx + 1)
+                .filter((item) => item.kind === "generative-fill").length,
+          })
+        : i18n.t("masks.name", {
+            index: page.inpaintMasks
+              .slice(0, idx + 1)
+              .filter((item) => item.kind !== "generative-fill").length,
+          }),
+    ) +
     "</span>" +
     (selected
       ? '<div class="mask-opacity-line">' +
@@ -164,24 +177,43 @@ export function wireMaskEvents(): void {
       event.preventDefault();
       event.stopPropagation();
       const id = el.getAttribute("data-mask-id") as string;
-      if (page) {
-        page._selectedMaskId = id;
-        sidebar.render();
-      }
+      if (!page) return;
+      page._selectedMaskId = id;
+      sidebar.render();
       contextMenu.show(event.clientX, event.clientY, [
         {
-          labelKey: "masks.retryInpaint",
+          label:
+            page.inpaintMasks.find((mask) => mask.id === id)?.kind ===
+            "generative-fill"
+              ? i18n.t("masks.regenerateFill")
+              : i18n.t("masks.retryInpaint"),
           action: () => {
-            void import("../pipeline/inpaint").then(({ inpaint }) =>
-              inpaint.retryMask(id),
-            ).catch((error: unknown) => {
-              ui.toast(
-                error instanceof Error
-                  ? error.message
-                  : i18n.t("masks.retryFailed"),
-                "error",
-              );
-            });
+            const mask = page.inpaintMasks.find((item) => item.id === id);
+            if (mask?.kind === "generative-fill") {
+              void import("../pipeline/generative-fill")
+                .then(({ generativeFill }) =>
+                  generativeFill.regenerate(mask.id, mask.prompt ?? ""),
+                )
+                .catch((error: unknown) => {
+                  ui.toast(
+                    error instanceof Error
+                      ? error.message
+                      : i18n.t("generativeFill.failed"),
+                    "error",
+                  );
+                });
+            } else {
+              void import("../pipeline/inpaint")
+                .then(({ inpaint }) => inpaint.retryMask(id))
+                .catch((error: unknown) => {
+                  ui.toast(
+                    error instanceof Error
+                      ? error.message
+                      : i18n.t("masks.retryFailed"),
+                    "error",
+                  );
+                });
+            }
           },
         },
       ]);

@@ -342,6 +342,31 @@ def translate(req: TranslateRequest):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@app.post("/generative-fill/prompt")
+def generative_fill_prompt(req: dict):
+    idea = str(req.get("idea", "")).strip()
+    if not idea:
+        raise HTTPException(status_code=400, detail="Prompt idea cannot be empty")
+    config = req.get("config") or {}
+    provider = config.get("provider", "unknown")
+    log.debug(f"Generative fill prompt request: provider={provider}, idea_chars={len(idea)}")
+    try:
+        from services.translate import translate_text, TranslateError
+        config = {**config, "llmInstruction": ""}
+        prompt_file = Path(__file__).resolve().parent / "prompts" / "generative-fill-prompt-generator.md"
+        instruction = prompt_file.read_text(encoding="utf-8").replace("{{prompt}}", idea)
+        config["llmInstruction"] = instruction
+        generated = translate_text(idea, {**config, "targetLang": "English"}).strip()
+        if not generated:
+            raise TranslateError("Prompt generator returned empty text")
+        log.debug(f"Generative fill prompt generated: provider={provider}, result_chars={len(generated)}")
+        return {"prompt": generated}
+    except HTTPException:
+        raise
+    except Exception as e:
+        log.error(f"Generative fill prompt failed: provider={provider}, error={e}")
+        raise HTTPException(status_code=502, detail=f"Prompt generation failed: {e}")
+
 @app.post("/inpaint", response_model=InpaintResponse)
 def inpaint(req: InpaintRequest):
     if not Path(req.imagePath).is_file():
@@ -665,10 +690,11 @@ def model_delete(req: ModelDeleteRequest):
 
 
 def _is_model_loaded(m: Any) -> bool:
-    return any(
-        getattr(m, attr, None) is not None
-        for attr in ("_session", "_sessions", "_enc", "_vis")
-    )
+    for attr in ("_session", "_sessions", "_enc", "_vis"):
+        value = vars(m).get(attr)
+        if value is not None and (not isinstance(value, (dict, list, set, tuple)) or value):
+            return True
+    return False
 
 
 def _get_loaded_models() -> list[dict[str, str]]:

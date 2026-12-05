@@ -18,6 +18,18 @@ def test_model_registry_uses_existing_flux_files(monkeypatch, tmp_path):
     assert config.MODEL_ID == "flux_2_klein_4b"
 
 
+def test_empty_flux_session_cache_is_not_reported_as_loaded():
+    from main import _is_model_loaded
+    from services.generative_fill.flux_2_klein_4b.model import Flux2Klein4BModel
+
+    model = Flux2Klein4BModel()
+    assert not _is_model_loaded(model)
+    model._sessions["transformer"] = object()
+    assert _is_model_loaded(model)
+    model.unload()
+    assert not _is_model_loaded(model)
+
+
 def test_bundled_vae_stats_are_valid():
     import numpy as np
     sidecar = Path(__file__).resolve().parents[1] / "services" / "generative_fill" / "flux_2_klein_4b" / config.SIDECAR_STATS

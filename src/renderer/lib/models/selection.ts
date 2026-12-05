@@ -23,8 +23,11 @@ export function selectedReady(kind: string): boolean {
   return !!m && m.ready;
 }
 
-/** Every pipeline model has its selected model installed. */
+/** Required pipelines are ready; optional model kinds don't block app readiness. */
 export function allReady(): boolean {
-  const kinds = new Set(s.models.map((m) => m.kind).filter((k) => k !== "aux"));
-  return kinds.size > 0 && Array.from(kinds).every((k) => selectedReady(k));
+  const optionalKinds = new Set(["generative_fill"]);
+  const kinds = new Set(
+    s.models.map((m) => m.kind).filter((kind) => kind !== "aux" && !optionalKinds.has(kind)),
+  );
+  return kinds.size > 0 && Array.from(kinds).every((kind) => selectedReady(kind));
 }

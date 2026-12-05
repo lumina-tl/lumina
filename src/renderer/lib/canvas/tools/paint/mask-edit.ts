@@ -134,7 +134,18 @@ function _syncBar(
 
   const badge = document.createElement("span");
   badge.className = "selectool-bar-count";
-  badge.textContent = i18n.t("masks.name", { index: maskIdx + 1 });
+  badge.textContent = i18n.t(
+    mask.kind === "generative-fill" ? "masks.generativeFillName" : "masks.name",
+    {
+      index: page.inpaintMasks
+        .slice(0, maskIdx + 1)
+        .filter((item) =>
+          mask.kind === "generative-fill"
+            ? item.kind === "generative-fill"
+            : item.kind !== "generative-fill",
+        ).length,
+    },
+  );
   bar.appendChild(badge);
 
   const overlayBtn = _mkBtn(
@@ -154,9 +165,14 @@ function _syncBar(
     null,
     "selectool-bar-btn",
     () => {
-      void import("../../../pipeline/inpaint")
-        .then(({ inpaint }) => inpaint.retryMask(mask.id))
-        .catch((error: unknown) => {
+      void (mask.kind === "generative-fill"
+        ? import("../../../pipeline/generative-fill").then(({ generativeFill }) =>
+            generativeFill.regenerate(mask.id, mask.prompt ?? ""),
+          )
+        : import("../../../pipeline/inpaint").then(({ inpaint }) =>
+            inpaint.retryMask(mask.id),
+          )
+      ).catch((error: unknown) => {
           ui.toast(
             error instanceof Error
               ? error.message
@@ -165,7 +181,9 @@ function _syncBar(
           );
         });
     },
-    i18n.t("masks.retryInpaint"),
+    i18n.t(
+      mask.kind === "generative-fill" ? "masks.regenerateFill" : "masks.retryInpaint",
+    ),
   );
   bar.appendChild(retryBtn);
 

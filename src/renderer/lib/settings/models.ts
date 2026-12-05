@@ -1,6 +1,5 @@
 /* ── Settings: Models tab — model management ──
- * A segmented tab bar (Text Detection | OCR | Inpainting) switches between
- * category panels. Each panel is a sidebar + workspace layout: the model
+ * A segmented tab bar switches between model category panels. Each panel is a sidebar + workspace layout: the model
  * list is a full-height nav column on the left (scrolls when long), and the
  * selected model's description fills the remaining space on the right with
  * a footer pinned at the bottom — no wasted vertical space.
@@ -25,6 +24,7 @@ const SECTIONS: Array<[string, string]> = [
   ["detect", "models.sectionDetect"],
   ["ocr", "models.sectionOcr"],
   ["inpaint", "models.sectionInpaint"],
+  ["generative_fill", "models.sectionGenerativeFill"],
 ];
 
 /** Kind of the currently visible panel — preserved across refresh(). */

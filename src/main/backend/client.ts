@@ -1,5 +1,6 @@
 /** Backend HTTP client — GET/POST to Python backend. */
 import http from "http";
+import { log } from "../core/logger";
 
 export const BACKEND_PORT = parseInt(
   process.env.LUMINA_BACKEND_PORT || "8765",
@@ -28,6 +29,7 @@ export function apiGet(endpoint: string): Promise<unknown> {
       `http://127.0.0.1:${BACKEND_PORT}${endpoint}`,
       async (res) => {
         const body = await collect(res);
+        log.debug(`API POST ${endpoint} -> HTTP ${res.statusCode}`, "backend");
         try {
           resolve(parseJson(body, endpoint));
         } catch (e) {

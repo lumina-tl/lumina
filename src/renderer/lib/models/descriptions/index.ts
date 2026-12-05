@@ -10,12 +10,14 @@ export type ModelDescMap = Record<string, ModelDesc>;
 import { DETECT_DESCS } from "./detect";
 import { OCR_DESCS } from "./ocr";
 import { INPAINT_DESCS } from "./inpaint";
+import { GENERATIVE_FILL_DESCS } from "./generative-fill";
 import { describeGpu as _describeGpu } from "./gpu";
 
 const ALL: ModelDescMap = {
   ...DETECT_DESCS,
   ...OCR_DESCS,
   ...INPAINT_DESCS,
+  ...GENERATIVE_FILL_DESCS,
   anglenet: {
     en: `AngleNet estimates the slant of text inside a detected text box. The app uses that angle to rotate translated text so it follows the original lettering on the page.
 
@@ -54,6 +56,7 @@ export const DEFAULT_MODELS: Record<string, string> = {
   detect: "rtdetr",
   ocr: "baberu",
   inpaint: "lama_manga",
+  generative_fill: "flux_2_klein_4b",
 };
 
 /** Default model id for a kind; "" when none. */
@@ -67,6 +70,7 @@ export const RECOMMENDED: Record<string, string> = {
   detect: "rfdetr_seg",
   ocr: "baberu",
   inpaint: "lama_manga",
+  generative_fill: "flux_2_klein_4b",
 };
 
 /** Recommended model id for a kind; "" when none. */

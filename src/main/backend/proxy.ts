@@ -1,6 +1,7 @@
 /** API proxy — forwards renderer apiPost to backend. */
 import { IPC } from "../../shared/bridge";
 import { apiPost, apiPostStream } from "./client";
+import { log } from "../core/logger";
 import { handle, send, windowFromEvent } from "../core/ipc";
 
 export function registerApiHandlers(): void {
@@ -8,6 +9,7 @@ export function registerApiHandlers(): void {
     try {
       return await apiPost(endpoint, body);
     } catch (err) {
+      log.error(`API proxy POST ${endpoint} failed: ${err instanceof Error ? err.message : String(err)}`, "backend");
       return { error: true, message: String(err) };
     }
   });

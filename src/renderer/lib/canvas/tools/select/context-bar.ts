@@ -16,6 +16,8 @@ import { refreshOverlay } from "./render";
 import { toDetection } from "./actions/to-detection";
 import { toForeground } from "./actions/to-foreground";
 import { inpaint } from "../../../pipeline/inpaint";
+import { selectedReady } from "../../../models/selection";
+import { settings } from "../../../settings";
 
 let _bar: HTMLDivElement | null = null;
 
@@ -111,6 +113,25 @@ export function showContextBar(): void {
           hideContextBar();
         });
       },
+    ),
+  );
+
+  // Generate within selection; compositing retains the original selection boundary.
+  bar.appendChild(
+    _mkBtn(
+      "sparkles",
+      i18n.t("selectool.generativeFill"),
+      "selectool-bar-btn",
+      () => {
+        if (!selectedReady("generative_fill")) {
+          settings.open("models");
+          return;
+        }
+        void import("../../../pipeline/generative-fill").then(({ generativeFill }) => generativeFill.run());
+      },
+      selectedReady("generative_fill")
+        ? undefined
+        : i18n.t("models.generativeFillMissingHint"),
     ),
   );
 

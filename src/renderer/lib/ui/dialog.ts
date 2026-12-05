@@ -22,6 +22,13 @@ export interface ShowDialogOptions<T = unknown> {
   buttons: DialogButton<T>[];
   cancelValue?: T;
   splitActions?: boolean;
+  input?: {
+    placeholder: string;
+    value?: string;
+    required?: boolean;
+    maxLength?: number;
+  };
+  className?: string;
 }
 
 export interface ConfirmOptions {
@@ -59,7 +66,7 @@ export function showDialog<T = unknown>(options: ShowDialogOptions<T>): Promise<
 
   return new Promise<T>((resolve) => {
     const overlay = document.createElement("div");
-    overlay.className = "custom-dialog-overlay";
+    overlay.className = `custom-dialog-overlay${options.className ? ` ${options.className}` : ""}`;
     overlay.id = "custom-dialog-overlay";
 
     const type = options.type || "info";
@@ -103,6 +110,24 @@ export function showDialog<T = unknown>(options: ShowDialogOptions<T>): Promise<
       detailEl.textContent = options.detail;
       content.appendChild(detailEl);
     }
+    let dialogInput: HTMLTextAreaElement | null = null;
+    if (options.input) {
+      const field = document.createElement("textarea");
+      field.className = "custom-dialog-input";
+      field.placeholder = options.input.placeholder;
+      field.value = options.input.value ?? "";
+      field.maxLength = options.input.maxLength ?? 2000;
+      field.required = options.input.required ?? false;
+      field.setAttribute("aria-label", options.input.placeholder);
+      dialogInput = field;
+      field.addEventListener("keydown", (event) => {
+        if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+          event.preventDefault();
+          actions.querySelector<HTMLButtonElement>(".btn.primary")?.click();
+        }
+      });
+      content.appendChild(field);
+    }
     body.appendChild(content);
     card.appendChild(body);
 
@@ -123,7 +148,11 @@ export function showDialog<T = unknown>(options: ShowDialogOptions<T>): Promise<
 
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
-        closeDialog(btnDef.value);
+        if (btnDef.value === "__submit__" && dialogInput?.required && !dialogInput.value.trim()) {
+          dialogInput.focus();
+          return;
+        }
+        closeDialog((dialogInput && btnDef.value === "__submit__" ? dialogInput.value : btnDef.value) as T);
       });
 
       if (btnDef.autoFocus && !focusedBtn) {
@@ -215,11 +244,9 @@ export function showDialog<T = unknown>(options: ShowDialogOptions<T>): Promise<
     });
 
     setTimeout(() => {
-      if (focusedBtn) {
-        focusedBtn.focus();
-      } else if (createdButtons.length > 0) {
-        createdButtons[createdButtons.length - 1].focus();
-      }
+      if (dialogInput) dialogInput.focus();
+      else if (focusedBtn) focusedBtn.focus();
+      else if (createdButtons.length > 0) createdButtons[createdButtons.length - 1].focus();
     }, 50);
   });
 }

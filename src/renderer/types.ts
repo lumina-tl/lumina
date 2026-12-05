@@ -227,6 +227,12 @@ export interface InpaintMask {
   /** Original text box and class used to generate this patch. */
   sourceBox?: BBox;
   sourceType?: string;
+  kind?: "inpaint" | "generative-fill";
+  prompt?: string;
+  selectionShapes?: Array<
+    | { kind: "rect"; x: number; y: number; w: number; h: number }
+    | { kind: "polygon"; points: Array<{ x: number; y: number }> }
+  >;
   /** Absolute path to the RGBA patch PNG (RGB=result, A=feathered mask) */
   imagePath: string;
   visible: boolean;
