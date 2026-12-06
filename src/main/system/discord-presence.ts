@@ -28,10 +28,16 @@ function setStatus(next: Status): void { status = next; publish(); }
 function stopRetry(): void { if (retry) clearTimeout(retry); retry = null; }
 function updateActivity(): void {
   if (status !== "connected" || !client?.user) return;
-  const activity = mode === "detailed"
-    ? { name: "Lumina", details: context.project || "Using Lumina", state: [context.file, context.activity].filter(Boolean).join(" · ") || "Working" }
-    : { name: "Lumina", details: "Using Lumina" };
-  void client.user.setActivity(activity).catch((error) => log.warn(`Discord activity update failed: ${error}`, "discord"));
+  const activity = context.activity === "Translating"
+    ? "Translating manga"
+    : context.activity === "Editing"
+      ? "Editing manga pages"
+      : "Working in Lumina";
+  const details = mode === "detailed" ? context.project || "Working in Lumina" : activity;
+  const state = mode === "detailed"
+    ? [context.file, context.activity === "Translating" ? "Translating manga" : context.activity ? "Editing manga pages" : undefined].filter(Boolean).join(" · ")
+    : undefined;
+  void client.user.setActivity({ name: "Lumina", details, state }).catch((error) => log.warn(`Discord activity update failed: ${error}`, "discord"));
 }
 async function connect(): Promise<void> {
   if (!enabled || connecting || status === "connected") return;

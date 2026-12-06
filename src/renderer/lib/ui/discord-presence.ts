@@ -28,11 +28,10 @@ function syncContext(): void {
 function render(): void {
   const button = document.getElementById("status-discord");
   if (!button) return;
-  const icons: Record<PresenceStatus, string> = { disabled: "gamepad-2", connecting: "loader-circle", connected: "gamepad-2", offline: "gamepad-2" };
   button.dataset.status = current.status;
   button.title = `Discord: ${STATUS_LABELS[current.status]}`;
   button.setAttribute("aria-label", `Discord Rich Presence: ${current.status}`);
-  button.innerHTML = `<i data-lucide="${icons[current.status]}" class="w-3.5 h-3.5${current.status === "connecting" ? " animate-spin" : ""}"></i>`;
+  button.innerHTML = `<i data-lucide="gamepad-2" class="w-4 h-4"></i>${current.status === "connecting" ? '<i data-lucide="loader-circle" class="discord-connecting-indicator"></i>' : ""}`;
   createIcons({ root: button });
 }
 function openDetails(): void {
@@ -59,7 +58,7 @@ function openDetails(): void {
   const statusLabel = canToggleConnection
     ? `<button id="discord-status-action" class="discord-presence-status-action" type="button">${STATUS_LABELS[current.status]}</button>`
     : `<strong data-status="${current.status}">${STATUS_LABELS[current.status]}</strong>`;
-  modal.innerHTML = `<div class="discord-presence-head"><i data-lucide="${current.status === "connecting" ? "loader-circle" : "gamepad-2"}" class="w-3.5 h-3.5"></i><span>Discord Activity</span></div><div class="discord-presence-row"><span>Status</span>${statusLabel}</div><div class="discord-presence-row"><span>Mode</span><span>${current.mode === "general" ? "General" : "Detailed"}</span></div><div class="discord-presence-row"><span>Attempts</span><span>${current.attempts}/3</span></div><div class="discord-presence-row"><span>Last connected</span><span>${current.lastConnected ? new Date(current.lastConnected).toLocaleTimeString() : "Never"}</span></div>`;
+  modal.innerHTML = `<div class="discord-presence-head"><span class="discord-presence-icon"><i data-lucide="gamepad-2" class="w-3.5 h-3.5"></i>${current.status === "connecting" ? '<i data-lucide="loader-circle" class="discord-connecting-indicator"></i>' : ""}</span><span>Discord Activity</span></div><div class="discord-presence-row"><span>Status</span>${statusLabel}</div><div class="discord-presence-row"><span>Mode</span><span>${current.mode === "general" ? "General" : "Detailed"}</span></div><div class="discord-presence-row"><span>Attempts</span><span>${current.attempts}/3</span></div><div class="discord-presence-row"><span>Last connected</span><span>${current.lastConnected ? new Date(current.lastConnected).toLocaleTimeString() : "Never"}</span></div>`;
   modal.style.left = `${Math.max(4, Math.min(rect.right - 220, window.innerWidth - 224))}px`;
   modal.style.top = `${Math.max(4, rect.top - 10 - Math.min(180, modal.offsetHeight))}px`;
   createIcons({ root: modal });

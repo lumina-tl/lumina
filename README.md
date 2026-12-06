@@ -35,6 +35,7 @@ See the [documentation website](https://lumina.navierr.dev/) for guides and deta
 - **Selection tools** — lasso and rectangle with multi-selection (Shift add, Alt subtract), transform controls, and quick actions (clean area / erase masks).
 - **Flexible export** — export pages to PNG, JPG, WebP, multi-page PDF documents, or layered Photoshop (PSD) files with editable text artboards.
 - **Hardware resource monitor** — real-time status bar monitor for CPU, RAM, GPU VRAM (via NVML), active models, and automatic memory-pressure LRU eviction.
+- **Discord Rich Presence** — optional activity status for editing manga pages or translating, with General and Detailed privacy modes; Detailed shares project and image names, never full paths.
 - **Context-aware translation** — whole-page dialogue awareness and cross-page context continuity across chapter transitions.
 - **Cross-platform desktop support** — native support for Windows and Linux with Wayland and X11 auto-detection.
 - **Single project format (.lmi)** — zip-packaged project files bundling pages, detection data, rich text layers, and mask patches.

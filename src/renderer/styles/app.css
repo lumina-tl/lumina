@@ -4816,7 +4816,21 @@ body.resizing-row {
 .status-res-chip[data-status="connecting"] { color: #fbbf24; }
 .status-res-chip[data-status="offline"] { color: #fb7185; }
 #status-discord { min-width: 30px; min-height: 24px; justify-content: center; }
-#status-discord svg { width: 18px; height: 18px; stroke-width: 2.2; }
+#status-discord { position: relative; }
+#status-discord > svg { width: 18px; height: 18px; stroke-width: 2.2; }
+.discord-presence-icon { position: relative; display: inline-flex; }
+.discord-connecting-indicator {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 9px;
+  height: 9px;
+  padding: 1px;
+  border-radius: 50%;
+  color: #fbbf24;
+  background: #14141a;
+  animation: spin 1s linear infinite;
+}
 #status-res-cpu[data-load="normal"], #status-res-ram[data-load="normal"], #status-res-vram[data-load="normal"] { color: #d4d4d8; }
 #status-res-cpu[data-load="warning"], #status-res-ram[data-load="warning"], #status-res-vram[data-load="warning"] { color: #fbbf24; }
 #status-res-cpu[data-load="danger"], #status-res-ram[data-load="danger"], #status-res-vram[data-load="danger"] { color: #fb7185; }
