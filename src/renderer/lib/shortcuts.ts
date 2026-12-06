@@ -128,10 +128,59 @@ export const shortcuts = {
 
   /** Global keydown dispatch — call once from init */
   bindGlobal(): void {
+    const isImageFile = (file: File): boolean =>
+      file.type.startsWith("image/") || /\.(png|jpe?g|gif|webp|bmp|tiff?)$/i.test(file.name);
+    const importImageFile = (file: File): void => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === "string") canvas.pasteExternalImage(reader.result);
+      };
+      reader.readAsDataURL(file);
+    };
+    document.addEventListener("paste", (e) => {
+      const target = e.target as HTMLElement | null;
+      const items = Array.from(e.clipboardData?.items ?? []);
+      if (target?.isContentEditable || ["INPUT", "TEXTAREA"].includes(target?.tagName ?? "")) return;
+      const imageItem = items.find((item) => item.kind === "file" && item.type.startsWith("image/"));
+      const file = imageItem?.getAsFile() ?? Array.from(e.clipboardData?.files ?? []).find(isImageFile);
+      if (file && isImageFile(file)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        importImageFile(file);
+        return;
+      }
+      if (Array.from(e.clipboardData?.types ?? []).includes("text/html") && e.clipboardData?.getData("text/html").includes("lumina-layer-clipboard")) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        canvas.pasteLayers();
+      }
+    }, true);
+    document.addEventListener("dragover", (e) => {
+      const transfer = e.dataTransfer;
+      if (
+        Array.from(transfer?.types ?? []).includes("Files") ||
+        Array.from(transfer?.files ?? []).some(isImageFile)
+      ) {
+        e.preventDefault();
+        if (transfer) transfer.dropEffect = "copy";
+      }
+    }, true);
+    document.addEventListener("drop", (e) => {
+      const images = Array.from(e.dataTransfer?.files ?? []).filter(isImageFile);
+      if (!images.length) return;
+      e.preventDefault();
+      images.forEach(importImageFile);
+    }, true);
     document.addEventListener("keydown", function (e) {
       // Don't hijack typing in inputs
-      const tag = (e.target as HTMLElement).tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      const target = e.target as HTMLElement;
+      const tag = target.tagName;
+      if (
+        tag === "INPUT" ||
+        tag === "TEXTAREA" ||
+        tag === "SELECT" ||
+        target.isContentEditable
+      ) return;
 
       if (e.key === "Escape" && state.editingMaskId) {
         e.preventDefault();
@@ -225,6 +274,7 @@ export const shortcuts = {
           (shortcuts.get(action) as string).toLowerCase() ===
           combo.toLowerCase()
         ) {
+          if (action === "paste" && combo.toLowerCase() === "ctrl+v") return;
           e.preventDefault();
           actions[action]();
           return;

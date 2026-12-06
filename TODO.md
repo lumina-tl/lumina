@@ -102,9 +102,11 @@
 - [x] outer glow effect for text tool
 - [x] context menu on right-click object selection
 - [x] generative fill ft FLUX 2 Klein 4B
-- [ ] insert or paste image from external source (clipboard, file, etc.) into the canvas
+- [x] insert or paste image from external source (clipboard, file, etc.) into the canvas
+- [ ] add support for cbz, zip, rar, etc. comic book archive formats for importing and exporting
 - [ ] select and copy pattern from image
 - [x] add mirror text feature
+- [ ] add optional discord activity presence
 - [ ] optimize export to psd
 - [ ] warp/free-transform text feature
 - [ ] testing and hunt another bugs

@@ -45,6 +45,7 @@ import {
 import { initAutoUpdate } from "./lib/ui/auto-update";
 import { updateDirtyUI, setDirtyListener } from "./lib/project/dirty";
 import { resourceMonitor } from "./lib/ui/resource-monitor";
+import { log } from "./lib/logger";
 import { fontMarketModal } from "./lib/font-market/modal";
 import {
   openChangelogModal,

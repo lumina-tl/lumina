@@ -32,6 +32,7 @@ function createTextTransformer(node: Konva.Group): Konva.Transformer {
     nodes: [node],
     rotateEnabled: false,
     keepRatio,
+    flipEnabled: false,
     shiftBehavior: "none",
     enabledAnchors: [
       "top-left",

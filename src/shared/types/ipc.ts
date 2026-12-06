@@ -4,6 +4,8 @@ export const IPC = {
   importImage: "import-image",
   importImages: "import-images",
   importImageFolder: "import-image-folder",
+  clipboardWriteLayer: "clipboard-write-layer",
+  clipboardRead: "clipboard-read",
 
   // Backend proxy
   apiPost: "api-post",

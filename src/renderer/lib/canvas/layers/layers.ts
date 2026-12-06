@@ -13,7 +13,7 @@ import {
   stopShapePathEdit,
 } from "../tools/pen/direct-select";
 
-import type { Page, PageLayer } from "../../../types";
+import { defaultTypography, type Page, type PageLayer } from "../../../types";
 
 interface LayerClipboard {
   sourcePage: Page;
@@ -71,6 +71,9 @@ canvas.copySelectedLayers = function (): void {
     pasteCount: 0,
     layers: selected.map(cloneLayerData),
   };
+  void window.lumina.writeLayerClipboard(
+    selected.map((layer) => layer.translation || layer.source || "").filter(Boolean).join("\n"),
+  );
 };
 
 canvas.cutSelectedLayers = function (): void {
@@ -80,6 +83,62 @@ canvas.cutSelectedLayers = function (): void {
   if (ids.length === 0) return;
   canvas.copySelectedLayers();
   canvas.deleteMultipleLayers(ids);
+};
+
+canvas.pasteExternalImage = function (dataUrl: string): void {
+  const page = state.getActivePage();
+  if (!page || !dataUrl.startsWith("data:image/")) {
+    return;
+  }
+  const image = new Image();
+  image.onload = async () => {
+    const activePage = state.getActivePage();
+    if (!activePage || !image.naturalWidth || !image.naturalHeight) {
+      return;
+    }
+    const imageCanvas = document.createElement("canvas");
+    imageCanvas.width = image.naturalWidth;
+    imageCanvas.height = image.naturalHeight;
+    imageCanvas.getContext("2d")?.drawImage(image, 0, 0);
+    const blob = await new Promise<Blob | null>((resolve) =>
+      imageCanvas.toBlob(resolve, "image/png"),
+    );
+    if (!blob) {
+      return;
+    }
+    let saved: { path: string };
+    try {
+      saved = await window.lumina.writeTempPng({
+      data: new Uint8Array(await blob.arrayBuffer()),
+      subdir: "layers",
+        name: `pasted-${Date.now()}`,
+      });
+    } catch (error) {
+      return;
+    }
+    const id = `image-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const layer: PageLayer = {
+      id,
+      type: "image",
+      bbox: {
+        x: Math.round((activePage.naturalWidth - image.naturalWidth) / 2),
+        y: Math.round((activePage.naturalHeight - image.naturalHeight) / 2),
+        w: image.naturalWidth,
+        h: image.naturalHeight,
+      },
+      typography: defaultTypography(),
+      visible: true,
+      opacity: 1,
+      imageCanvas,
+      imagePath: saved.path,
+      name: "Pasted image",
+    };
+    activePage.layers = [layer, ...activePage.layers];
+    tools.setActive("select");
+    canvas.selectLayer(id);
+    history.snapshot();
+  };
+  image.src = dataUrl;
 };
 
 canvas.pasteLayers = function (): void {

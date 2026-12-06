@@ -1,5 +1,5 @@
 /** App entry — boot, window, backend, handlers. */
-import { app, BrowserWindow, dialog, Menu } from "electron";
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu } from "electron";
 import { loadEnvFile } from "./backend/env";
 
 loadEnvFile();
@@ -64,6 +64,25 @@ import { registerTempCacheHandlers } from "./library/temp-cache";
 import { log, registerLogHandler } from "./core/logger";
 
 /** Wire all IPC handlers for a new window. */
+const INTERNAL_LAYER_MARKER = "<!-- lumina-layer-clipboard -->";
+
+function registerClipboardHandlers(): void {
+  ipcMain.handle(IPC.clipboardWriteLayer, (_event, text: string) => {
+    const safeText = typeof text === "string" ? text : "";
+    clipboard.write({
+      text: safeText,
+      html: `${safeText.replace(/[&<>]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[char] as string)}${INTERNAL_LAYER_MARKER}`,
+    });
+  });
+  ipcMain.handle(IPC.clipboardRead, () => {
+    const formats = clipboard.availableFormats();
+    const image = clipboard.readImage();
+    const isInternal = formats.includes("text/html") && clipboard.readHTML().includes(INTERNAL_LAYER_MARKER);
+    if (!image.isEmpty()) return { type: "image", dataUrl: image.toDataURL() };
+    return isInternal ? { type: "lumina-layer" } : null;
+  });
+}
+
 function registerAll(win: BrowserWindow): void {
   registerApiHandlers();
   registerDeviceHandlers();
@@ -93,6 +112,7 @@ onDownloadBusyChange((busy) => send(getWindow(), IPC.runtimeBusy, busy));
 app.whenReady().then(async () => {
   Menu.setApplicationMenu(null);
   registerLogHandler();
+  registerClipboardHandlers();
 
   const gotLock = app.requestSingleInstanceLock();
   if (!gotLock) {

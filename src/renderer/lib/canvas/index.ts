@@ -47,6 +47,7 @@ export interface CanvasAPI {
   copySelectedLayers(): void;
   cutSelectedLayers(): void;
   pasteLayers(): void;
+  pasteExternalImage(dataUrl: string): void;
   /** Insert layer `id` before `insertAt` (clamped to its type group) */
   moveLayerTo(id: string, insertAt: number): void;
   toggleMaskVisible(id: string): void;
@@ -137,6 +138,7 @@ export const canvas: CanvasAPI = {
   copySelectedLayers() {},
   cutSelectedLayers() {},
   pasteLayers() {},
+  pasteExternalImage() {},
   moveLayerTo() {},
   toggleMaskVisible() {},
   deleteMask() {},

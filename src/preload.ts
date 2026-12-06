@@ -14,6 +14,8 @@ function on<T>(channel: string, cb: (msg: T) => void): () => void {
 }
 
 const api: LuminaAPI = {
+  writeLayerClipboard: (text) => invoke(IPC.clipboardWriteLayer, text),
+  readClipboard: () => invoke(IPC.clipboardRead),
   importImage: () => invoke(IPC.importImage),
   importImages: () => invoke(IPC.importImages),
   importImageFolder: () => invoke(IPC.importImageFolder),

@@ -37,7 +37,14 @@ export interface StreamProgress {
   [key: string]: unknown;
 }
 
+export type ClipboardPayload =
+  | { type: "lumina-layer" }
+  | { type: "image"; dataUrl: string }
+  | null;
+
 export interface LuminaAPI {
+  writeLayerClipboard(text: string): Promise<void>;
+  readClipboard(): Promise<ClipboardPayload>;
   importImage(): Promise<string | null>;
   importImages(): Promise<string[] | null>;
   importImageFolder(): Promise<{
