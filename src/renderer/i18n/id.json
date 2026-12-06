@@ -295,6 +295,7 @@
   "ctx.undoMirror": "Batalkan Mirror",
   "ctx.cycleStatus": "Ganti status",
   "ctx.reOcr": "OCR ulang",
+  "ctx.inpaintDetection": "Bersihkan",
   "ctx.deselect": "Batalkan pilihan",
   "toast.detectFirstRun": "menyiapkan mesin deteksi, mohon tunggu...",
   "toast.detectRunning": "Mendeteksi teks...",

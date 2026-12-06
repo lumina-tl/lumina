@@ -20,7 +20,10 @@ let _multiDragStarts: Map<Konva.Node, { x: number; y: number }> | null = null;
 let _dragLeaderStart: { x: number; y: number } | null = null;
 import { makeNode, makeImageLayerNode, makeShapeLayerNode } from "./node-factory";
 import { startShapePathEdit } from "../pen/direct-select";
-import { textIdxForLayerId, applyTextSelection } from "../../detection/selection";
+import {
+  textIdxForLayerId,
+  applyTextSelection,
+} from "../../detection/selection";
 import {
   syncTransformerSelection,
   onNodeTransformEnd,
@@ -64,10 +67,11 @@ export function renderLayerTextNodes(): void {
       } else if (lay.type === "shape") {
         node = makeShapeLayerNode(lay);
       } else {
-        // OCR/translation of dialogue layers only appears after inpainting —
-        // before that the canvas shows the untouched original + boxes.
-        if (lay.type === "text-dialogue" && page.inpaintMasks.length === 0)
-          return;
+        if (lay.type === "text-dialogue") {
+          const detIdx = textIdxForLayerId(page, lay.id);
+          const detection = detIdx === null ? null : page.textDetections[detIdx];
+          if (!detection?.inpainted) return;
+        }
         const text = lay.translation || lay.source || "";
         if (!text) return;
         node = makeNode(lay, text);

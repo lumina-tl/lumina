@@ -300,6 +300,7 @@
   "ctx.undoMirror": "Deshacer reflejo",
   "ctx.cycleStatus": "Cambiar estado",
   "ctx.reOcr": "Volver a ejecutar OCR",
+  "ctx.inpaintDetection": "Limpiar",
   "ctx.deselect": "Deseleccionar",
 
   "toast.detectFirstRun": "Primera ejecución: se está preparando el motor de detección. Espera...",

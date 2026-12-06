@@ -10,9 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **Generative fill.** Generate and apply content to selected areas with the FLUX.2 Klein 4B model.
+- **Per-detection inpaint.** Added right-click inpaint for one detection; its box hides and text appears after success.
 
 ### Fixed
 
+- **Detection visibility after inpaint.** Kept old detection boxes and badges hidden when adding manual detections.
+- **Manual detection selection.** Preserved detection-to-layer links after Clean Only removes empty dialogue layers.
+- **Manual OCR visibility.** Prevented OCR text from covering uncleaned detection boxes.
 - **Selection auto-scroll.** Prevented the viewport from jumping when starting a lasso or rectangle selection.
 
 ## [0.7.0] - 04-12-2026

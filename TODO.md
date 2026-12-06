@@ -102,6 +102,7 @@
 - [x] outer glow effect for text tool
 - [x] context menu on right-click object selection
 - [x] generative fill ft FLUX 2 Klein 4B
+- [ ] insert or paste image from external source (clipboard, file, etc.) into the canvas
 - [ ] select and copy pattern from image
 - [x] add mirror text feature
 - [ ] optimize export to psd

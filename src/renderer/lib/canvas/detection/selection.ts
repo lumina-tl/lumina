@@ -25,19 +25,12 @@ canvas._clearGroups = function (): void {
 // Dialogue layers mirror textDetections 1:1; free-text layers have no
 // detection counterpart.
 
-/** Layer id of the i-th text detection (dialogue layer), or null. */
+/** Layer id for a detection, or null when its dialogue layer is absent. */
 export function layerIdForTextIdx(
   page: Page | null,
   idx: number | null,
 ): string | null {
-  if (!page || idx === null) return null;
-  let n = 0;
-  for (const l of page.layers) {
-    if (l.type !== "text-dialogue") continue;
-    if (n === idx) return l.id;
-    n++;
-  }
-  return null;
+  return dialogueLayerForTextIdx(page, idx)?.id ?? null;
 }
 
 /** Detection index mirrored by a layer id, or null (free-text layers). */
@@ -46,13 +39,19 @@ export function textIdxForLayerId(
   id: string | null,
 ): number | null {
   if (!page || !id) return null;
-  let n = 0;
-  for (const l of page.layers) {
-    if (l.type !== "text-dialogue") continue;
-    if (l.id === id) return n;
-    n++;
+  const layer = page.layers.find((item) => item.id === id);
+  if (!layer || layer.type !== "text-dialogue") return null;
+  if (layer.detectionId) {
+    const index = page.textDetections.findIndex(
+      (detection) => detection.id === layer.detectionId,
+    );
+    return index >= 0 ? index : null;
   }
-  return null;
+  const dialogues = page.layers.filter((item) => item.type === "text-dialogue");
+  const legacyIndex = dialogues.indexOf(layer);
+  return legacyIndex >= 0 && legacyIndex < page.textDetections.length
+    ? legacyIndex
+    : null;
 }
 
 /** Dialogue layer for textDetections[idx], or null. */
@@ -60,12 +59,19 @@ export function dialogueLayerForTextIdx(
   page: Page | null,
   idx: number | null,
 ): PageLayer | null {
-  if (!page || idx === null) return null;
-  let n = 0;
-  for (const l of page.layers) {
-    if (l.type !== "text-dialogue") continue;
-    if (n === idx) return l;
-    n++;
+  if (!page || idx === null || idx < 0 || idx >= page.textDetections.length)
+    return null;
+  const detection = page.textDetections[idx];
+  const linked = page.layers.find(
+    (layer) =>
+      layer.type === "text-dialogue" && layer.detectionId === detection.id,
+  );
+  if (linked) return linked;
+  const dialogues = page.layers.filter((layer) => layer.type === "text-dialogue");
+  const legacy = dialogues[idx];
+  if (legacy && !legacy.detectionId) {
+    legacy.detectionId = detection.id;
+    return legacy;
   }
   return null;
 }
@@ -88,6 +94,7 @@ export function ensureDialogueLayerForTextIdx(
     const otherLayers = page.layers.filter((l) => l.type !== "text-dialogue");
     const dialogueLayers: PageLayer[] = page.textDetections.map((d, i) => ({
       id: "layer-t" + i,
+      detectionId: d.id,
       type: "text-dialogue",
       bbox: Object.assign({}, d.bbox),
       source: d.text || "",
@@ -207,7 +214,7 @@ export function applyTextSelection(idx: number | null): void {
   if (layer1 && state.showDetBoxes) {
     indices.forEach((i) => {
       const g = textGroups[i];
-      if (g) {
+      if (g && page.textDetections[i]?.visible !== false) {
         const tr = createDetTransformer(g);
         layer1.add(tr);
         tr.moveToTop();

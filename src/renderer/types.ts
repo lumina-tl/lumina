@@ -48,6 +48,10 @@ export interface BaseDetection {
 }
 
 export interface TextDetection extends BaseDetection {
+  /** Whether this detection overlay is visible after an inpaint pass. */
+  visible?: boolean;
+  /** True after this detection has received an inpaint patch. */
+  inpainted?: boolean;
   type?: TextType;
   /** OCR result (Japanese) — empty until OCR runs */
   text?: string;
@@ -195,6 +199,8 @@ export interface TextStyleSpan {
 
 export interface PageLayer {
   id: string;
+  /** Stable link from a dialogue layer to its text detection. */
+  detectionId?: string;
   type: LayerType;
   bbox: BBox;
   /** OCR source text (dialogue layers) */

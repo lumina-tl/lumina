@@ -9,18 +9,16 @@ import { selections, clearSelections, shapeAABB, isHoleShape } from "../shared";
 import { refreshOverlay } from "../render";
 import { hideContextBar } from "../context-bar";
 import { sortReadingOrder } from "../../../../utils/reading-order";
+import { dialogueLayerForTextIdx } from "../../../detection/selection";
 
 export function toDetection(): void {
   const page = state.getActivePage();
   if (!page) return;
   const selList = selections.slice();
   if (!selList.length) return;
+  const wasCleanOnlyProcessed = page._cleanOnlyProcessed === true;
 
-  const dialogueCount = page.layers.filter(function (l) {
-    return l.type === "text-dialogue";
-  }).length;
-
-  const newIndices: number[] = [];
+  const newDetectionIds: string[] = [];
   selList.forEach(function (s) {
     // Merged (Shift) or carved (Alt) selections hold several pieces —
     // convert each piece to its own detection so one box lands per bubble.
@@ -41,9 +39,11 @@ export function toDetection(): void {
         bbox: { x: x, y: y, w: x2 - x, h: y2 - y },
         confidence: 0,
         status: "adjusted",
+        visible: wasCleanOnlyProcessed ? true : undefined,
         type: "text_free",
       };
       page.textDetections.push(det);
+      newDetectionIds.push(det.id);
       page._cleanOnlyProcessed = false;
       page._cleanOnlyDetectionDone = true;
       page._pipelineDetectionDone = true;
@@ -51,12 +51,9 @@ export function toDetection(): void {
       page._pipelineTranslationDone = false;
       page._pipelineInpaintDone = false;
 
-      // Insert the mirrored dialogue layer right after the existing dialogue
-      // block (before free-text layers), keeping layers[i] === detections[i]
-      // for all i — the invariant ocr.ts relies on.
-      const insertAt = dialogueCount + newIndices.length;
       const layer: PageLayer = {
         id: "layer-dialogue-" + Date.now() + "-" + idx,
+        detectionId: det.id,
         type: "text-dialogue",
         bbox: { x: x, y: y, w: x2 - x, h: y2 - y },
         source: "",
@@ -65,36 +62,25 @@ export function toDetection(): void {
         visible: true,
         opacity: 1,
       };
-      page.layers.splice(insertAt, 0, layer);
-
-      newIndices.push(idx);
+      page.layers.push(layer);
     });
   });
 
-  if (!newIndices.length) return;
+  if (!newDetectionIds.length) return;
 
-  // Detection list must follow manga reading order (right→left, top→bottom)
-  // exactly like detection.run — selections are committed in drawing order,
-  // which never matches how a reader encounters the bubbles. Re-sort the new
-  // detections together with their mirrored dialogue layers (positionally
-  // aligned: layers[i] is the mirror of detections[i]) while the free-text
-  // block at the end stays untouched.
-  const dialogueBlock = page.textDetections.length;
-  const freeLayers = page.layers.slice(dialogueBlock);
-  const pairs = page.textDetections.map(function (det, i) {
-    return { det: det, layer: page.layers[i], bbox: det.bbox };
-  });
+  const otherLayers = page.layers.filter((layer) => layer.type !== "text-dialogue");
+  const pairs = page.textDetections.map((det, idx) => ({
+    det,
+    layer: dialogueLayerForTextIdx(page, idx),
+    bbox: det.bbox,
+  }));
   const sortedPairs = sortReadingOrder(pairs);
-  page.textDetections = sortedPairs.map(function (p) {
-    return p.det;
-  });
+  page.textDetections = sortedPairs.map((pair) => pair.det);
   page.layers = sortedPairs
-    .map(function (p) {
-      return p.layer;
-    })
-    .concat(freeLayers);
+    .flatMap((pair) => pair.layer ? [pair.layer] : [])
+    .concat(otherLayers);
 
-  const firstNewId = page.textDetections[newIndices[0]]?.id ?? null;
+  const firstNewId = newDetectionIds[0] ?? null;
   page._selectedTextIdx = firstNewId
     ? page.textDetections.findIndex(function (d) {
         return d.id === firstNewId;
@@ -103,8 +89,15 @@ export function toDetection(): void {
   page._selectedLayerId =
     page._selectedTextIdx === null
       ? null
-      : (page.layers[page._selectedTextIdx]?.id ?? null);
-  page.showDetBoxes = true; // fresh boxes must be visible
+      : (dialogueLayerForTextIdx(page, page._selectedTextIdx)?.id ?? null);
+  if (wasCleanOnlyProcessed) {
+    page.textDetections.forEach((detection) => {
+      if (!newDetectionIds.includes(detection.id)) detection.visible = false;
+    });
+    page.showDetBoxes = true;
+  } else {
+    page.showDetBoxes = true;
+  }
   canvas.render();
   sidebar.render();
   history.snapshot();

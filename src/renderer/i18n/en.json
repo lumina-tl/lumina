@@ -266,6 +266,7 @@
   "ctx.undoMirror": "Undo Mirror",
   "ctx.cycleStatus": "Cycle status",
   "ctx.reOcr": "Re-OCR",
+  "ctx.inpaintDetection": "Inpaint",
   "ctx.deselect": "Deselect",
   "toast.detectFirstRun": "First run — preparing the detection engine, please wait...",
   "toast.detectRunning": "Detecting text...",

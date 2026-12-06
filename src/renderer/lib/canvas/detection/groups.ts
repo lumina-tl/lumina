@@ -7,6 +7,8 @@ import { history } from "../../history";
 import { sidebar } from "../../sidebar";
 import { models } from "../../models";
 import { ocr } from "../../pipeline/ocr";
+import { inpaint } from "../../pipeline/inpaint";
+import { dialogueLayerForTextIdx } from "./selection";
 import * as i18n from "../../i18n";
 import type { BBox, TextDetection } from "../../../types";
 import { groupRegistry } from "./group-registry";
@@ -328,6 +330,29 @@ canvas._createTextGroup = function (
       if (!page) return;
       const reOcrItems = _ocrReRunItems(idx);
       contextMenu.show(e.evt.clientX, e.evt.clientY, [
+        ...(page.textDetections[idx]?.inpainted
+          ? []
+          : [{
+          labelKey: "ctx.inpaintDetection",
+          disabled: state.isRunning,
+          action: function () {
+            const detection = page.textDetections[idx];
+            if (!detection) return;
+            void inpaint.runBoxes([detection.bbox], [detection.id]).then((success) => {
+              if (!success) return;
+              detection.inpainted = true;
+              detection.visible = false;
+              const layer = dialogueLayerForTextIdx(page, idx);
+              if (layer && !(layer.source || "").trim() && !(layer.translation || "").trim()) {
+                page.layers = page.layers.filter((item) => item !== layer);
+              }
+              page._cleanOnlyProcessed = false;
+              canvas.render();
+              sidebar.render();
+              history.snapshot();
+            });
+          },
+        }]),
         {
           labelKey: "ctx.delete",
           danger: true,

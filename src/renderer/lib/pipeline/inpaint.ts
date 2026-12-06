@@ -198,12 +198,20 @@ export const inpaint = {
       // Replace previous masks (re-run = fresh set of patches).
       // Detection boxes remain available as a separate canvas overlay.
       page.inpaintMasks = masks;
+      page.textDetections.forEach((detection) => {
+        detection.inpainted = true;
+      });
       page._pipelineInpaintDone = true;
       page._cleanOnlyProcessed = true;
       pruneEmptyDialogueLayers(page);
       state._inpaintLoaded = true;
       page.showDetBoxes =
         storage.getItem(DET_BOXES_AFTER_INPAINT_KEY) === "true";
+      page.textDetections.forEach((detection) => {
+        detection.inpainted = true;
+        if (page.showDetBoxes) delete detection.visible;
+        else detection.visible = false;
+      });
       invalidateComposite(page.fileName);
 
       if (state.getActivePage() === page) {
@@ -232,7 +240,10 @@ export const inpaint = {
   },
 
   /** Generate and append inpaint patches for manually selected regions. */
-  runBoxes: async function (boxes: BBox[]): Promise<boolean> {
+  runBoxes: async function (
+    boxes: BBox[],
+    detectionIds: string[] = [],
+  ): Promise<boolean> {
     const page = state.getActivePage();
     const validBoxes = page ? clampBoxes(page, boxes) : [];
     if (state.isRunning || !page || validBoxes.length === 0) return false;
@@ -261,8 +272,30 @@ export const inpaint = {
       page.inpaintMasks.push(...masks);
       if (masks.length)
         page._selectedMaskId = masks[masks.length - 1].id;
+      if (masks.length && detectionIds.length) {
+        const completedIds = new Set(
+          masks.flatMap((mask) => {
+            const source = mask.sourceBox ?? mask.bbox;
+            return detectionIds.filter((id) => {
+              const detection = page.textDetections.find((item) => item.id === id);
+              return detection &&
+                detection.bbox.x < source.x + source.w &&
+                detection.bbox.x + detection.bbox.w > source.x &&
+                detection.bbox.y < source.y + source.h &&
+                detection.bbox.y + detection.bbox.h > source.y;
+            });
+          }),
+        );
+        page.textDetections.forEach((detection) => {
+          if (completedIds.has(detection.id)) {
+            detection.inpainted = true;
+            detection.visible = false;
+          }
+        });
+      }
       state._inpaintLoaded = true;
       invalidateComposite(page.fileName);
+      canvas.updateBoxToggle();
       canvas.render();
       sidebar.render();
       history.snapshot();

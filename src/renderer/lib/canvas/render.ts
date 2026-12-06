@@ -414,6 +414,16 @@ function _render(): void {
   if (state.showDetBoxes) {
     page.textDetections.forEach((det, i) => {
       const g = canvas._createTextGroup(det, i, sr, off);
+      const badge = g.getAttr("badgeNode");
+      if (det.visible === false) {
+        g.visible(false);
+        g.listening(false);
+        g.draggable(false);
+        if (badge) {
+          badge.visible(false);
+          badge.listening(false);
+        }
+      }
       addDetGroupToLayer(_layer!, g);
     });
   }
