@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **Image layers from external sources.** Paste clipboard images or drag image files onto the canvas as editable, project-persistent layers.
+- **Plain-text paste in text edit mode.** Pasted text uses Lumina's typography instead of carrying formatting from external apps.
+
+### Fixed
+
+- **Text draft preservation while editing.** Zooming or changing typography no longer resets uncommitted text.
 - **Generative fill.** Generate and apply content to selected areas with the FLUX.2 Klein 4B model.
 - **Per-detection inpaint.** Added right-click inpaint for one detection; its box hides and text appears after success.
 

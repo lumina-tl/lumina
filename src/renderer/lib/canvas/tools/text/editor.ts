@@ -48,8 +48,11 @@ function escapeHtml(str: string): string {
     .replace(/>/g, "&gt;");
 }
 
-export function renderEditorContent(ta: HTMLElement, lay: PageLayer): void {
-  const text = lay.translation || lay.source || "";
+export function renderEditorContent(
+  ta: HTMLElement,
+  lay: PageLayer,
+  text = lay.translation || lay.source || "",
+): void {
   const typo = lay.typography;
   const resolved = resolveSpans(text, typo, lay.spans);
   let html = "";
@@ -168,7 +171,7 @@ export function syncEditorSpans(lay: PageLayer): void {
   const ta = getEditor();
   if (!ta) return;
   const sel = getEditorSelection();
-  renderEditorContent(ta, lay);
+  renderEditorContent(ta, lay, getEditorText(ta));
   if (sel) {
     setCaretOffset(ta, sel.start, sel.end);
     saveEditorSelection();
@@ -347,6 +350,11 @@ export function startEdit(layerId: string): void {
   ta.addEventListener("mousedown", function (e) {
     e.stopPropagation();
   });
+  ta.addEventListener("paste", function (e: ClipboardEvent) {
+    if (!e.clipboardData) return;
+    e.preventDefault();
+    document.execCommand("insertText", false, e.clipboardData.getData("text/plain"));
+  });
   ta.addEventListener("keydown", function (e) {
     notifyTyping();
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
@@ -454,7 +462,12 @@ export function refreshEditingState(): void {
   const page = state.getActivePage();
   const lay = page?.layers.find((l) => l.id === id);
   if (lay) {
-    renderEditorContent(ta, lay);
+    const selection = getEditorSelection();
+    renderEditorContent(ta, lay, getEditorText(ta));
+    if (selection) {
+      setCaretOffset(ta, selection.start, selection.end);
+      saveEditorSelection();
+    }
     updateFormatBar(lay);
   }
   syncEditorBox();
