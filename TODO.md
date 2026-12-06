@@ -109,4 +109,5 @@
 - [x] add optional discord activity presence
 - [ ] optimize export to psd
 - [ ] warp/free-transform text feature
+- [ ] improve setting, reorganize and separate into other categories
 - [ ] testing and hunt another bugs
