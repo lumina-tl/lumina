@@ -45,6 +45,10 @@ export type ClipboardPayload =
 export interface LuminaAPI {
   writeLayerClipboard(text: string): Promise<void>;
   readClipboard(): Promise<ClipboardPayload>;
+  configureDiscord(enabled: boolean, mode: "general" | "detailed"): Promise<void>;
+  reconnectDiscord(): Promise<void>;
+  setDiscordContext(context: { project?: string; file?: string; activity?: string }): Promise<void>;
+  onDiscordStatus(cb: (status: { status: "disabled" | "connecting" | "connected" | "offline"; attempts: number; lastConnected: number | null; mode: "general" | "detailed" }) => void): void;
   importImage(): Promise<string | null>;
   importImages(): Promise<string[] | null>;
   importImageFolder(): Promise<{

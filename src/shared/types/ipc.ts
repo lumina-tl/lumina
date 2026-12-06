@@ -6,6 +6,10 @@ export const IPC = {
   importImageFolder: "import-image-folder",
   clipboardWriteLayer: "clipboard-write-layer",
   clipboardRead: "clipboard-read",
+  discordConfigure: "discord-configure",
+  discordReconnect: "discord-reconnect",
+  discordContext: "discord-context",
+  discordStatus: "discord-status",
 
   // Backend proxy
   apiPost: "api-post",

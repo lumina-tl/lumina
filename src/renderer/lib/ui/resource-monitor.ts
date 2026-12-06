@@ -199,12 +199,19 @@ function _updateChip(data: SystemResources): void {
   const vramSep = document.getElementById("status-res-vram-sep");
   const modelsEl = document.getElementById("status-res-models");
 
-  if (cpuEl) cpuEl.textContent = `CPU ${Math.round(data.cpu.percent)}%`;
-  if (ramEl) ramEl.textContent = `RAM ${data.ram.used.toFixed(1)}G`;
+  if (cpuEl) {
+    cpuEl.textContent = `CPU ${Math.round(data.cpu.percent)}%`;
+    cpuEl.dataset.load = data.cpu.percent >= 85 ? "danger" : data.cpu.percent >= 70 ? "warning" : "normal";
+  }
+  if (ramEl) {
+    ramEl.textContent = `RAM ${data.ram.used.toFixed(1)}G`;
+    ramEl.dataset.load = data.ram.percent >= 85 ? "danger" : data.ram.percent >= 70 ? "warning" : "normal";
+  }
 
   if (data.vram && data.vram.total > 0) {
     if (vramEl) {
       vramEl.textContent = `VRAM ${data.vram.used.toFixed(1)}G`;
+      vramEl.dataset.load = data.vram.percent >= 85 ? "danger" : data.vram.percent >= 70 ? "warning" : "normal";
       vramEl.classList.remove("hidden");
     }
     if (vramSep) vramSep.classList.remove("hidden");

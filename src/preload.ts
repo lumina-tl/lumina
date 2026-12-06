@@ -16,6 +16,10 @@ function on<T>(channel: string, cb: (msg: T) => void): () => void {
 const api: LuminaAPI = {
   writeLayerClipboard: (text) => invoke(IPC.clipboardWriteLayer, text),
   readClipboard: () => invoke(IPC.clipboardRead),
+  configureDiscord: (enabled, mode) => invoke(IPC.discordConfigure, { enabled, mode }),
+  reconnectDiscord: () => invoke(IPC.discordReconnect),
+  setDiscordContext: (context) => invoke(IPC.discordContext, context),
+  onDiscordStatus: (cb) => { on(IPC.discordStatus, cb); },
   importImage: () => invoke(IPC.importImage),
   importImages: () => invoke(IPC.importImages),
   importImageFolder: () => invoke(IPC.importImageFolder),

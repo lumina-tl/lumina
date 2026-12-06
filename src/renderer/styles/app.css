@@ -1491,6 +1491,81 @@ body.resizing-row {
   pointer-events: none;
 }
 
+.discord-presence-setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.discord-presence-setting-row .toggle { margin-left: auto; }
+.discord-presence-options[hidden] { display: none; }
+.discord-presence-options { padding: 8px 0 0; border-top: 1px solid rgba(255, 255, 255, 0.07); }
+.discord-presence-modes { display: grid; gap: 6px; }
+.discord-presence-mode-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 8px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.02);
+  cursor: pointer;
+}
+.discord-presence-mode-option:has(input:checked) {
+  border-color: rgba(233, 69, 96, 0.45);
+  background: rgba(233, 69, 96, 0.08);
+}
+.discord-presence-mode-option input { margin: 2px 0 0; accent-color: #e94560; }
+.discord-presence-mode-copy { display: grid; gap: 2px; }
+.discord-presence-mode-copy strong { color: var(--color-text-primary); font-size: 0.72rem; font-weight: 600; }
+.discord-presence-mode-copy small { color: var(--color-text-muted); font-size: 0.64rem; line-height: 1.4; }
+
+.discord-presence-popover {
+  position: fixed;
+  z-index: 210;
+  width: 220px;
+  padding: 8px;
+  color: #e4e4e7;
+  font-size: 0.68rem;
+  background: rgba(20, 20, 26, 0.96);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 9px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55), 0 0 1px rgba(255, 255, 255, 0.18);
+  animation: ctx-pop 0.12s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.discord-presence-head, .discord-presence-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.discord-presence-head {
+  padding: 3px 4px 7px;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+.discord-presence-row {
+  justify-content: space-between;
+  padding: 4px;
+  color: var(--color-text-muted);
+}
+.discord-presence-row strong { color: var(--color-text-primary); font-weight: 600; }
+.discord-presence-row strong[data-status="connected"] { color: #4ade80; }
+.discord-presence-row strong[data-status="connecting"] { color: #fbbf24; }
+.discord-presence-row strong[data-status="offline"] { color: #fb7185; }
+.discord-presence-status-action {
+  padding: 0;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.discord-presence-status-action:hover { color: #fff; }
+
 /* ── Layer editor (Original | Translation tabs) ── */
 .layer-editor {
   padding: 2px 8px 8px 30px;
@@ -4713,16 +4788,22 @@ body.resizing-row {
 }
 
 /* ── Status Bar Resource Monitor ── */
+.status-bar { color: #c4c4cc; }
+.status-bar #status-zoom { color: #f4f4f5; font-weight: 600; }
+.status-bar #status-tool, .status-bar #status-detections { color: #d4d4d8; }
+.status-bar #status-project, .status-bar #status-page { color: #e4e4e7; font-weight: 500; }
+.status-bar > .bg-surface-3 { opacity: 0.55; }
+
 .status-res-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 1px 6px;
-  border-radius: 4px;
+  gap: 7px;
+  padding: 2px 8px;
+  border-radius: 5px;
   cursor: pointer;
-  color: var(--color-text-muted);
+  color: #d4d4d8;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.62rem;
+  font-size: 0.68rem;
   transition: all 0.15s ease;
   user-select: none;
 }
@@ -4731,9 +4812,18 @@ body.resizing-row {
   color: var(--color-text-primary);
   background: rgba(255, 255, 255, 0.05);
 }
+.status-res-chip[data-status="connected"] { color: #4ade80; }
+.status-res-chip[data-status="connecting"] { color: #fbbf24; }
+.status-res-chip[data-status="offline"] { color: #fb7185; }
+#status-discord { min-width: 30px; min-height: 24px; justify-content: center; }
+#status-discord svg { width: 18px; height: 18px; stroke-width: 2.2; }
+#status-res-cpu[data-load="normal"], #status-res-ram[data-load="normal"], #status-res-vram[data-load="normal"] { color: #d4d4d8; }
+#status-res-cpu[data-load="warning"], #status-res-ram[data-load="warning"], #status-res-vram[data-load="warning"] { color: #fbbf24; }
+#status-res-cpu[data-load="danger"], #status-res-ram[data-load="danger"], #status-res-vram[data-load="danger"] { color: #fb7185; }
+
 .status-res-icon {
-  width: 11px;
-  height: 11px;
+  width: 14px;
+  height: 14px;
   color: #38bdf8;
   flex-shrink: 0;
 }

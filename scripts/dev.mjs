@@ -144,7 +144,7 @@ if (!WATCH) {
     bundle: true,
     platform: "node",
     format: "esm",
-    external: ["electron", "electron-updater"],
+    external: ["electron", "electron-updater", "@xhayper/discord-rpc"],
     outfile: path.join(ROOT, "dist", "main", "main.js"),
     plugins: [
       onRebuildPlugin(

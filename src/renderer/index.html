@@ -619,7 +619,7 @@
 
     <!-- Status Bar -->
     <div
-      class="card flex items-center px-3 h-6 flex-shrink-0 text-[0.65rem] text-text-muted gap-3"
+      class="status-bar card flex items-center px-3 h-6 flex-shrink-0 text-[0.65rem] text-text-muted gap-3"
     >
       <span id="status-zoom">100%</span>
       <span class="w-px h-3 bg-surface-3"></span>
@@ -641,6 +641,10 @@
           <span class="status-dl-pct" id="status-dl-pct">0%</span>
           <span class="status-dl-speed" id="status-dl-speed"></span>
         </div>
+
+        <button id="status-discord" class="status-res-chip" type="button" title="Discord Rich Presence" aria-label="Discord Rich Presence status">
+          <i data-lucide="plug-zap" class="w-3.5 h-3.5"></i>
+        </button>
 
         <!-- Resource monitor chip -->
         <div

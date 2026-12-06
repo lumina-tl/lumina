@@ -61,6 +61,7 @@ import { registerRecentHandlers } from "./library/recents";
 import { registerProjectHandlers } from "./library/project";
 import { registerExportHandlers } from "./library/export";
 import { registerTempCacheHandlers } from "./library/temp-cache";
+import { registerDiscordPresence } from "./system/discord-presence";
 import { log, registerLogHandler } from "./core/logger";
 
 /** Wire all IPC handlers for a new window. */
@@ -113,6 +114,7 @@ app.whenReady().then(async () => {
   Menu.setApplicationMenu(null);
   registerLogHandler();
   registerClipboardHandlers();
+  registerDiscordPresence();
 
   const gotLock = app.requestSingleInstanceLock();
   if (!gotLock) {

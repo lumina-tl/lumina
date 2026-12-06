@@ -63,6 +63,64 @@ export const generalTab = {
 
     pane.appendChild(section);
 
+    const discordSection = document.createElement("div");
+    discordSection.className = "settings-section";
+    const discordRow = document.createElement("div");
+    discordRow.className = "discord-presence-setting-row";
+    const discordLabel = document.createElement("span");
+    discordLabel.className = "text-[0.78rem] text-text-primary";
+    discordLabel.textContent = "Discord Activity";
+    const discordToggle = document.createElement("label");
+    discordToggle.className = "toggle";
+    const discordInput = document.createElement("input");
+    discordInput.type = "checkbox";
+    discordInput.id = "settings-discord-presence";
+    discordInput.checked = storage.getItem("discord-presence-enabled") === "true";
+    const discordTrack = document.createElement("span");
+    discordTrack.className = "track";
+    discordToggle.append(discordInput, discordTrack);
+    discordRow.append(discordLabel, discordToggle);
+    discordSection.appendChild(discordRow);
+
+    const discordOptions = document.createElement("div");
+    discordOptions.className = "discord-presence-options";
+    discordOptions.hidden = !discordInput.checked;
+    const discordMode = document.createElement("div");
+    discordMode.className = "discord-presence-modes";
+    const savedMode = storage.getItem("discord-presence-mode") === "detailed" ? "detailed" : "general";
+    const modeInputs: HTMLInputElement[] = [];
+    ([
+      ["general", "General", "Show only that Lumina is in use."],
+      ["detailed", "Detailed", "Share project and active image names; never share file paths."],
+    ] as const).forEach(([value, title, description]) => {
+      const option = document.createElement("label");
+      option.className = "discord-presence-mode-option";
+      const input = document.createElement("input");
+      input.type = "radio";
+      input.name = "settings-discord-mode";
+      input.value = value;
+      input.checked = savedMode === value;
+      modeInputs.push(input);
+      const text = document.createElement("span");
+      text.className = "discord-presence-mode-copy";
+      text.innerHTML = `<strong>${title}</strong><small>${description}</small>`;
+      option.append(input, text);
+      discordMode.appendChild(option);
+    });
+    discordOptions.appendChild(discordMode);
+    discordSection.appendChild(discordOptions);
+    pane.appendChild(discordSection);
+
+    const applyDiscord = () => {
+      const mode = modeInputs.find((input) => input.checked)?.value as "general" | "detailed";
+      discordOptions.hidden = !discordInput.checked;
+      void window.lumina.configureDiscord(discordInput.checked, mode);
+      storage.setItem("discord-presence-enabled", String(discordInput.checked));
+      storage.setItem("discord-presence-mode", mode);
+    };
+    discordInput.addEventListener("change", applyDiscord);
+    modeInputs.forEach((input) => input.addEventListener("change", applyDiscord));
+
     // ── Auto-save ──
     const autoSection = document.createElement("div");
     autoSection.className = "settings-section";

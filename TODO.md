@@ -106,7 +106,7 @@
 - [ ] add support for cbz, zip, rar, etc. comic book archive formats for importing and exporting
 - [ ] select and copy pattern from image
 - [x] add mirror text feature
-- [ ] add optional discord activity presence
+- [x] add optional discord activity presence
 - [ ] optimize export to psd
 - [ ] warp/free-transform text feature
 - [ ] testing and hunt another bugs
