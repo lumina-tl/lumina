@@ -1,6 +1,7 @@
 /** Typography inspector — fixed-height section at top of sidebar. */
 import * as storage from "../../storage";
 import { state } from "../../state";
+import { log } from "../../logger";
 import * as i18n from "../../i18n";
 import { canvas } from "../../canvas/index";
 import { history } from "../../history";
@@ -171,6 +172,7 @@ export const typeSection = {
       const layer = selectedTextLayer(page);
       if (!layer || !page) return;
       layer.typography.fontSize = null; // re-arm auto-fit
+      layer.autoFit = true;
       reflowVerticalLayerBbox(layer, page);
       canvas.render();
       history.snapshot();
@@ -469,6 +471,7 @@ export const typeSection = {
     }
     layers.forEach((layer) => {
       Object.assign(layer.typography, patch);
+      if (patch.fontSize !== undefined) layer.autoFit = patch.fontSize === null;
       // The box rotates WITH the text (Photoshop-style) — keep the bbox
       // rotation in sync so nodeFactory spins the whole group identically.
       if (patch.rotation !== undefined) layer.bbox.rotation = patch.rotation;

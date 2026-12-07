@@ -148,6 +148,7 @@ export function reflowVerticalLayerBbox(
 
   // Re-arm auto-fit so font-fit recalculates ideal font size for the new box
   layer.typography.fontSize = null;
+  layer.autoFit = true;
 
   return true;
 }

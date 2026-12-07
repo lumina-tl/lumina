@@ -213,6 +213,7 @@ export interface PageLayer {
   opacity: number; // 0-1
   /** Result of the last auto-fit — drives the "needs review" badge */
   fitStatus?: "ok" | "overflow-tolerated" | "forced-minimum";
+  autoFit?: boolean;
   /** Character-level style overrides (multi-color, multi-font) */
   spans?: TextStyleSpan[];
   mirror?: "horizontal" | "vertical";

@@ -6,7 +6,6 @@ import type { PageLayer, Typography } from "../../../../types";
 import { imgToStage } from "./shared";
 import { fitTextToBox, selectPreset, wordWrap } from "./font-fit";
 import { resolveSpans } from "./spans";
-import { reflowVerticalLayerBbox } from "./vertical-reflow";
 import {
   getGradientAngle,
   getGradientStyle,
@@ -175,10 +174,6 @@ function makeRichTextGlyphsNode(
 }
 
 export function makeNode(layer: PageLayer, text: string): Konva.Group {
-  const page = state.getActivePage();
-  if (page && layer.typography.fontSize === null) {
-    reflowVerticalLayerBbox(layer, page);
-  }
   const sr = canvas.getScaleRatio();
   const p = imgToStage(layer.bbox.x, layer.bbox.y);
   const lw = Math.max(4, layer.bbox.w * sr);
@@ -187,11 +182,12 @@ export function makeNode(layer: PageLayer, text: string): Konva.Group {
 
   // Fit in IMAGE space (zoom-independent), then scale to stage
   let imgFontSize = typo.fontSize;
-  const wasAutoFit = imgFontSize === null;
+  const wasAutoFit = layer.autoFit ?? imgFontSize === null;
   if (imgFontSize === null) {
     const fit = fitTextToBox(text, layer.bbox.w, layer.bbox.h, typo);
     imgFontSize = fit.fontSize;
     layer.typography.fontSize = fit.fontSize; // persist fitted size
+    layer.autoFit = true;
     layer.fitStatus = fit.fitStatus; // drives sidebar review badge
   }
 
