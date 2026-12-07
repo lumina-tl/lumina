@@ -37,6 +37,9 @@ def test_runtime_loads_cached_optimized_graph(monkeypatch, tmp_path):
     cached_path = tmp_path / "model.onnx.cuda.opt"
     model_path.write_bytes(b"source")
     cached_path.write_bytes(b"optimized")
+    import json
+
+    providers = ["CUDAExecutionProvider", "CPUExecutionProvider"]
     options = type("Options", (), {})()
     calls = []
 
@@ -53,11 +56,35 @@ def test_runtime_loads_cached_optimized_graph(monkeypatch, tmp_path):
     monkeypatch.setattr(runtime, "ort", Ort)
     monkeypatch.setattr(runtime, "resolve_providers", lambda prefer=None: ["CUDAExecutionProvider", "CPUExecutionProvider"])
     monkeypatch.setattr(runtime, "make_session_options", lambda: options)
+    cache = runtime._optimized_cache_metadata(model_path, providers, cached_path)
+    cache["metadata_path"].write_text(
+        json.dumps({"fingerprint": cache["fingerprint"], "outputs": cache["outputs"]}),
+        encoding="utf-8",
+    )
     session = runtime.create_session(model_path)
     assert session.get_providers() == ["CUDAExecutionProvider"]
     assert calls[0][0] == str(cached_path)
     assert calls[0][1]["sess_options"] is options
     assert not hasattr(options, "optimized_model_filepath")
+
+
+def test_optimized_graph_cache_invalidates_when_source_changes(tmp_path):
+    import json
+    import utils.runtime as runtime
+
+    model_path = tmp_path / "model.onnx"
+    opt_path = tmp_path / "model.onnx.cuda.opt"
+    model_path.write_bytes(b"source-v1")
+    opt_path.write_bytes(b"optimized")
+    providers = ["CUDAExecutionProvider", "CPUExecutionProvider"]
+    cache = runtime._optimized_cache_metadata(model_path, providers, opt_path)
+    cache["metadata_path"].write_text(
+        json.dumps({"fingerprint": cache["fingerprint"], "outputs": cache["outputs"]}),
+        encoding="utf-8",
+    )
+    assert runtime._optimized_cache_metadata(model_path, providers, opt_path)["valid"]
+    model_path.write_bytes(b"source-v2-with-different-size")
+    assert not runtime._optimized_cache_metadata(model_path, providers, opt_path)["valid"]
 
 
 def test_generative_fill_max_crop_pixels(monkeypatch):

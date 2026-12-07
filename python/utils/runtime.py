@@ -1,6 +1,8 @@
 """ONNX Runtime EP resolution + GPU detection."""
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 import subprocess
 import sysconfig
@@ -132,6 +134,38 @@ def make_session_options() -> Any:
     return opts
 
 
+def _optimized_cache_metadata(model_path: Path, providers: list[str], opt_path: Path) -> dict:
+    sources = [model_path, Path(f"{model_path}.data")]
+    source_stats = []
+    for source in sources:
+        if source.exists():
+            stat = source.stat()
+            source_stats.append((source.name, stat.st_size, stat.st_mtime_ns))
+    fingerprint = hashlib.sha256(
+        json.dumps(
+            {
+                "sources": source_stats,
+                "onnxruntime": getattr(ort, "__version__", "unknown"),
+                "providers": providers,
+                "optimization": "ORT_ENABLE_ALL",
+            },
+            sort_keys=True,
+        ).encode()
+    ).hexdigest()
+    sidecar = Path(f"{opt_path}.json")
+    outputs = []
+    for output in (opt_path, Path(f"{opt_path}.data")):
+        if output.exists():
+            stat = output.stat()
+            outputs.append([output.name, stat.st_size, stat.st_mtime_ns])
+    try:
+        metadata = json.loads(sidecar.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        metadata = None
+    valid = metadata == {"fingerprint": fingerprint, "outputs": outputs} and bool(outputs)
+    return {"fingerprint": fingerprint, "metadata_path": sidecar, "outputs": outputs, "valid": valid}
+
+
 def create_session(
     model_path,
     prefer: Optional[str] = None,
@@ -144,41 +178,77 @@ def create_session(
     if sess_options is None:
         sess_options = make_session_options()
     assert sess_options is not None
+    model_path = Path(model_path)
     model_str = str(model_path)
     ep_tag = providers[0].replace("ExecutionProvider", "").lower()
-    opt_path = f"{model_str}.{ep_tag}.opt"
-    cached = os.path.isfile(opt_path)
-    graph_path = opt_path if cached else model_str
+    opt_path = Path(f"{model_str}.{ep_tag}.opt")
+    cache = _optimized_cache_metadata(model_path, providers, opt_path)
+    cached = opt_path.is_file() and cache["valid"]
     if not cached:
-        sess_options.optimized_model_filepath = opt_path
+        opt_path.unlink(missing_ok=True)
+        Path(f"{opt_path}.data").unlink(missing_ok=True)
+        cache["metadata_path"].unlink(missing_ok=True)
+    graph_path = str(opt_path) if cached else model_str
+    if not cached:
+        sess_options.optimized_model_filepath = str(opt_path)
     log.debug(
-        f"create_session: {os.path.basename(model_str)}, providers={providers}"
+        f"create_session: {model_path.name}, providers={providers}"
         + (", loading cached optimized graph" if cached else ", building optimized graph")
     )
+    provider_entries = [
+        (
+            "CUDAExecutionProvider",
+            {"arena_extend_strategy": "kSameAsRequested"},
+        )
+        if p == "CUDAExecutionProvider"
+        else p
+        for p in providers
+    ]
     try:
-        provider_entries = [
-            (
-                "CUDAExecutionProvider",
-                {"arena_extend_strategy": "kSameAsRequested"},
-            )
-            if p == "CUDAExecutionProvider"
-            else p
-            for p in providers
-        ]
         session = ort.InferenceSession(
             graph_path, sess_options=sess_options, providers=provider_entries
         )
+        if not cached and opt_path.is_file():
+            cache["outputs"] = [
+                (path.name, path.stat().st_size, path.stat().st_mtime_ns)
+                for path in (opt_path, Path(f"{opt_path}.data"))
+                if path.is_file()
+            ]
+            cache["metadata_path"].write_text(
+                json.dumps({"fingerprint": cache["fingerprint"], "outputs": cache["outputs"]}),
+                encoding="utf-8",
+            )
     except Exception as e:
-        if providers == ["CPUExecutionProvider"]:
+        if cached:
+            log.warn(f"Cached optimized graph failed ({e}); rebuilding from source")
+            opt_path.unlink(missing_ok=True)
+            Path(f"{opt_path}.data").unlink(missing_ok=True)
+            cache["metadata_path"].unlink(missing_ok=True)
+            retry_options = make_session_options()
+            retry_options.optimized_model_filepath = str(opt_path)
+            session = ort.InferenceSession(
+                model_str, sess_options=retry_options, providers=provider_entries
+            )
+            if opt_path.is_file():
+                cache["outputs"] = [
+                    (path.name, path.stat().st_size, path.stat().st_mtime_ns)
+                    for path in (opt_path, Path(f"{opt_path}.data"))
+                    if path.is_file()
+                ]
+                cache["metadata_path"].write_text(
+                    json.dumps({"fingerprint": cache["fingerprint"], "outputs": cache["outputs"]}),
+                    encoding="utf-8",
+                )
+        elif providers == ["CPUExecutionProvider"]:
             raise
-        log.warn(
-            f"GPU session failed ({e}); falling back to CPU for "
-            f"{os.path.basename(str(model_path))}"
-        )
-        cpu_options = make_session_options()
-        session = ort.InferenceSession(
-            model_str, sess_options=cpu_options, providers=["CPUExecutionProvider"]
-        )
+        else:
+            log.warn(
+                f"GPU session failed ({e}); falling back to CPU for {model_path.name}"
+            )
+            cpu_options = make_session_options()
+            session = ort.InferenceSession(
+                model_str, sess_options=cpu_options, providers=["CPUExecutionProvider"]
+            )
     log.info(
         f"ONNX session: {os.path.basename(str(model_path))} -> "
         f"EP {session.get_providers()}"

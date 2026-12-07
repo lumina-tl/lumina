@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **ONNX optimized graph cache invalidation.** Rebuild cached graphs when source model files, ONNX Runtime, provider, optimization settings, or cache outputs change.
 - **Text draft preservation while editing.** Zooming or changing typography no longer resets uncommitted text.
 - **Detection visibility after inpaint.** Kept old detection boxes and badges hidden when adding manual detections.
 - **Manual detection selection.** Preserved detection-to-layer links after Clean Only removes empty dialogue layers.
