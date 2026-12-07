@@ -144,15 +144,16 @@ def create_session(
     if sess_options is None:
         sess_options = make_session_options()
     assert sess_options is not None
-    # Cache the optimized graph to disk — next load skips graph fusion.
     model_str = str(model_path)
     ep_tag = providers[0].replace("ExecutionProvider", "").lower()
     opt_path = f"{model_str}.{ep_tag}.opt"
-    sess_options.optimized_model_filepath = opt_path
     cached = os.path.isfile(opt_path)
+    graph_path = opt_path if cached else model_str
+    if not cached:
+        sess_options.optimized_model_filepath = opt_path
     log.debug(
         f"create_session: {os.path.basename(model_str)}, providers={providers}"
-        + (", using cached optimized model" if cached else ", building optimized graph")
+        + (", loading cached optimized graph" if cached else ", building optimized graph")
     )
     try:
         provider_entries = [
@@ -165,7 +166,7 @@ def create_session(
             for p in providers
         ]
         session = ort.InferenceSession(
-            str(model_path), sess_options=sess_options, providers=provider_entries
+            graph_path, sess_options=sess_options, providers=provider_entries
         )
     except Exception as e:
         if providers == ["CPUExecutionProvider"]:
@@ -174,10 +175,9 @@ def create_session(
             f"GPU session failed ({e}); falling back to CPU for "
             f"{os.path.basename(str(model_path))}"
         )
+        cpu_options = make_session_options()
         session = ort.InferenceSession(
-            str(model_path),
-            sess_options=sess_options,
-            providers=["CPUExecutionProvider"],
+            model_str, sess_options=cpu_options, providers=["CPUExecutionProvider"]
         )
     log.info(
         f"ONNX session: {os.path.basename(str(model_path))} -> "

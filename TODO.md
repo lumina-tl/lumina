@@ -107,6 +107,7 @@
 - [ ] select and copy pattern from image
 - [x] add mirror text feature
 - [x] add optional discord activity presence
+- [ ] generative fill with image editing api
 - [ ] fix auto fit button sometimes break the layout
 - [ ] fix discord activity
 - [ ] fix cursor gone in text editing mode

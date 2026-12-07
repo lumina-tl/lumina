@@ -30,6 +30,53 @@ def test_empty_flux_session_cache_is_not_reported_as_loaded():
     assert not _is_model_loaded(model)
 
 
+def test_runtime_loads_cached_optimized_graph(monkeypatch, tmp_path):
+    import utils.runtime as runtime
+
+    model_path = tmp_path / "model.onnx"
+    cached_path = tmp_path / "model.onnx.cuda.opt"
+    model_path.write_bytes(b"source")
+    cached_path.write_bytes(b"optimized")
+    options = type("Options", (), {})()
+    calls = []
+
+    class Session:
+        def __init__(self, path, **kwargs):
+            calls.append((path, kwargs))
+
+        def get_providers(self):
+            return ["CUDAExecutionProvider"]
+
+    class Ort:
+        InferenceSession = Session
+
+    monkeypatch.setattr(runtime, "ort", Ort)
+    monkeypatch.setattr(runtime, "resolve_providers", lambda prefer=None: ["CUDAExecutionProvider", "CPUExecutionProvider"])
+    monkeypatch.setattr(runtime, "make_session_options", lambda: options)
+    session = runtime.create_session(model_path)
+    assert session.get_providers() == ["CUDAExecutionProvider"]
+    assert calls[0][0] == str(cached_path)
+    assert calls[0][1]["sess_options"] is options
+    assert not hasattr(options, "optimized_model_filepath")
+
+
+def test_generative_fill_max_crop_pixels(monkeypatch):
+    from services.generative_fill.flux_2_klein_4b.model import _max_crop_pixels
+
+    monkeypatch.delenv("LUMINA_GENERATIVE_FILL_MAX_PIXELS", raising=False)
+    assert _max_crop_pixels() == 512 * 512
+    monkeypatch.setenv("LUMINA_GENERATIVE_FILL_MAX_PIXELS", "900000")
+    assert _max_crop_pixels() == 900000
+    for value in ("0", "invalid"):
+        monkeypatch.setenv("LUMINA_GENERATIVE_FILL_MAX_PIXELS", value)
+        try:
+            _max_crop_pixels()
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"expected ValueError for {value!r}")
+
+
 def test_flux_arena_shrinkage_is_enabled_only_for_cuda(monkeypatch):
     from services.generative_fill.flux_2_klein_4b.model import Flux2Klein4BModel
     import utils.runtime

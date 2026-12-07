@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 import urllib.request
 from pathlib import Path
 from typing import Any, Callable, Protocol
@@ -26,6 +27,17 @@ class InferenceSession(Protocol):
 
 def _models_root() -> Path:
     return Path(os.environ.get("LUMINA_MODEL_DIR", Path(__file__).resolve().parents[4] / "models"))
+
+
+def _max_crop_pixels() -> int:
+    raw = os.environ.get("LUMINA_GENERATIVE_FILL_MAX_PIXELS", "").strip()
+    try:
+        limit = int(raw) if raw else 512 * 512
+    except ValueError:
+        raise ValueError("LUMINA_GENERATIVE_FILL_MAX_PIXELS must be a positive integer") from None
+    if limit <= 0:
+        raise ValueError("LUMINA_GENERATIVE_FILL_MAX_PIXELS must be a positive integer")
+    return limit
 
 
 class Flux2Klein4BModel:
@@ -176,34 +188,66 @@ class Flux2Klein4BModel:
             )[0]
         finally:
             self._sessions.pop("text_encoder", None)
+            del encoder
         eps = json.loads((self.model_dir / "vae" / "config.json").read_text(encoding="utf-8"))["batch_norm_eps"]
         std = np.sqrt(var + eps)
         outputs = []
+        log.debug(f"Generative fill: image={width}x{height}, regions={len(boxes)}")
         for index, box in enumerate(boxes):
             pad_x, pad_y = max(32, box["w"] // 4), max(32, box["h"] // 4)
             x0, y0 = max(0, box["x"] - pad_x), max(0, box["y"] - pad_y)
             x1, y1 = min(width, box["x"] + box["w"] + pad_x), min(height, box["y"] + box["h"] + pad_y)
             crop = np.asarray(image)[y0:y1, x0:x1]
             crop_h, crop_w = crop.shape[:2]
-            scale = min(1.0, 1024 / max(crop_w, crop_h))
+            log.debug(
+                f"Generative fill region {index + 1}/{len(boxes)}: "
+                f"selection={box['w']}x{box['h']}, crop={crop_w}x{crop_h}, "
+                f"padding={pad_x}x{pad_y}"
+            )
+            scale = min(1.0, (_max_crop_pixels() / (crop_w * crop_h)) ** 0.5)
             out_w = max(32, int(round(crop_w * scale / 16) * 16))
             out_h = max(32, int(round(crop_h * scale / 16) * 16))
             resized = cv.resize(crop, (out_w, out_h), interpolation=cv.INTER_AREA if scale < 1 else cv.INTER_LINEAR)
             padded_w, padded_h = (out_w + 15) // 16 * 16, (out_h + 15) // 16 * 16
             resized = cv.copyMakeBorder(resized, 0, padded_h - out_h, 0, padded_w - out_w, cv.BORDER_REFLECT_101)
             pixels = (resized.astype(np.float32).transpose(2, 0, 1)[None] / 127.5) - 1
+            log.debug(
+                f"Generative fill region {index + 1}: resized={out_w}x{out_h}, "
+                f"padded={padded_w}x{padded_h}, scale={scale:.3f}"
+            )
             encoder = self._session("vae_encoder")
             try:
+                log.debug(f"Generative fill region {index + 1}: VAE encoder started")
                 vae_latents = encoder.run(
                     None,
                     {"image": pixels.astype(np.float16)},
                     run_options=self._run_options(encoder),
                 )[0].astype(np.float32)
+                log.debug(
+                    f"Generative fill region {index + 1}: VAE encoder complete, "
+                    f"latent_shape={vae_latents.shape}"
+                )
             finally:
                 self._sessions.pop("vae_encoder", None)
+                del encoder
             ref = ((patchify(vae_latents) - mean) / std).reshape(1, 128, -1).transpose(0, 2, 1).astype(np.float16)
             latent_h, latent_w = padded_h // 16, padded_w // 16
             count = latent_h * latent_w
+            log.debug(
+                f"Generative fill region {index + 1}: latent_grid={latent_w}x{latent_h}, "
+                f"latent_tokens={count}, reference_tokens={ref.shape[1]}, steps=4"
+            )
+            from utils.memory import _query_process_ram_bytes, _query_ram_detail
+
+            def memory_sample() -> str:
+                process_bytes = _query_process_ram_bytes()
+                system = _query_ram_detail()
+                return (
+                    f"process_ram={process_bytes / 1024**3:.2f}GB" if process_bytes is not None else "process_ram=unavailable"
+                ) + (
+                    f", system_ram={system['used']:.2f}/{system['total']:.2f}GB ({system['percent']:.1f}%)"
+                    if system else ", system_ram=unavailable"
+                )
             latent = np.random.default_rng().standard_normal((1, count, 128)).astype(np.float32)
             latent_ids = position_ids(latent_h, latent_w)
             ref_ids = position_ids(vae_latents.shape[2] // 2, vae_latents.shape[3] // 2, 10)
@@ -215,27 +259,52 @@ class Flux2Klein4BModel:
             try:
                 run_options = self._run_options(transformer)
                 for step in range(steps):
+                    log.debug(
+                        f"Generative fill region {index + 1}: transformer step "
+                        f"{step + 1}/{steps} started (tokens={count + ref.shape[1]}, {memory_sample()})"
+                    )
                     current = np.concatenate([latent.astype(np.float16), ref], axis=1)
                     timestep = np.array([schedule[step]], dtype=np.float16)
-                    noise = transformer.run(
-                        None,
-                        {"hidden_states": current, "encoder_hidden_states": embeds, "timestep": timestep, "img_ids": image_ids, "txt_ids": text_ids},
-                        run_options=run_options,
-                    )[0][:, :count].astype(np.float32)
-                    latent += (schedule[step + 1] - schedule[step]) * noise
+                    started = time.perf_counter()
+                    try:
+                        noise = transformer.run(
+                            None,
+                            {"hidden_states": current, "encoder_hidden_states": embeds, "timestep": timestep, "img_ids": image_ids, "txt_ids": text_ids},
+                            run_options=run_options,
+                        )[0][:, :count].astype(np.float32)
+                        latent += (schedule[step + 1] - schedule[step]) * noise
+                    except Exception as error:
+                        log.error(
+                            f"Generative fill region {index + 1}: transformer step "
+                            f"{step + 1}/{steps} failed after {time.perf_counter() - started:.1f}s "
+                            f"({memory_sample()}): {error}"
+                        )
+                        raise
+                    log.debug(
+                        f"Generative fill region {index + 1}: transformer step "
+                        f"{step + 1}/{steps} complete in {time.perf_counter() - started:.1f}s "
+                        f"({memory_sample()})"
+                    )
             finally:
                 self._sessions.pop("transformer", None)
+                del transformer
             packed = latent.transpose(0, 2, 1).reshape(1, 128, latent_h, latent_w)
             decoded = unpatchify(packed * std + mean)
             decoder = self._session("vae_decoder")
             try:
+                log.debug(f"Generative fill region {index + 1}: VAE decoder started")
                 generated = decoder.run(
                     None,
                     {"latents": decoded.astype(np.float16)},
                     run_options=self._run_options(decoder),
                 )[0][0].transpose(1, 2, 0)
+                log.debug(
+                    f"Generative fill region {index + 1}: VAE decoder complete, "
+                    f"output_shape={generated.shape}"
+                )
             finally:
                 self._sessions.pop("vae_decoder", None)
+                del decoder
             generated = np.clip((generated.astype(np.float32) + 1) * 127.5, 0, 255).astype(np.uint8)
             generated = cv.resize(generated, (padded_w, padded_h), interpolation=cv.INTER_LANCZOS4)
             generated = cv.resize(generated[:out_h, :out_w], (crop_w, crop_h), interpolation=cv.INTER_LANCZOS4)
