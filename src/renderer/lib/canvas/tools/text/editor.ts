@@ -78,7 +78,7 @@ export function renderEditorContent(
       styles.length > 0 ? ` style="${styles.join("; ")}"` : "";
     html += `<span${styleAttr}>${escapeHtml(span.text)}</span>`;
   }
-  ta.innerHTML = html || "<br>";
+  ta.innerHTML = `<span style="display: block">${html || "<br>"}</span>`;
 }
 
 function getCaretOffset(element: HTMLElement): TextSelectionRange {
