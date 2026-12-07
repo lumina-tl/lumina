@@ -107,7 +107,14 @@
 - [ ] select and copy pattern from image
 - [x] add mirror text feature
 - [x] add optional discord activity presence
+- [ ] fix auto fit button sometimes break the layout
+- [ ] fix discord activity
+- [ ] fix cursor gone in text editing mode
+- [ ] sometimes add - or newline in text tool or layer list then commit breaking the layout
+- [ ] changing font, style, or weight mid of the text in editing mode will break the layout
+- [ ] add vertical type support
 - [ ] optimize export to psd
 - [ ] warp/free-transform text feature
 - [ ] improve setting, reorganize and separate into other categories
+- [ ] add reorder page in page list
 - [ ] testing and hunt another bugs
