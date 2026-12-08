@@ -2,6 +2,7 @@
 
 import { st, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP } from "./state";
 import { renderPageToCanvas } from "./render";
+import { updateExportStatus } from "./list";
 
 /** Draw the current page image into the canvas at (dw, dh) backing pixels. */
 function drawPreview(dw: number, dh: number): void {
@@ -113,7 +114,8 @@ export async function renderPreview(): Promise<void> {
   if (busy) busy.classList.remove("hidden");
   try {
     await document.fonts.ready;
-    const img = await renderPageToCanvas(page);
+    const img = await renderPageToCanvas(page, true);
+    updateExportStatus();
     if (token !== st.previewVersion) return; // stale — user switched pages
     st.previewImg = img;
     fitPreview();

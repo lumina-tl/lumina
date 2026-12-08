@@ -15,7 +15,7 @@ import {
 } from "../ui/modal-window";
 import type { ExportPayload, ExportResult } from "../../../shared/bridge";
 import { st, WINDOW_KEY, ZOOM_STEP } from "./state";
-import { ensureMaskImages, renderPage } from "./render";
+import { ensureLayerImages, ensureMaskImages, renderPage } from "./render";
 import { fitPreview, positionCanvas, resetZoom, zoomAt } from "./preview";
 import {
   buildAddMenu,
@@ -301,8 +301,16 @@ async function doExport(goBtn: HTMLButtonElement): Promise<void> {
   const toast = ui.toast(i18n.t("export.running"), "running", 0);
   try {
     await document.fonts.ready;
+    for (const page of pages) {
+      try {
+        await ensureLayerImages(page);
+      } catch {
+        // The sidebar warning blocks export when any selected page has missing images.
+      }
+    }
     const files: ExportPayload["files"] = [];
     for (const page of pages) {
+      await ensureLayerImages(page);
       await ensureMaskImages(page);
       const data = await renderPage(
         page,
@@ -325,7 +333,9 @@ async function doExport(goBtn: HTMLButtonElement): Promise<void> {
   } catch (err) {
     ui.dismissToast(toast);
     const msg = err instanceof Error ? err.message : String(err);
-    ui.toast(i18n.t("export.error") + (msg ? ": " + msg : ""), "error");
+    if (!msg.startsWith("Cannot export; missing image layer(s):")) {
+      ui.toast(i18n.t("export.error") + (msg ? ": " + msg : ""), "error");
+    }
     goBtn.disabled = st.order.length === 0;
   }
 }

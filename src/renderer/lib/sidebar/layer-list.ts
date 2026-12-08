@@ -204,8 +204,12 @@ function layerRowHTML(page: Page, layer: PageLayer, idx: number): string {
     '<span class="layer-name">' +
     name +
     "</span>" +
-    '<span class="layer-kind">' +
-    esc(kindLabel) +
+    '<span class="layer-kind' +
+    (layer.type === "image" && layer.imageMissing ? " layer-missing" : "") +
+    '">' +
+    esc(layer.type === "image" && layer.imageMissing
+      ? i18n.t("layers.missingImage")
+      : kindLabel) +
     "</span>" +
     "</div>" +
     '<div class="detection-actions">' +

@@ -5,11 +5,19 @@ import { ui } from "../ui";
 import type { Page } from "../../types";
 import { st } from "./state";
 import { buildModal } from "./modal";
+import { ensureLayerImages } from "./render";
 
-function _open(pages: Page[]): void {
+async function _open(pages: Page[]): Promise<void> {
   if (!pages.length) {
     ui.toast(i18n.t("export.noPages"), "warn");
     return;
+  }
+  for (const page of pages) {
+    try {
+      await ensureLayerImages(page);
+    } catch {
+      // Keep missing assets visible in the export list so the user can remove those pages.
+    }
   }
   st.order = pages.slice();
   const sourceFolderName = pages[0].sourceFolderName;

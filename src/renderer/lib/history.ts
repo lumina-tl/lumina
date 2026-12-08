@@ -187,6 +187,7 @@ export function hydrateMaskImages(page: Page): void {
 export function hydrateLayerImages(page: Page): void {
   (page.layers || []).forEach((l) => {
     if (l.type === "image" && l.imagePath) {
+      l.imageMissing = false;
       if (!(l.imageCanvas instanceof HTMLCanvasElement)) {
         delete l.imageCanvas;
       }
@@ -203,11 +204,20 @@ export function hydrateLayerImages(page: Page): void {
         ctx?.drawImage(img, 0, 0);
         _layerImageCache.set(l.imagePath!, c);
         l.imageCanvas = c;
+        l.imageMissing = false;
         if (state.getActivePage() === page) {
           canvas.render();
         }
       };
+      img.onerror = function () {
+        l.imageMissing = true;
+        if (state.getActivePage() === page) {
+          sidebar.render();
+        }
+      };
       img.src = _fileUrl(l.imagePath);
+    } else if (l.type === "image") {
+      l.imageMissing = true;
     }
   });
 }

@@ -111,11 +111,14 @@
 - [ ] fix discord activity
 - [x] fix cursor sometimes gone or visually change to rotate cursor in text editing mode
 - [ ] sometimes add - or newline in text tool or layer list then commit breaking the layout
-- [ ] fix text editing mode history snapshot
+- [x] fix text editing mode history snapshot
 - [x] changing font, style, or weight mid of the text in editing mode will break the layout
+- [x] include imported images and layered objects in project files and flag missing image layers
+- [ ] let users relink missing imported images
 - [ ] add vertical type support
 - [ ] optimize export to psd 
 - [ ] warp/free-transform text feature
 - [ ] improve setting, reorganize and separate into other categories
 - [ ] add reorder page in page list
+- [ ] eslint and prettier
 - [ ] testing and hunt another bugs

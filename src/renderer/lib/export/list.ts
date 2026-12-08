@@ -5,6 +5,7 @@ import { createIcons } from "../ui/icons";
 import { esc } from "../sidebar/_esc";
 import * as i18n from "../i18n";
 import { state } from "../state";
+import type { Page } from "../../types";
 import { st } from "./state";
 import { estSize } from "./render";
 import { renderPreview } from "./preview";
@@ -17,14 +18,30 @@ function clearDropIndicators(): void {
     });
 }
 
-function updateFooter(): void {
+function missingImageLayers(page: Page) {
+  return page.layers.filter(
+    (layer) => layer.type === "image" && layer.visible && layer.imageMissing,
+  );
+}
+
+export function updateExportStatus(): void {
   const count = document.getElementById("export-go-count");
   if (count)
     count.textContent = st.order.length ? " (" + st.order.length + ")" : "";
+  const missingPages = st.order.filter((page) => missingImageLayers(page).length);
   const go = document.getElementById(
     "btn-export-go",
   ) as HTMLButtonElement | null;
-  if (go) go.disabled = st.order.length === 0;
+  if (go) go.disabled = st.order.length === 0 || missingPages.length > 0;
+  const warning = document.getElementById("export-missing-warning");
+  if (warning) {
+    warning.textContent = missingPages.length
+      ? i18n.t("export.missingImages", {
+          pages: missingPages.map((page) => page.fileName).join(", "),
+        })
+      : "";
+    warning.classList.toggle("hidden", missingPages.length === 0);
+  }
 }
 
 function updateLabel(): void {
@@ -110,6 +127,7 @@ export function renderInfo(): void {
         : i18n.t("export.hidden"),
     ) +
     "</span></div>" +
+    '<div class="export-missing-warning hidden" id="export-missing-warning" role="alert"></div>' +
     '<div class="export-info-note">' +
     esc(i18n.t("export.approxNote")) +
     "</div>";
@@ -122,6 +140,7 @@ export function select(idx: number): void {
   });
   updateLabel();
   renderInfo();
+  updateExportStatus();
   st.zoom = 1;
   st.panX = 0;
   st.panY = 0;
@@ -172,7 +191,11 @@ export function renderList(): void {
   st.list.innerHTML = "";
   st.order.forEach(function (page, i) {
     const row = document.createElement("div");
-    row.className = "export-row" + (i === st.selIdx ? " selected" : "");
+    const missingImages = missingImageLayers(page).length > 0;
+    row.className =
+      "export-row" +
+      (i === st.selIdx ? " selected" : "") +
+      (missingImages ? " has-missing-image" : "");
     row.draggable = true;
     row.dataset.idx = String(i);
 
@@ -189,7 +212,6 @@ export function renderList(): void {
     const name = document.createElement("span");
     name.className = "export-name";
     name.textContent = page.fileName;
-
     const rm = document.createElement("button");
     rm.className = "btn export-row-remove";
     rm.title = i18n.t("export.remove");
@@ -256,7 +278,7 @@ export function renderList(): void {
   // The rows' <i data-lucide> placeholders were just created — materialize
   // them into SVGs (buildModal only does this once at open time).
   createIcons({ root: st.list });
-  updateFooter();
+  updateExportStatus();
 }
 
 export function onDocClick(e: MouseEvent): void {

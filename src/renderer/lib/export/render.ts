@@ -41,24 +41,33 @@ export async function ensureMaskImages(page: Page): Promise<void> {
 
 /** Saved projects don't carry decoded image-layer canvases — reload from imagePath. */
 export async function ensureLayerImages(page: Page): Promise<void> {
+  const missing: string[] = [];
   for (const lay of page.layers) {
     if (lay.type !== "image") continue;
-    if (lay.imageCanvas instanceof HTMLCanvasElement) continue;
+    if (lay.imageCanvas instanceof HTMLCanvasElement) {
+      lay.imageMissing = false;
+      continue;
+    }
     delete lay.imageCanvas;
-    if (!lay.imagePath) continue;
     try {
+      if (!lay.imagePath) throw new Error("Missing image path");
       const img = await loadImage(lay.imagePath);
       const c = document.createElement("canvas");
       c.width = img.naturalWidth;
       c.height = img.naturalHeight;
       const ctx = c.getContext("2d");
-      if (ctx) {
-        ctx.drawImage(img, 0, 0);
-        lay.imageCanvas = c;
-      }
+      if (!ctx) throw new Error("Canvas unavailable");
+      ctx.drawImage(img, 0, 0);
+      lay.imageCanvas = c;
+      lay.imageMissing = false;
     } catch {
       lay.imageCanvas = undefined;
+      lay.imageMissing = true;
+      missing.push(lay.name || lay.id);
     }
+  }
+  if (missing.length) {
+    throw new Error(`Cannot export; missing image layer(s): ${missing.join(", ")}`);
   }
 }
 
@@ -113,11 +122,20 @@ export function estSize(page: Page): string {
  * Mirrors canvas render order: background → inpaint masks → text layers. */
 export async function renderPageToCanvas(
   page: Page,
+  allowMissingLayerImages = false,
 ): Promise<HTMLCanvasElement> {
   // Ensure inpaint mask images, image-layer canvases, + cleanup layer canvas are
   // loaded before compositing (saved projects don't carry decoded images; LRU can evict).
   await ensureMaskImages(page);
-  await ensureLayerImages(page);
+  if (allowMissingLayerImages) {
+    try {
+      await ensureLayerImages(page);
+    } catch {
+      // Preview the available content; export callers remain strict.
+    }
+  } else {
+    await ensureLayerImages(page);
+  }
   await ensureCleanupForExport(page);
   // The page bitmap may be unloaded (LRU) — decode it for export.
   if (!page.image) await pageImages.ensurePageImage(page);

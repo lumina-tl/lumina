@@ -42,15 +42,32 @@ async function handleSave(
   if (!savePath.toLowerCase().endsWith(".lmi")) savePath += ".lmi";
 
   const pages = payload.project.pages;
+  const layerImageEntries = new Map<string, Buffer>();
   const zipPages = pages.map((p, i) => {
     const imageEntry = `pages/${String(i).padStart(3, "0")}${ext(p.fileName)}`;
+    const layers = p.layers.map((rawLayer) => {
+      const layer = rawLayer as { type?: string; id?: string; imagePath?: string; imageDataUrl?: string };
+      if (layer.type !== "image") return rawLayer;
+      const entry = `layers/${String(i).padStart(3, "0")}-${encodeURIComponent(layer.id || "image")}.png`;
+      try {
+        if (layer.imageDataUrl?.startsWith("data:image/")) {
+          layerImageEntries.set(entry, Buffer.from(layer.imageDataUrl.split(",")[1], "base64"));
+        } else if (layer.imagePath) {
+          layerImageEntries.set(entry, fs.readFileSync(layer.imagePath));
+        } else throw new Error("Missing image source");
+      } catch {
+        log.warn(`Skipping missing image layer: ${layer.imagePath || layer.id}`);
+      }
+      const { imageDataUrl: _imageDataUrl, ...savedLayer } = layer;
+      return { ...savedLayer, imagePath: entry, imageMissing: !layerImageEntries.has(entry) };
+    });
     return {
       fileName: p.fileName,
       sourceFolderName: p.sourceFolderName,
       naturalWidth: p.naturalWidth,
       naturalHeight: p.naturalHeight,
       textDetections: p.textDetections,
-      layers: p.layers,
+      layers,
       backgroundVisible: p.backgroundVisible,
       _zoomLevel: p._zoomLevel,
       _panX: p._panX,
@@ -129,6 +146,7 @@ async function handleSave(
       }
     }
   });
+  for (const [name, data] of layerImageEntries) entries.push({ name, data });
 
   const thumbBuf = payload.thumbnail ? Buffer.from(payload.thumbnail) : null;
   if (thumbBuf && thumbBuf.length > 0) {
@@ -173,6 +191,7 @@ async function handleOpen(
   fs.mkdirSync(path.join(extractDir, "pages"), { recursive: true });
   fs.mkdirSync(path.join(extractDir, "patches"), { recursive: true });
   fs.mkdirSync(path.join(extractDir, "cleanup"), { recursive: true });
+  fs.mkdirSync(path.join(extractDir, "layers"), { recursive: true });
   for (const [name, data] of entries) {
     if (name === "project.json" || name === "thumbnail.jpg") continue;
     const dest = path.join(extractDir, name);
@@ -188,6 +207,14 @@ async function handleOpen(
     return {
       ...rest,
       filePath: path.join(extractDir, imageEntry as string),
+      layers: (rest.layers as Array<Record<string, unknown>>).map((layer) => {
+        if (layer.type !== "image") return layer;
+        const imageEntry = typeof layer.imagePath === "string" ? layer.imagePath : "";
+        const imagePath = imageEntry.startsWith("layers/")
+          ? path.join(extractDir, imageEntry)
+          : String(layer.imagePath || "");
+        return { ...layer, imagePath, imageMissing: !fs.existsSync(imagePath) };
+      }),
       inpaintMasks: (inpaintMasks || []).map((m: any) => ({
         id: m.id,
         bbox: m.bbox,

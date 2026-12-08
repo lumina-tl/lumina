@@ -137,7 +137,10 @@ function buildPayload(
         textDetections: p.textDetections,
         layers: p.layers.map((l) => {
           if (l.type === "image" && "imageCanvas" in l) {
-            const copy = { ...l };
+            const copy = {
+              ...l,
+              imageDataUrl: l.imageCanvas?.toDataURL("image/png"),
+            };
             delete copy.imageCanvas;
             return copy;
           }

@@ -220,6 +220,7 @@ export interface PageLayer {
   /** Cutout/image canvas for foreground occlusion layers */
   imageCanvas?: HTMLCanvasElement;
   imagePath?: string;
+  imageMissing?: boolean;
   name?: string;
   /** Vector path nodes & style for shape layers */
   pathNodes?: PathNode[];

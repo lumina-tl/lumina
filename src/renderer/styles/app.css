@@ -219,6 +219,24 @@ body.resizing-settings * {
   gap: 6px;
   padding: 10px 8px;
 }
+.export-missing-warning {
+  padding: 8px 10px;
+  color: #ff5c5c;
+  font-size: 0.68rem;
+  line-height: 1.4;
+  border-left: 2px solid currentColor;
+  background: rgba(255, 75, 65, 0.08);
+}
+.export-missing-warning.hidden {
+  display: none;
+}
+.export-row.has-missing-image {
+  border-color: rgba(255, 77, 79, 0.8);
+}
+.export-row.has-missing-image.selected {
+  border-color: #ff4d4f;
+  box-shadow: 0 0 0 1px rgba(255, 77, 79, 0.25);
+}
 .export-row {
   display: flex;
   align-items: center;
@@ -1172,6 +1190,10 @@ select option,
   font-size: 0.62rem;
   color: rgba(255, 255, 255, 0.4);
   text-transform: capitalize;
+}
+.layer-missing {
+  color: #ff4d4f;
+  font-weight: 600;
 }
 .layer-eye {
   width: 22px;

@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Image layers in projects.** Imported images and layered objects now persist with the project; missing images are flagged instead of silently omitted from exports.
 - **Text cursor visibility.** Kept the text cursor visible when moving back into text during editing.
 - **Auto-fit text layout.** Kept text boxes in their fitted layout when zooming or refreshing the canvas.
 - **Selected text sizing.** Font-size changes now appear correctly on selected text while editing.
