@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Auto-fit text layout.** Kept text boxes in their fitted layout when zooming or refreshing the canvas.
 - **Rich-text editing.** Prevented typography changes on selected text from corrupting text layout.
 - **ONNX optimized graph cache invalidation.** Rebuild cached graphs when source model files, ONNX Runtime, provider, optimization settings, or cache outputs change.
+- **Undo while editing text.** Undo and redo now affect text edits before earlier canvas changes.
 - **Text draft preservation while editing.** Zooming or changing typography no longer resets uncommitted text.
 - **Detection visibility after inpaint.** Kept old detection boxes and badges hidden when adding manual detections.
 - **Manual detection selection.** Preserved detection-to-layer links after Clean Only removes empty dialogue layers.

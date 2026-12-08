@@ -2,7 +2,6 @@
 import Konva from "konva";
 import { state } from "../../../state";
 import { canvas } from "../../index";
-import { history } from "../../../history";
 import {
   imgToStage,
   getEditor,
@@ -358,22 +357,6 @@ export function startEdit(layerId: string): void {
   });
   ta.addEventListener("keydown", function (e) {
     notifyTyping();
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
-      e.preventDefault();
-      e.stopPropagation();
-      if (e.shiftKey) {
-        history.redo();
-      } else {
-        history.undo();
-      }
-      return;
-    }
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") {
-      e.preventDefault();
-      e.stopPropagation();
-      history.redo();
-      return;
-    }
     e.stopPropagation();
     if (e.key === "Escape") {
       e.preventDefault();
