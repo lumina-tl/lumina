@@ -109,7 +109,7 @@
 - [x] add optional discord activity presence
 - [ ] generative fill with image editing api
 - [ ] fix discord activity
-- [ ] fix cursor sometimes gone or visually change to rotate cursor in text editing mode
+- [x] fix cursor sometimes gone or visually change to rotate cursor in text editing mode
 - [ ] sometimes add - or newline in text tool or layer list then commit breaking the layout
 - [ ] changing font, style, or weight mid of the text in editing mode will break the layout
 - [ ] add vertical type support

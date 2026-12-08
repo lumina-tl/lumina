@@ -319,6 +319,7 @@ export function startEdit(layerId: string): void {
   ta.style.overflow = "hidden";
   ta.style.zIndex = "50";
   ta.style.userSelect = "text";
+  ta.style.cursor = "text";
   ta.style.whiteSpace = "pre-wrap";
   ta.style.wordBreak = "break-word";
   ta.style.display = "flex";

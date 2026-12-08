@@ -1,5 +1,6 @@
 /** Cursor management — hover + transformer anchor cursors. */
 import { state } from "../state";
+import { getEditor } from "./tools/text/shared";
 import { registerStageCreatedHandler } from "./index";
 import { updateCursor, hideCursor, isCustomCursorTool } from "./tools/paint/cursor";
 import {
@@ -48,6 +49,7 @@ export function bindHoverCursor(): void {
     };
 
     stage.on("mousemove", function (e) {
+      const editor = getEditor();
       // Panning owns the cursor
       if (container.style.cursor === "grabbing") {
         hideCursor();
@@ -72,10 +74,11 @@ export function bindHoverCursor(): void {
       }
       const pointerPos = stage.getPointerPosition();
       if (
-        isRotating() ||
+        !editor &&
+        (isRotating() ||
         (!isOverResizeAnchor(target) &&
           pointerPos &&
-          findRotateZoneTransformer(pointerPos))
+          findRotateZoneTransformer(pointerPos)))
       ) {
         hideCursor();
         setCursor(ROTATE_CURSOR);
@@ -96,7 +99,7 @@ export function bindHoverCursor(): void {
         state.activeTool === "pen" ||
         state.activeTool === "text"
       ) {
-        if (e.evt.target instanceof HTMLTextAreaElement) {
+        if (editor && (e.evt.target === editor || editor.contains(e.evt.target as Node))) {
           hideCursor();
         } else {
           const rect = container.getBoundingClientRect();
