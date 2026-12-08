@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Text cursor visibility.** Kept the text cursor visible when moving back into text during editing.
 - **Auto-fit text layout.** Kept text boxes in their fitted layout when zooming or refreshing the canvas.
+- **Selected text sizing.** Font-size changes now appear correctly on selected text while editing.
 - **Rich-text editing.** Prevented typography changes on selected text from corrupting text layout.
 - **ONNX optimized graph cache invalidation.** Rebuild cached graphs when source model files, ONNX Runtime, provider, optimization settings, or cache outputs change.
 - **Undo while editing text.** Undo and redo now affect text edits before earlier canvas changes.

@@ -59,6 +59,7 @@ export function renderEditorContent(
     const styles: string[] = [];
     if (span.color) styles.push(`color: ${span.color}`);
     if (span.fontFamily) styles.push(`font-family: ${span.fontFamily}`);
+    if (span.fontSize) styles.push(`font-size: ${span.fontSize * canvas.getScaleRatio()}px`);
     if (span.fontWeight) styles.push(`font-weight: ${span.fontWeight}`);
     if (span.fontStyle) styles.push(`font-style: ${span.fontStyle}`);
     if (typo.outerGlowEnabled) {
