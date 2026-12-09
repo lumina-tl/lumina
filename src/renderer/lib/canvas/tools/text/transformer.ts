@@ -213,9 +213,6 @@ export function commitNodesTransform(
     const isTextLayer =
       lay.type === "text-free" || lay.type === "text-dialogue";
     if (!pureRotate && !editing && !sideAnchor && isTextLayer && k !== 1) {
-      if (lay.autoFit && lay.typography.fontSize !== null) {
-        lay.autoFit = false;
-      }
       if (lay.typography.fontSize !== null) {
         // 1-decimal keeps small drags from rounding the layout away.
         lay.typography.fontSize = Math.max(
