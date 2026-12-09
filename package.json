@@ -6,19 +6,23 @@
   "type": "module",
   "main": "dist/main/main.js",
   "scripts": {
+    "dev": "node scripts/dev.mjs --watch",
+    "start": "npm run build && node scripts/dev.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json",
+
     "build": "npm run build:main && npm run build:preload && npm run build:renderer && npm run typecheck",
-    "build:main": "esbuild src/main/main.ts --bundle --platform=node --format=esm --external:electron --external:electron-updater --external:@xhayper/discord-rpc --outfile=dist/main/main.js",
+    "build:main": "esbuild src/main/main.ts --bundle --platform=node --format=esm --external:electron --external:electron-updater --external:@xhayper/discord-rpc --external:node-unrar-js --outfile=dist/main/main.js",
     "build:preload": "esbuild src/preload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist/preload/preload.cjs",
     "build:renderer": "esbuild src/renderer/renderer.ts --bundle --outfile=dist/renderer/bundle.js --format=iife --target=es2022 --loader:.html=text --loader:.md=text && node scripts/copy-renderer-assets.mjs",
-    "typecheck": "tsc -p tsconfig.json",
-    "start": "npm run build && node scripts/dev.mjs",
-    "dev": "node scripts/dev.mjs --watch",
+
+    "runtime:cuda:win": "node scripts/build-cuda-runtime.mjs --platform=win32",
+    "runtime:cuda:linux": "node scripts/build-cuda-runtime.mjs --platform=linux",
     "bundle:dml": "node scripts/bundle.mjs --variant=dml",
     "bundle:cuda": "node scripts/bundle.mjs --variant=cuda",
     "bundle:linux": "node scripts/bundle-linux.mjs --variant=cpu",
     "bundle:linux:cuda": "node scripts/bundle-linux.mjs --variant=cuda",
-    "runtime:cuda:win": "node scripts/build-cuda-runtime.mjs --platform=win32",
-    "runtime:cuda:linux": "node scripts/build-cuda-runtime.mjs --platform=linux",
+
     "dist:dml": "npm run build && npm run bundle:dml && electron-builder --config scripts/electron-builder.config.mjs --publish never",
     "dist:cuda": "npm run build && npm run bundle:cuda && electron-builder --config scripts/electron-builder.config.cuda.mjs --publish never",
     "dist:linux": "npm run build && npm run bundle:linux && LUMINA_LINUX_VARIANT=cpu LUMINA_LINUX_TARGET=AppImage electron-builder --config scripts/electron-builder.config.linux.mjs --publish never",
@@ -41,6 +45,7 @@
     "electron": "^43.4.1",
     "electron-builder": "^26.15.3",
     "esbuild": "^0.28.2",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
   }
 }

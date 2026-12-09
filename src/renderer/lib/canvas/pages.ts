@@ -15,6 +15,7 @@ import { isDirty, markDirty } from "../project/dirty";
 import { contextMenu } from "../ui/context-menu";
 import { models } from "../models";
 import type { Page } from "../../types";
+import { reorderPage } from "./page-order";
 
 /* ── Drag-and-drop reorder state ── */
 let _dragIdx: number | null = null;
@@ -237,22 +238,9 @@ canvas.renderPageStrip = function (): void {
 
 /** Reorder page from one index to another */
 canvas.reorderPage = function (fromIdx: number, toIdx: number): void {
-  if (
-    fromIdx === toIdx ||
-    fromIdx < 0 ||
-    fromIdx >= state.pages.length ||
-    toIdx < 0 ||
-    toIdx >= state.pages.length
-  ) {
-    return;
-  }
+  if (!reorderPage(state.pages, fromIdx, toIdx)) return;
   const activePage = state.getActivePage();
-  const [moved] = state.pages.splice(fromIdx, 1);
-  state.pages.splice(toIdx, 0, moved);
-
-  if (activePage) {
-    state.activePageIdx = state.pages.indexOf(activePage);
-  }
+  if (activePage) state.activePageIdx = state.pages.indexOf(activePage);
   history.snapshotPageOrder();
   canvas.renderPageStrip();
   ui.updatePageIndicator();

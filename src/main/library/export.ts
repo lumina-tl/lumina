@@ -13,6 +13,8 @@ import { log } from "../core/logger";
 import { pdfWrite } from "./pdf";
 import JSZip from "jszip";
 
+export { handleExport as exportImages };
+
 async function handleExport(
   event: IpcMainInvokeEvent,
   payload: ExportPayload,

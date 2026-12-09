@@ -1,0 +1,138 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import JSZip from "jszip";
+import { extractArchive } from "../main/library/archive";
+import type { ExportPayload } from "../shared/types/export";
+
+const tempDirs: string[] = [];
+const tempFiles: string[] = [];
+
+vi.mock("electron", () => ({
+  dialog: {
+    showSaveDialog: vi.fn(),
+    showOpenDialog: vi.fn(),
+  },
+  app: { getPath: () => os.tmpdir() },
+}));
+vi.mock("../main/library/recents", () => ({ recordRecent: vi.fn() }));
+vi.mock("../main/core/ipc", () => ({
+  handle: vi.fn(),
+  windowFromEvent: () => ({}),
+}));
+vi.mock("../main/core/logger", () => ({ log: { info: vi.fn() } }));
+vi.mock("../main/library/pdf", () => ({ pdfWrite: vi.fn() }));
+
+const { dialog } = await import("electron");
+const { exportImages } = await import("../main/library/export");
+
+async function tempPath(name: string): Promise<string> {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "lumina-test-"));
+  tempDirs.push(dir);
+  return path.join(dir, name);
+}
+
+afterEach(async () => {
+  vi.clearAllMocks();
+  await Promise.all(tempDirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
+  await Promise.all(tempFiles.splice(0).map((file) => rm(file, { force: true })));
+});
+
+describe("comic archive import", () => {
+  it.each(["zip", "cbz"] as const)("imports %s images in numeric order", async (extension) => {
+    const archivePath = await tempPath(`pages.${extension}`);
+    const zip = new JSZip();
+    zip.file("10.jpg", "ten");
+    zip.file("2.png", "two");
+    zip.file("notes.txt", "ignore");
+    zip.file("1.webp", "one");
+    await writeFile(archivePath, await zip.generateAsync({ type: "nodebuffer" }));
+
+    const paths = await extractArchive(archivePath);
+
+    expect(await Promise.all(paths.map((p) => readFile(p, "utf8")))).toEqual(["one", "two", "ten"]);
+    expect(paths.map((p) => path.basename(p))).toEqual([
+      "00001-1.webp",
+      "00002-2.png",
+      "00003-10.jpg",
+    ]);
+  });
+
+  it("rejects archives without supported images and malformed archives", async () => {
+    const emptyPath = await tempPath("empty.zip");
+    const empty = new JSZip();
+    empty.file("readme.txt", "nothing");
+    await writeFile(emptyPath, await empty.generateAsync({ type: "nodebuffer" }));
+    await expect(extractArchive(emptyPath)).rejects.toThrow("No supported image");
+
+    const brokenPath = await tempPath("broken.cbz");
+    await writeFile(brokenPath, "not a zip");
+    await expect(extractArchive(brokenPath)).rejects.toThrow();
+  });
+
+  it("rejects unsupported archive extensions", async () => {
+    await expect(extractArchive("wrong.7z")).rejects.toThrow("Unsupported archive format");
+  });
+});
+
+describe("ZIP/CBZ export", () => {
+  it.each(["zip", "cbz"] as const)("writes ordered PNG pages to a .%s archive", async (format) => {
+    const archivePath = await tempPath(`comic.${format}`);
+    vi.mocked(dialog.showSaveDialog).mockResolvedValue({ canceled: false, filePath: archivePath });
+    const payload: ExportPayload = {
+      format,
+      quality: 90,
+      folderName: "comic",
+      files: [
+        { fileName: "source-a.jpg", data: new Uint8Array([1, 2]) },
+        { fileName: "source-b.webp", data: new Uint8Array([3, 4]) },
+      ],
+    };
+
+    const result = await exportImages({} as never, payload);
+    const zip = await JSZip.loadAsync(await readFile(archivePath));
+
+    expect(result).toMatchObject({ canceled: false, count: 2, dir: path.dirname(archivePath) });
+    expect(Object.keys(zip.files).filter((name) => !zip.files[name].dir)).toEqual(["01.png", "02.png"]);
+    expect([...await zip.file("01.png")!.async("uint8array")]).toEqual([1, 2]);
+    expect([...await zip.file("02.png")!.async("uint8array")]).toEqual([3, 4]);
+  });
+
+  it("pads numbering to the page count when exporting over 99 pages", async () => {
+    const archivePath = await tempPath("many.cbz");
+    vi.mocked(dialog.showSaveDialog).mockResolvedValue({ canceled: false, filePath: archivePath });
+    const payload: ExportPayload = {
+      format: "cbz",
+      quality: 90,
+      folderName: "many",
+      files: Array.from({ length: 100 }, (_, index) => ({
+        fileName: `source-${index}.jpg`,
+        data: new Uint8Array([index % 256]),
+      })),
+    };
+
+    await exportImages({} as never, payload);
+    const zip = await JSZip.loadAsync(await readFile(archivePath));
+    expect(zip.file("001.png")).toBeTruthy();
+    expect(zip.file("100.png")).toBeTruthy();
+  });
+
+  it("adds the selected extension and reports dialog cancellation", async () => {
+    const noExtensionPath = await tempPath("comic");
+    vi.mocked(dialog.showSaveDialog).mockResolvedValue({ canceled: false, filePath: noExtensionPath });
+    const payload: ExportPayload = {
+      format: "cbz",
+      quality: 90,
+      folderName: "comic",
+      files: [{ fileName: "page.jpg", data: new Uint8Array([9]) }],
+    };
+    const result = await exportImages({} as never, payload);
+    expect(result.canceled).toBe(false);
+    expect(await readFile(`${noExtensionPath}.cbz`)).toBeTruthy();
+    tempFiles.push(`${noExtensionPath}.cbz`);
+
+    vi.mocked(dialog.showSaveDialog).mockResolvedValue({ canceled: true, filePath: noExtensionPath });
+    await expect(exportImages({} as never, payload)).resolves.toMatchObject({ canceled: true, count: 0 });
+  });
+});
