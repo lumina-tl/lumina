@@ -1,5 +1,6 @@
 /** Per-page undo/redo stack (snapshot-based). */
 import { state } from "./state";
+import { ui } from "./ui";
 import { canvas } from "./canvas/index";
 import { invalidateComposite } from "./canvas/render";
 import { sidebar } from "./sidebar";
@@ -54,6 +55,8 @@ export function setSelectionHistoryHandlers(
 }
 
 const _entries = new Map<Page, HistoryEntry>();
+const _pageOrderHistory: Page[][] = [];
+let _pageOrderIndex = -1;
 
 function _entry(page: Page): HistoryEntry {
   let e = _entries.get(page);
@@ -239,6 +242,22 @@ export const history = {
         e.idx = 0;
       }
     });
+    _pageOrderHistory.splice(0, _pageOrderHistory.length, state.pages.slice());
+    _pageOrderIndex = 0;
+    this._updateButtons();
+  },
+
+  /** Record the page order as one undoable operation. */
+  snapshotPageOrder(): void {
+    if (this._restoring) return;
+    const order = state.pages.slice();
+    const current = _pageOrderHistory[_pageOrderIndex];
+    if (current && current.length === order.length && current.every((page, i) => page === order[i])) return;
+    _pageOrderHistory.length = _pageOrderIndex + 1;
+    _pageOrderHistory.push(order);
+    if (_pageOrderHistory.length > MAX_STACK) _pageOrderHistory.shift();
+    _pageOrderIndex = _pageOrderHistory.length - 1;
+    markDirty();
     this._updateButtons();
   },
 
@@ -287,6 +306,17 @@ export const history = {
   },
 
   undo(): void {
+    if (_pageOrderIndex > 0) {
+      const activePage = state.getActivePage();
+      _pageOrderIndex--;
+      state.pages.splice(0, state.pages.length, ..._pageOrderHistory[_pageOrderIndex]);
+      if (activePage) state.activePageIdx = state.pages.indexOf(activePage);
+      markDirty();
+      canvas.renderPageStrip();
+      ui.updatePageIndicator();
+      this._updateButtons();
+      return;
+    }
     const e = this._activeEntry();
     const page = state.getActivePage();
     if (!e || !page || e.idx <= 0) return;
@@ -297,6 +327,17 @@ export const history = {
   },
 
   redo(): void {
+    if (_pageOrderIndex < _pageOrderHistory.length - 1) {
+      const activePage = state.getActivePage();
+      _pageOrderIndex++;
+      state.pages.splice(0, state.pages.length, ..._pageOrderHistory[_pageOrderIndex]);
+      if (activePage) state.activePageIdx = state.pages.indexOf(activePage);
+      markDirty();
+      canvas.renderPageStrip();
+      ui.updatePageIndicator();
+      this._updateButtons();
+      return;
+    }
     const e = this._activeEntry();
     const page = state.getActivePage();
     if (!e || !page || e.idx >= e.stack.length - 1) return;
@@ -308,17 +349,19 @@ export const history = {
 
   canUndo(): boolean {
     const e = this._activeEntry();
-    return !!e && e.idx > 0;
+    return _pageOrderIndex > 0 || (!!e && e.idx > 0);
   },
 
   canRedo(): boolean {
     const e = this._activeEntry();
-    return !!e && e.idx < e.stack.length - 1;
+    return _pageOrderIndex < _pageOrderHistory.length - 1 || (!!e && e.idx < e.stack.length - 1);
   },
 
   /** Drop a page's history when the page is removed */
   forgetPage(page: Page): void {
     _entries.delete(page);
+    _pageOrderHistory.splice(0, _pageOrderHistory.length, state.pages.slice());
+    _pageOrderIndex = 0;
     this._updateButtons();
   },
 

@@ -2317,14 +2317,15 @@ body.resizing-row {
   cursor: pointer;
   flex-shrink: 0;
   position: relative;
-  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease, opacity 0.18s ease;
+  transform: translateX(var(--page-reorder-x, 0px));
   background: rgba(10, 10, 14, 0.6);
   user-select: none;
 }
 
 .page-thumb:hover {
   border-color: rgba(255, 255, 255, 0.28);
-  transform: translateY(-2px);
+  transform: translateX(var(--page-reorder-x, 0px)) translateY(-2px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
 }
 
@@ -2333,28 +2334,47 @@ body.resizing-row {
   box-shadow:
     0 0 0 1px #e94560,
     0 4px 14px rgba(233, 69, 96, 0.35);
-  transform: translateY(-2px);
+  transform: translateX(var(--page-reorder-x, 0px)) translateY(-2px);
 }
 
 .page-thumb.drag-over {
   border-color: #3b82f6;
   box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.5);
-  transform: scale(1.05);
+  transform: translateX(var(--page-reorder-x, 0px)) scale(1.05);
 }
 
 .page-thumb.dragging {
-  opacity: 0.35;
-  transform: scale(0.92);
+  opacity: 0.3;
+  transform: translateX(var(--page-reorder-x, 0px)) scale(0.92);
+  filter: grayscale(0.7);
 }
 
-.page-thumb.drop-before {
-  border-color: #3b82f6;
-  box-shadow: -2px 0 0 0 #3b82f6;
-}
-
+.page-thumb.drop-before,
 .page-thumb.drop-after {
-  border-color: #3b82f6;
-  box-shadow: 2px 0 0 0 #3b82f6;
+  border-color: #ff7b92;
+  box-shadow: 0 0 0 2px rgba(233, 69, 96, 0.72), 0 0 16px rgba(233, 69, 96, 0.3);
+  background: rgba(233, 69, 96, 0.12);
+}
+
+.page-thumb.drop-before::before,
+.page-thumb.drop-after::after {
+  content: "";
+  position: absolute;
+  z-index: 5;
+  top: -4px;
+  bottom: -4px;
+  width: 4px;
+  border-radius: 3px;
+  background: #ff7b92;
+  box-shadow: 0 0 10px rgba(233, 69, 96, 0.8);
+  pointer-events: none;
+}
+
+.page-thumb.drop-before::before { left: -5px; }
+.page-thumb.drop-after::after { right: -5px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .page-thumb { transition: none; }
 }
 
 .page-thumb img {

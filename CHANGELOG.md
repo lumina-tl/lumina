@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Settings organization.** Grouped editing and model preferences into clearer categories, and expanded auto-save options only when enabled.
+- **Page reordering.** Added animated drag previews and undo/redo support for page order changes.
 
 ### Fixed
 

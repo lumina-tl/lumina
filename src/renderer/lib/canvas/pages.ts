@@ -22,11 +22,22 @@ let _dragIdx: number | null = null;
 function clearDropIndicators(): void {
   const items = document.getElementById("page-strip-items");
   if (!items) return;
-  items
-    .querySelectorAll(".page-thumb.drop-before, .page-thumb.drop-after")
-    .forEach(function (el) {
-      el.classList.remove("drop-before", "drop-after");
-    });
+  items.querySelectorAll<HTMLElement>(".page-thumb").forEach((el) => {
+    el.classList.remove("drop-before", "drop-after");
+    el.style.removeProperty("--page-reorder-x");
+  });
+}
+
+function previewPageReorder(fromIdx: number, toIdx: number): void {
+  const items = document.getElementById("page-strip-items");
+  if (!items) return;
+  const shift = 52;
+  items.querySelectorAll<HTMLElement>(".page-thumb").forEach((el, idx) => {
+    let offset = 0;
+    if (fromIdx < toIdx && idx > fromIdx && idx <= toIdx) offset = -shift;
+    else if (fromIdx > toIdx && idx >= toIdx && idx < fromIdx) offset = shift;
+    el.style.setProperty("--page-reorder-x", `${offset}px`);
+  });
 }
 
 /** Render page strip thumbnails */
@@ -108,6 +119,9 @@ canvas.renderPageStrip = function (): void {
       const rect = thumb.getBoundingClientRect();
       const midX = rect.left + rect.width / 2;
       const before = e.clientX < midX;
+      let toIdx = before ? i : i + 1;
+      if (_dragIdx < toIdx) toIdx--;
+      previewPageReorder(_dragIdx, toIdx);
       thumb.classList.toggle("drop-before", before);
       thumb.classList.toggle("drop-after", !before);
     });
@@ -239,7 +253,7 @@ canvas.reorderPage = function (fromIdx: number, toIdx: number): void {
   if (activePage) {
     state.activePageIdx = state.pages.indexOf(activePage);
   }
-  markDirty();
+  history.snapshotPageOrder();
   canvas.renderPageStrip();
   ui.updatePageIndicator();
 };
