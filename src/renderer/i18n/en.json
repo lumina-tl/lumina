@@ -347,6 +347,8 @@
   "layers.kindCleanup": "Cleanup",
   "layers.kindImage": "Image",
   "layers.missingImage": "Missing image",
+  "layers.relinkImage": "Relink image",
+  "layers.relinkImageFailed": "Could not load the selected image.",
   "layers.untitled": "Untitled",
   "layers.source": "Source",
   "layers.translation": "Translation",

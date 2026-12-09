@@ -397,6 +397,8 @@
   "layers.kindCleanup": "Limpieza",
   "layers.kindImage": "Imagen",
   "layers.missingImage": "Imagen no encontrada",
+  "layers.relinkImage": "Volver a vincular imagen",
+  "layers.relinkImageFailed": "No se pudo cargar la imagen seleccionada.",
   "layers.untitled": "Sin título",
   "layers.source": "Origen",
   "layers.translation": "Traducción",

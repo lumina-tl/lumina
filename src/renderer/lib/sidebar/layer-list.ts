@@ -4,6 +4,9 @@ import { canvas } from "../canvas/index";
 import { state } from "../state";
 import { translate } from "../pipeline/translate";
 import { history } from "../history";
+import { markDirty } from "../project/dirty";
+import { ui } from "../ui";
+import { sidebar } from "./index";
 import type { Page, PageLayer } from "../../types";
 import { esc } from "./_esc";
 
@@ -21,6 +24,53 @@ const KIND_KEYS: Record<PageLayer["type"], string> = {
 // re-apply after every blur commit and yank the user between tabs while
 // typing.
 const _editorTabs: Record<string, "source" | "translation"> = {};
+
+function imageFileUrl(path: string): string {
+  let normalized = path.replace(/\\/g, "/");
+  if (!normalized.startsWith("/")) normalized = "/" + normalized;
+  return "file://" + encodeURI(normalized).replace(/#/g, "%23").replace(/\?/g, "%3F");
+}
+
+async function relinkImageLayer(id: string): Promise<void> {
+  const page = state.getActivePage();
+  const layer = page?.layers.find((item) => item.id === id);
+  if (!page || layer?.type !== "image" || !layer.imageMissing) return;
+
+  let imagePath: string | null;
+  try {
+    imagePath = await window.lumina.importImage();
+  } catch {
+    ui.toast(i18n.t("layers.relinkImageFailed"), "error");
+    return;
+  }
+  if (!imagePath) return;
+
+  const image = new Image();
+  image.onload = () => {
+    if (!image.naturalWidth || !image.naturalHeight) {
+      ui.toast(i18n.t("layers.relinkImageFailed"), "error");
+      return;
+    }
+    const imageCanvas = document.createElement("canvas");
+    imageCanvas.width = image.naturalWidth;
+    imageCanvas.height = image.naturalHeight;
+    const context = imageCanvas.getContext("2d");
+    if (!context) {
+      ui.toast(i18n.t("layers.relinkImageFailed"), "error");
+      return;
+    }
+    context.drawImage(image, 0, 0);
+    layer.imagePath = imagePath;
+    layer.imageCanvas = imageCanvas;
+    layer.imageMissing = false;
+    markDirty();
+    history.snapshot();
+    canvas.render();
+    sidebar.render();
+  };
+  image.onerror = () => ui.toast(i18n.t("layers.relinkImageFailed"), "error");
+  image.src = imageFileUrl(imagePath);
+}
 
 function editorTabFor(layer: PageLayer): "source" | "translation" {
   return (
@@ -218,26 +268,33 @@ function layerRowHTML(page: Page, layer: PageLayer, idx: number): string {
         esc(i18n.t("layers.retranslate")) +
         '"><i data-lucide="languages"></i></button>'
       : "") +
+    (layer.type === "image" && layer.imageMissing
+      ? '<button class="det-btn" data-action="relink" draggable="false" title="' +
+        esc(i18n.t("layers.relinkImage")) +
+        '"><i data-lucide="link"></i></button>'
+      : "") +
     '<button class="det-btn det-btn-danger" data-action="delete" draggable="false" title="' +
     esc(i18n.t("sidebar.delete")) +
     '"' +
     (layer.locked ? " disabled" : "") +
     '><i data-lucide="x"></i></button>' +
     "</div>" +
-    '<button class="layer-lock" data-action="toggle-lock" draggable="false" title="' +
-    esc(i18n.t("layers.toggleLock")) +
-    '">' +
-    (layer.locked
-      ? '<i data-lucide="lock"></i>'
-      : '<i data-lucide="lock-open"></i>') +
-    "</button>" +
-    '<button class="layer-eye" data-action="toggle-visible" draggable="false" title="' +
-    esc(i18n.t("layers.toggleVisible")) +
-    '">' +
-    (layer.visible
-      ? '<i data-lucide="eye"></i>'
-      : '<i data-lucide="eye-off"></i>') +
-    "</button>" +
+    (layer.type === "image" && layer.imageMissing
+      ? ""
+      : '<button class="layer-lock" data-action="toggle-lock" draggable="false" title="' +
+        esc(i18n.t("layers.toggleLock")) +
+        '">' +
+        (layer.locked
+          ? '<i data-lucide="lock"></i>'
+          : '<i data-lucide="lock-open"></i>') +
+        "</button>" +
+        '<button class="layer-eye" data-action="toggle-visible" draggable="false" title="' +
+        esc(i18n.t("layers.toggleVisible")) +
+        '">' +
+        (layer.visible
+          ? '<i data-lucide="eye"></i>'
+          : '<i data-lucide="eye-off"></i>') +
+        "</button>") +
     "</div>";
 
   // Expanded editor for the selected text layer — one textarea at a time,
@@ -317,7 +374,9 @@ export function wireEvents(): void {
         e.stopPropagation();
         const action = btn.getAttribute("data-action");
         if (action === "delete") canvas.deleteLayer(id);
+        else if (action === "relink") void relinkImageLayer(id);
         else if (action === "retranslate") void translate.retranslateLayer(id);
+        else if (action === "relink") void relinkImageLayer(id);
         return;
       }
 

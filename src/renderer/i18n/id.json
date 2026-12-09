@@ -384,6 +384,8 @@
   "layers.kindCleanup": "Cleanup",
   "layers.kindImage": "Gambar",
   "layers.missingImage": "Gambar hilang",
+  "layers.relinkImage": "Tautkan ulang gambar",
+  "layers.relinkImageFailed": "Gambar yang dipilih tidak dapat dimuat.",
   "layers.kindShape": "Bentuk",
   "shape.noSelection": "Pilih layer bentuk untuk edit properti",
   "shape.editPath": "Edit Path",
