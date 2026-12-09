@@ -103,7 +103,7 @@
 - [x] context menu on right-click object selection
 - [x] generative fill ft FLUX 2 Klein 4B
 - [x] insert or paste image from external source (clipboard, file, etc.) into the canvas
-- [ ] add support for cbz, zip, rar, etc. comic book archive formats for importing and exporting
+- [x] add support for cbz, zip, rar, etc. comic book archive formats for importing and exporting
 - [ ] select and copy pattern from image
 - [x] add mirror text feature
 - [x] add optional discord activity presence
@@ -119,6 +119,6 @@
 - [ ] optimize export to psd 
 - [ ] warp/free-transform text feature
 - [x] improve setting, reorganize and separate into other categories
-- [ ] add reorder page in page list
+- [x] add reorder page in page list
 - [ ] eslint and prettier
 - [ ] testing and hunt another bugs

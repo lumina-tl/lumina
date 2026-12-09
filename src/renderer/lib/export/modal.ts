@@ -111,6 +111,8 @@ export function buildModal(): void {
             <button class="btn export-opt" data-fmt="jpg" data-i18n="export.jpg">JPG</button>
             <button class="btn export-opt" data-fmt="webp" data-i18n="export.webp">WebP</button>
             <button class="btn export-opt" data-fmt="pdf" data-i18n="export.pdf">PDF</button>
+            <button class="btn export-opt" data-fmt="zip">ZIP</button>
+            <button class="btn export-opt" data-fmt="cbz">CBZ</button>
           </div>
           <div class="export-quality hidden" id="export-quality">
             <span data-i18n="export.quality">Quality</span>
@@ -312,11 +314,9 @@ async function doExport(goBtn: HTMLButtonElement): Promise<void> {
     for (const page of pages) {
       await ensureLayerImages(page);
       await ensureMaskImages(page);
-      const data = await renderPage(
-        page,
-        format === "pdf" ? "png" : format,
-        quality,
-      );
+      const imageFormat =
+        format === "jpg" || format === "webp" ? format : "png";
+      const data = await renderPage(page, imageFormat, quality);
       files.push({ fileName: page.fileName, data });
     }
     const res: ExportResult = await window.lumina.exportImages({

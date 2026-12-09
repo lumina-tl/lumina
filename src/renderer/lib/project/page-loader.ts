@@ -60,11 +60,13 @@ export async function importImages(): Promise<void> {
   let filePaths: string[] | null;
   try {
     filePaths = await window.lumina.importImages();
-  } catch (e) {
-    // Fallback: single file
-    const single = await window.lumina.importImage();
-    if (!single) return;
-    filePaths = [single];
+  } catch (err) {
+    log.error("fe", `Image import failed: ${err}`);
+    ui.toast(
+      err instanceof Error ? err.message : i18n.t("toast.importFailed"),
+      "error",
+    );
+    return;
   }
 
   if (!filePaths || filePaths.length === 0) return;

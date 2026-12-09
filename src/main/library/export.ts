@@ -11,12 +11,34 @@ import {
 import { handle, windowFromEvent } from "../core/ipc";
 import { log } from "../core/logger";
 import { pdfWrite } from "./pdf";
+import JSZip from "jszip";
 
 async function handleExport(
   event: IpcMainInvokeEvent,
   payload: ExportPayload,
 ): Promise<ExportResult> {
   if (!payload.files.length) return { canceled: false, dir: null, count: 0 };
+  if (payload.format === "zip" || payload.format === "cbz") {
+    const extension = payload.format;
+    const defaultName = `${payload.folderName || "comic"}.${extension}`;
+    const res = await dialog.showSaveDialog(windowFromEvent(event)!, {
+      title: `Export ${extension.toUpperCase()}`,
+      defaultPath: defaultName,
+      filters: [{ name: `${extension.toUpperCase()} archive`, extensions: [extension] }],
+    });
+    if (res.canceled || !res.filePath) return { canceled: true, dir: null, count: 0 };
+    const filePath = res.filePath.toLowerCase().endsWith(`.${extension}`)
+      ? res.filePath
+      : `${res.filePath}.${extension}`;
+    const zip = new JSZip();
+    const width = Math.max(2, String(payload.files.length).length);
+    payload.files.forEach((file, index) => {
+      zip.file(`${String(index + 1).padStart(width, "0")}.png`, Buffer.from(file.data));
+    });
+    fs.writeFileSync(filePath, await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" }));
+    log.info(`${extension.toUpperCase()} exported: ${filePath} (${payload.files.length} page(s))`);
+    return { canceled: false, dir: path.dirname(filePath), count: payload.files.length };
+  }
   if (payload.format === "pdf") {
     const res = await dialog.showSaveDialog(windowFromEvent(event)!, {
       title: "Export PDF",

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Comic archive support.** Import ZIP, CBZ, and RAR files, and export pages as ordered ZIP or CBZ archives.
 - **Relink missing images.** Restore missing image layers by choosing the source image from the canvas layer list.
 - **Discord Rich Presence.** Optional General or Detailed activity with connection status and reconnect controls.
 - **Image layers from external sources.** Paste clipboard images or drag image files onto the canvas as editable, project-persistent layers.
@@ -19,7 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Settings organization.** Grouped editing and model preferences into clearer categories, and expanded auto-save options only when enabled.
-- **Page reordering.** Added animated drag previews and undo/redo support for page order changes.
+- **Page reordering.** Page order now follows drag-and-drop changes and can be undone or redone.
 
 ### Fixed
 

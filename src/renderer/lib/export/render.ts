@@ -109,6 +109,7 @@ function fmtBytes(b: number): string {
 
 export function estSize(page: Page): string {
   const px = page.naturalWidth * page.naturalHeight;
+  if (st.format === "zip" || st.format === "cbz") return fmtBytes(px * 2);
   const bytes =
     st.format === "jpg"
       ? px * 3 * (0.08 + (st.quality / 100) * 0.25)

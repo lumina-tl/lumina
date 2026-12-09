@@ -30,8 +30,10 @@
     "@xhayper/discord-rpc": "^1.5.1",
     "ag-psd": "^31.0.2",
     "electron-updater": "^6.8.9",
+    "jszip": "^3.10.2",
     "konva": "^10.3.1",
     "lucide": "^1.33.0",
+    "node-unrar-js": "^2.0.2",
     "pdf-lib": "^1.17.1"
   },
   "devDependencies": {
