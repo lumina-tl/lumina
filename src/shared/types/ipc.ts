@@ -13,6 +13,8 @@ export const IPC = {
 
   // Backend proxy
   apiPost: "api-post",
+  setGenerativeFillCredentials: "generative-fill-set-credentials",
+  getGenerativeFillCredentials: "generative-fill-get-credentials",
   apiPostStream: "api-post-stream",
 
   // Device / GPU

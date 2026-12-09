@@ -73,6 +73,16 @@ export function deleteSecret(key: string): void {
 }
 
 export function registerSecretHandlers(): void {
+  handle(IPC.setGenerativeFillCredentials, (_e, credentials: { accountId?: unknown; apiToken?: unknown }) => {
+    const accountId = typeof credentials?.accountId === "string" ? credentials.accountId.trim() : "";
+    const apiToken = typeof credentials?.apiToken === "string" ? credentials.apiToken.trim() : "";
+    setSecret("generative-fill.cloudflare.account-id", accountId);
+    setSecret("generative-fill.cloudflare.api-token", apiToken);
+  });
+  handle(IPC.getGenerativeFillCredentials, () => ({
+    accountId: getSecret("generative-fill.cloudflare.account-id") ?? "",
+    apiToken: getSecret("generative-fill.cloudflare.api-token") ?? "",
+  }));
   handle(IPC.secretsSet, (_e, key: string, value: string) => {
     setSecret(String(key), String(value ?? ""));
   });

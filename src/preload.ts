@@ -23,6 +23,9 @@ const api: LuminaAPI = {
   importImage: () => invoke(IPC.importImage),
   importImages: () => invoke(IPC.importImages),
   importImageFolder: () => invoke(IPC.importImageFolder),
+  setGenerativeFillCredentials: (credentials) =>
+    invoke(IPC.setGenerativeFillCredentials, credentials),
+  getGenerativeFillCredentials: () => invoke(IPC.getGenerativeFillCredentials),
   apiPost: <T>(endpoint: string, body: unknown) =>
     invoke<T>(IPC.apiPost, endpoint, body),
   apiPostStream: <T>(

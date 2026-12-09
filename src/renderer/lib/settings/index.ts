@@ -7,6 +7,7 @@ import { generalTab, editingTab, getModelRamSection } from "./general";
 import { shortcutsTab } from "./shortcuts-tab";
 import { translationTab } from "./translation";
 import { modelsTab } from "./models";
+import { generativeFillTab } from "./generative-fill";
 import { applySettingsWindow, initSettingsWindow } from "./window";
 
 interface TabDef {
@@ -50,6 +51,12 @@ const TABS: TabDef[] = [
     labelKey: "settings.tabModels",
     icon: "package",
     ...modelsTab,
+  },
+  {
+    id: "generative-fill",
+    labelKey: "settings.tabGenerativeFill",
+    icon: "sparkles",
+    ...generativeFillTab,
   },
 ];
 
@@ -107,7 +114,7 @@ export const settings = {
   switchTab(tabId: string): void {
     const prevTab = TABS.find((t) => t.id === _activeTab);
     if (prevTab && prevTab.id !== tabId && prevTab.commit) {
-      prevTab.commit();
+      void prevTab.commit();
     }
     _activeTab = tabId;
     document.querySelectorAll<HTMLElement>(".settings-tab").forEach((t) => {
@@ -120,7 +127,7 @@ export const settings = {
     if (pane) {
       pane.classList.remove("hidden");
       const tab = TABS.find((t) => t.id === tabId);
-      if (tab) tab.refresh();
+      if (tab) void tab.refresh();
       if (tabId === "editing") createIcons({ root: pane });
     }
 
@@ -141,7 +148,7 @@ export const settings = {
   close(): void {
     // Commit pending edits only from the active tab before closing
     const activeTab = TABS.find((t) => t.id === _activeTab);
-    if (activeTab?.commit) activeTab.commit();
+    if (activeTab?.commit) void activeTab.commit();
     const overlay = document.getElementById("settings-overlay");
     if (overlay) overlay.classList.remove("show");
   },

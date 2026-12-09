@@ -6,6 +6,7 @@ import { canvas } from "../canvas/index";
 import { getPageRasterSource, invalidateComposite } from "../canvas/render";
 import { sidebar } from "../sidebar";
 import { models } from "../models";
+import * as storage from "../storage";
 import { translateSettings } from "./translate";
 import { log } from "../logger";
 import { showContextBar, hideContextBar } from "../canvas/tools/select/context-bar";
@@ -403,6 +404,10 @@ async function createMasks(
       boxes: requestedBoxes,
       prompt,
       model: models.selectedModel("generative_fill") || "flux_2_klein_4b",
+      cloud:
+        storage.getItem("generative-fill-mode") === "cloudflare"
+          ? { mode: "cloud", provider: "cloudflare" }
+          : null,
     },
   );
   if (!result || !Array.isArray(result.results) || result.results.length !== entries.length)

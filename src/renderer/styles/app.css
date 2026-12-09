@@ -3034,6 +3034,134 @@ body.resizing-row {
   color: #e94560;
 }
 
+/* ── Generative Fill settings ── */
+#gen-fill-local-section,
+#gen-fill-cloud { margin-top: 12px; }
+.gen-fill-cloud-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(240px, 2fr);
+  gap: 18px;
+  align-items: stretch;
+}
+.gen-fill-cloud-credentials { display: grid; align-content: center; gap: 12px; }
+.gen-fill-cloud-credentials > * { margin: 0; }
+.gen-fill-model-summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid rgba(233, 69, 96, 0.24);
+  border-radius: 8px;
+  background: linear-gradient(115deg, rgba(233, 69, 96, 0.09), rgba(255, 255, 255, 0.025) 72%);
+}
+.gen-fill-model-mark {
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  padding: 10px;
+  border-radius: 8px;
+  color: #ff9cad;
+  background: rgba(233, 69, 96, 0.15);
+}
+.gen-fill-model-details { display: grid; gap: 6px; min-width: 0; }
+.gen-fill-model-provider { color: var(--color-text-muted); font-size: 0.7rem; }
+.gen-fill-model-header { display: flex; align-items: center; gap: 8px; }
+.gen-fill-model-summary .field-label { margin: 0; }
+.gen-fill-model-summary-name { color: var(--color-text-primary); font-size: 0.9rem; font-weight: 600; }
+.gen-fill-model-description { margin: 0; color: var(--color-text-muted); font-size: 0.68rem; line-height: 1.45; }
+.gen-fill-provider-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+@media (min-width: 600px) {
+  .gen-fill-provider-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.gen-fill-provider-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 74px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.025);
+  color: var(--color-text-primary);
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.gen-fill-provider-card:hover:not(.coming-soon) {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.16);
+  transform: translateY(-1px);
+}
+.gen-fill-provider-card.active {
+  background: rgba(233, 69, 96, 0.1);
+  border-color: #e94560;
+  box-shadow: 0 0 12px rgba(233, 69, 96, 0.15);
+}
+.gen-fill-provider-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.gen-fill-provider-icon { width: 16px; height: 16px; color: var(--color-text-muted); }
+.gen-fill-provider-card.active .gen-fill-provider-icon { color: #ff7b92; }
+.gen-fill-provider-radio {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid rgba(255, 255, 255, 0.2);
+  border-radius: 50%;
+  transition: all 0.15s ease;
+}
+.gen-fill-provider-card.active .gen-fill-provider-radio { border-color: #e94560; background: #e94560; }
+.gen-fill-provider-radio-dot { display: none; width: 5px; height: 5px; border-radius: 50%; background: #fff; }
+.gen-fill-provider-card.active .gen-fill-provider-radio-dot { display: block; }
+.gen-fill-provider-title { color: var(--color-text-primary); font-size: 0.76rem; font-weight: 600; line-height: 1.2; }
+.gen-fill-provider-desc { margin-top: 2px; color: var(--color-text-muted); font-size: 0.64rem; line-height: 1.2; }
+.gen-fill-provider-card:focus-visible,
+.gen-fill-download:focus-visible { outline: 2px solid #e94560; outline-offset: 2px; }
+.gen-fill-model-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.gen-fill-model-name {
+  color: #f4f4f5;
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+.gen-fill-download {
+  margin-top: 8px;
+}
+.gen-fill-model-lock {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  color: #d4d4d4;
+  font-size: 0.75rem;
+}
+.gen-fill-model-lock .field-label {
+  margin: 0 auto 0 0;
+}
+@media (max-width: 640px) {
+  .gen-fill-cloud-layout { grid-template-columns: 1fr; }
+  .gen-fill-model-summary { padding: 14px; }
+  .gen-fill-model-lock { flex-wrap: wrap; }
+}
+
 /* ── Settings: Models tab ── */
 /* GPU acceleration card: device name, EP, on/off toggle, status badge */
 .model-gpu {

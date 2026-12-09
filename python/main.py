@@ -457,14 +457,25 @@ def inpaint_stream(req: InpaintRequest):
 def generative_fill(req: GenerativeFillRequest):
     from services import generative_fill as service
 
-    model = service.MODELS.get(req.model)
+    cloud = req.cloud
+    if cloud is not None:
+        if cloud.get("mode") != "cloud" or cloud.get("provider") != "cloudflare":
+            raise HTTPException(status_code=400, detail="Unsupported cloud generative-fill provider")
+        model = service.CLOUD_MODELS.get(req.model)
+    else:
+        model = service.MODELS.get(req.model)
     if model is None:
         raise HTTPException(status_code=400, detail=f"Unknown generative-fill model: {req.model}")
     try:
         for box in req.boxes:
             if box.w < 1 or box.h < 1:
                 raise ValueError("Fill regions must have positive dimensions")
-        results = model.generate(req.imagePath, [box.model_dump() for box in req.boxes], req.prompt)
+        results = model.generate(
+            req.imagePath,
+            [box.model_dump() for box in req.boxes],
+            req.prompt,
+            **({"cloud": cloud} if cloud is not None else {}),
+        )
         _keep_one_hot("generative_fill")
         return GenerativeFillResponse.model_validate({"results": results})
     except (FileNotFoundError, ValueError) as e:

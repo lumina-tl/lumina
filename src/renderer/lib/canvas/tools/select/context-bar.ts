@@ -17,9 +17,15 @@ import { toDetection } from "./actions/to-detection";
 import { toForeground } from "./actions/to-foreground";
 import { inpaint } from "../../../pipeline/inpaint";
 import { selectedReady } from "../../../models/selection";
+import * as storage from "../../../storage";
 import { settings } from "../../../settings";
+import { ui } from "../../../ui";
 
 let _bar: HTMLDivElement | null = null;
+
+document.addEventListener("generative-fill-mode-changed", () => {
+  if (_bar?.isConnected) showContextBar();
+});
 
 function _getBar(): HTMLDivElement {
   if (_bar) return _bar;
@@ -117,21 +123,32 @@ export function showContextBar(): void {
   );
 
   // Generate within selection; compositing retains the original selection boundary.
+  const cloudMode = storage.getItem("generative-fill-mode") === "cloudflare";
+  const fillReady = cloudMode || selectedReady("generative_fill");
   bar.appendChild(
     _mkBtn(
       "sparkles",
       i18n.t("selectool.generativeFill"),
       "selectool-bar-btn",
-      () => {
-        if (!selectedReady("generative_fill")) {
-          settings.open("models");
+      async () => {
+        if (cloudMode) {
+          try {
+            const credentials = await window.lumina.getGenerativeFillCredentials();
+            if (!credentials.accountId.trim() || !credentials.apiToken.trim()) {
+              ui.toast(i18n.t("generativeFill.cloudCredentialsMissing"), "warn");
+              return;
+            }
+          } catch {
+            ui.toast(i18n.t("generativeFill.cloudCredentialsMissing"), "warn");
+            return;
+          }
+        } else if (!fillReady) {
+          settings.open("generative-fill");
           return;
         }
         void import("../../../pipeline/generative-fill").then(({ generativeFill }) => generativeFill.run());
       },
-      selectedReady("generative_fill")
-        ? undefined
-        : i18n.t("models.generativeFillMissingHint"),
+      fillReady ? undefined : i18n.t("models.generativeFillMissingHint"),
     ),
   );
 

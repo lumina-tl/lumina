@@ -55,6 +55,8 @@ export interface LuminaAPI {
     filePaths: string[];
     folderName: string;
   } | null>;
+  setGenerativeFillCredentials(credentials: { accountId: string; apiToken: string }): Promise<void>;
+  getGenerativeFillCredentials(): Promise<{ accountId: string; apiToken: string }>;
   apiPost<T = unknown>(endpoint: string, body: unknown): Promise<T>;
   apiPostStream<T = unknown>(
     endpoint: string,

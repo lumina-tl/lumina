@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 from .flux_2_klein_4b.model import Flux2Klein4BModel
+from .cloud.cloudflare import CloudflareFlux2Klein4B
 
 MODELS = {"flux_2_klein_4b": Flux2Klein4BModel()}
+CLOUD_MODELS = {"flux_2_klein_4b": CloudflareFlux2Klein4B()}
 
 def get_models_info() -> list[dict]:
     return [

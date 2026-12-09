@@ -128,6 +128,7 @@ class GenerativeFillRequest(BaseModel):
     boxes: list[Bbox] = Field(min_length=1, max_length=32)
     prompt: str = Field(min_length=1, max_length=2000)
     model: str = "flux_2_klein_4b"
+    cloud: dict | None = None
 
 class GenerativeFillResult(BaseModel):
     bbox: Bbox

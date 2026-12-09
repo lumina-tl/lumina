@@ -13,6 +13,9 @@ import {
 } from "../canvas/tools/paint/mask-edit";
 import type { Page, InpaintMask } from "../../types";
 import { esc } from "./_esc";
+import * as storage from "../storage";
+import { selectedReady } from "../models/selection";
+import { settings } from "../settings";
 
 /** Convert a Windows path to a loadable file:// URL */
 function fileUrl(p: string): string {
@@ -190,6 +193,13 @@ export function wireMaskEvents(): void {
           action: () => {
             const mask = page.inpaintMasks.find((item) => item.id === id);
             if (mask?.kind === "generative-fill") {
+              if (
+                storage.getItem("generative-fill-mode") !== "cloudflare" &&
+                !selectedReady("generative_fill")
+              ) {
+                settings.open("generative-fill");
+                return;
+              }
               void import("../pipeline/generative-fill")
                 .then(({ generativeFill }) =>
                   generativeFill.regenerate(mask.id, mask.prompt ?? ""),

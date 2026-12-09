@@ -120,5 +120,6 @@
 - [ ] warp/free-transform text feature
 - [x] improve setting, reorganize and separate into other categories
 - [x] add reorder page in page list
+- [ ] bug when  close image and open image again, context bar wont show up
 - [ ] eslint and prettier
 - [ ] testing and hunt another bugs
