@@ -11,6 +11,7 @@ import {
   recommendedFor,
 } from "../models/descriptions";
 import { ui } from "../ui";
+import { getModelRamSection } from "./general";
 import type {
   DeviceInfo,
   DownloadProgress,
@@ -102,6 +103,8 @@ export const modelsTab = {
       this._renderRuntimeCard(card, s);
     });
 
+    const ramSection = getModelRamSection();
+    if (ramSection) pane.appendChild(ramSection);
     pane.appendChild(this._gpuCard());
     pane.appendChild(this._locationCard());
     pane.appendChild(hintEl());

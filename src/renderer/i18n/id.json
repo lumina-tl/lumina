@@ -68,6 +68,7 @@
   "export.zoomReset": "Reset zoom",
   "settings.title": "Pengaturan",
   "settings.tabGeneral": "Umum",
+  "settings.tabEditing": "Pengeditan",
   "settings.tabShortcuts": "Shortcut",
   "settings.trNoKeyTitle": "Belum punya API key?",
   "settings.trNoKeyHint": "Penerjemahan membutuhkan API key dari penyedia yang kamu pilih. Tidak tahu cara mendapatkannya? Ikuti tutorial langkah demi langkahnya.",

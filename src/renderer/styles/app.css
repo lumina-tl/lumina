@@ -1521,8 +1521,11 @@ body.resizing-row {
   margin-bottom: 10px;
 }
 .discord-presence-setting-row .toggle { margin-left: auto; }
-.discord-presence-options[hidden] { display: none; }
-.discord-presence-options { padding: 8px 0 0; border-top: 1px solid rgba(255, 255, 255, 0.07); }
+.discord-presence-options[hidden], .autosave-options[hidden] { display: none; }
+.discord-presence-options, .autosave-options { padding: 8px 0 0; border-top: 1px solid rgba(255, 255, 255, 0.07); }
+@media (prefers-reduced-motion: no-preference) {
+  .autosave-options:not([hidden]) { animation: ctx-pop 0.12s ease-out; }
+}
 .discord-presence-modes { display: grid; gap: 6px; }
 .discord-presence-mode-option {
   display: flex;

@@ -118,7 +118,7 @@
 - [ ] add vertical type support
 - [ ] optimize export to psd 
 - [ ] warp/free-transform text feature
-- [ ] improve setting, reorganize and separate into other categories
+- [x] improve setting, reorganize and separate into other categories
 - [ ] add reorder page in page list
 - [ ] eslint and prettier
 - [ ] testing and hunt another bugs

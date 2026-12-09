@@ -70,6 +70,7 @@
   "export.zoomReset": "Reset zoom",
   "settings.title": "Settings",
   "settings.tabGeneral": "General",
+  "settings.tabEditing": "Editing",
   "settings.tabShortcuts": "Shortcuts",
   "settings.tabTranslation": "Translation",
   "settings.trNoKeyTitle": "No API key yet?",

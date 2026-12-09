@@ -75,6 +75,7 @@
 
   "settings.title": "Configuración",
   "settings.tabGeneral": "General",
+  "settings.tabEditing": "Edición",
   "settings.tabShortcuts": "Atajos",
   "settings.tabTranslation": "Traducción",
   "settings.trNoKeyTitle": "¿Aún no tienes una clave de API?",

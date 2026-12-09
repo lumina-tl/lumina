@@ -1,4 +1,4 @@
-/** Settings: General tab (language + auto-save + OCR normalize) */
+/** Settings: General and editing preferences. */
 import * as i18n from "../i18n";
 import { canvas } from "../canvas/index";
 import { sidebar } from "../sidebar";
@@ -19,6 +19,18 @@ import { fontMarketModal } from "../font-market/modal";
 import { createIcons } from "../ui/icons";
 import * as storage from "../storage";
 import { ui } from "../ui";
+
+let modelRamSection: HTMLElement | null = null;
+export function getModelRamSection(): HTMLElement | null {
+  return modelRamSection;
+}
+
+export const editingTab = {
+  build(pane: HTMLElement): void {
+    pane.dataset.settingsCategory = "editing";
+  },
+  refresh(): void {},
+};
 
 export const generalTab = {
   build(pane: HTMLElement): void {
@@ -126,7 +138,7 @@ export const generalTab = {
     autoSection.className = "settings-section";
 
     const autoRow = document.createElement("div");
-    autoRow.className = "field-row items-center justify-between mb-3";
+    autoRow.className = "discord-presence-setting-row";
 
     const autoLabel = document.createElement("span");
     autoLabel.className = "text-[0.78rem] text-text-primary";
@@ -174,19 +186,24 @@ export const generalTab = {
 
     intervalRow.appendChild(intervalLabel);
     intervalRow.appendChild(intervalWrap);
-    autoSection.appendChild(intervalRow);
+    const autoOptions = document.createElement("div");
+    autoOptions.className = "autosave-options";
+    autoOptions.appendChild(intervalRow);
 
     const autoHint = document.createElement("p");
     autoHint.className = "text-[0.68rem] text-text-muted leading-relaxed";
     autoHint.dataset.i18n = "settings.autoSaveHint";
     autoHint.textContent = i18n.t("settings.autoSaveHint");
-    autoSection.appendChild(autoHint);
+    autoOptions.appendChild(autoHint);
+    autoOptions.hidden = !toggleInput.checked;
+    autoSection.appendChild(autoOptions);
 
     pane.appendChild(autoSection);
 
     // ── OCR text normalization ──
     const ocrSection = document.createElement("div");
     ocrSection.className = "settings-section";
+    ocrSection.dataset.settingsCategory = "editing";
 
     const ocrRow = document.createElement("div");
     ocrRow.className = "field-row items-center justify-between mb-3";
@@ -231,6 +248,7 @@ export const generalTab = {
     // ── Inpaint retry variants ──
     const retrySection = document.createElement("div");
     retrySection.className = "settings-section";
+    retrySection.dataset.settingsCategory = "editing";
 
     const retryRow = document.createElement("div");
     retryRow.className = "field-row items-center justify-between mb-3";
@@ -294,6 +312,8 @@ export const generalTab = {
     ramHint.dataset.i18n = "settings.ramBudgetHint";
     ramHint.textContent = i18n.t("settings.ramBudgetHint");
     ramSection.appendChild(ramHint);
+    ramSection.dataset.settingsCategory = "models";
+    modelRamSection = ramSection;
     pane.appendChild(ramSection);
 
     const savedRamBudget = Number(storage.getItem("lumina-ram-budget-gb"));
@@ -340,6 +360,7 @@ export const generalTab = {
     toggleInput.checked = cfg.enabled;
     intervalInput.value = String(cfg.intervalSec);
     intervalInput.disabled = !cfg.enabled;
+    autoOptions.hidden = !cfg.enabled;
 
     function commit(): void {
       const secs = parseInt(intervalInput.value, 10);
@@ -349,6 +370,7 @@ export const generalTab = {
     }
     toggleInput.addEventListener("change", function () {
       intervalInput.disabled = !this.checked;
+      autoOptions.hidden = !this.checked;
       commit();
     });
     intervalInput.addEventListener("change", commit);
@@ -367,6 +389,7 @@ export const generalTab = {
     // ── Font Market & Recommendations ──
     const fontMarketSection = document.createElement("div");
     fontMarketSection.className = "settings-section";
+    fontMarketSection.dataset.settingsCategory = "editing";
 
     const fontMarketRow = document.createElement("div");
     fontMarketRow.className = "field-row items-center justify-between mb-1.5";

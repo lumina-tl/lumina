@@ -3,7 +3,7 @@
  */
 import * as i18n from "../i18n";
 import { createIcons } from "../ui/icons";
-import { generalTab } from "./general";
+import { generalTab, editingTab, getModelRamSection } from "./general";
 import { shortcutsTab } from "./shortcuts-tab";
 import { translationTab } from "./translation";
 import { modelsTab } from "./models";
@@ -26,6 +26,12 @@ const TABS: TabDef[] = [
     labelKey: "settings.tabGeneral",
     icon: "sliders-horizontal",
     ...generalTab,
+  },
+  {
+    id: "editing",
+    labelKey: "settings.tabEditing",
+    icon: "type",
+    ...editingTab,
   },
   {
     id: "shortcuts",
@@ -81,6 +87,17 @@ export const settings = {
       paneHost.appendChild(pane);
     }
 
+
+    const generalPane = document.getElementById("tab-general");
+    const modelsPane = document.getElementById("tab-models");
+    const modelRamSection = getModelRamSection();
+    if (modelsPane && modelRamSection) modelsPane.prepend(modelRamSection);
+    const editingPane = document.getElementById("tab-editing");
+    if (generalPane && editingPane) {
+      generalPane
+        .querySelectorAll<HTMLElement>('[data-settings-category="editing"]')
+        .forEach((section) => editingPane.appendChild(section));
+    }
     this.bindOverlay();
     this.switchTab(_activeTab);
     initSettingsWindow();
@@ -104,6 +121,7 @@ export const settings = {
       pane.classList.remove("hidden");
       const tab = TABS.find((t) => t.id === tabId);
       if (tab) tab.refresh();
+      if (tabId === "editing") createIcons({ root: pane });
     }
 
     // Reset All only applies to shortcuts tab

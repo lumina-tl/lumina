@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Generative fill.** Generate and apply content to selected areas with the FLUX.2 Klein 4B model; large crops are area-limited and proportionally downscaled.
 - **Per-detection inpaint.** Added right-click inpaint for one detection; its box hides and text appears after success.
 
+### Changed
+
+- **Settings organization.** Grouped editing and model preferences into clearer categories, and expanded auto-save options only when enabled.
+
 ### Fixed
 
 - **Image layers in projects.** Imported images and layered objects now persist with the project; missing images are flagged instead of silently omitted from exports.
