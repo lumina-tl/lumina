@@ -12,7 +12,7 @@ const STATUS_LABELS: Record<PresenceStatus, string> = {
   connected: "Connected",
   offline: "Offline",
 };
-let current: { status: PresenceStatus; attempts: number; lastConnected: number | null; mode: "general" | "detailed" } = { status: "disabled", attempts: 0, lastConnected: null, mode: "general" };
+let current: { status: PresenceStatus; lastConnected: number | null; mode: "general" | "detailed" } = { status: "disabled", lastConnected: null, mode: "general" };
 let lastContext = "";
 
 function syncContext(): void {
@@ -54,16 +54,16 @@ function openDetails(): void {
   if (!button) return;
   const rect = button.getBoundingClientRect();
   const canToggleConnection = current.status === "connected" || current.status === "offline";
-  const statusAction = current.status === "connected" ? "disconnect" : "reconnect";
-  const statusLabel = canToggleConnection
-    ? `<button id="discord-status-action" class="discord-presence-status-action" type="button">${STATUS_LABELS[current.status]}</button>`
+  const statusAction = current.status === "offline";
+  const statusLabel = statusAction
+    ? `<button id="discord-status-action" class="discord-presence-status-action" type="button">Reconnect</button>`
     : `<strong data-status="${current.status}">${STATUS_LABELS[current.status]}</strong>`;
-  modal.innerHTML = `<div class="discord-presence-head"><span class="discord-presence-icon"><i data-lucide="gamepad-2" class="w-3.5 h-3.5"></i>${current.status === "connecting" ? '<i data-lucide="loader-circle" class="discord-connecting-indicator"></i>' : ""}</span><span>Discord Activity</span></div><div class="discord-presence-row"><span>Status</span>${statusLabel}</div><div class="discord-presence-row"><span>Mode</span><span>${current.mode === "general" ? "General" : "Detailed"}</span></div><div class="discord-presence-row"><span>Attempts</span><span>${current.attempts}/3</span></div><div class="discord-presence-row"><span>Last connected</span><span>${current.lastConnected ? new Date(current.lastConnected).toLocaleTimeString() : "Never"}</span></div>`;
+  modal.innerHTML = `<div class="discord-presence-head"><span class="discord-presence-icon"><i data-lucide="gamepad-2" class="w-3.5 h-3.5"></i>${current.status === "connecting" ? '<i data-lucide="loader-circle" class="discord-connecting-indicator"></i>' : ""}</span><span>Discord Activity</span></div><div class="discord-presence-row"><span>Status</span>${statusLabel}</div><div class="discord-presence-row"><span>Mode</span><span>${current.mode === "general" ? "General" : "Detailed"}</span></div><div class="discord-presence-row"><span>Last connected</span><span>${current.lastConnected ? new Date(current.lastConnected).toLocaleTimeString() : "Never"}</span></div>`;
   modal.style.left = `${Math.max(4, Math.min(rect.right - 220, window.innerWidth - 224))}px`;
   modal.style.top = `${Math.max(4, rect.top - 10 - Math.min(180, modal.offsetHeight))}px`;
   createIcons({ root: modal });
   modal.querySelector("#discord-status-action")?.addEventListener("click", () => {
-    discordPresence.configure(statusAction === "reconnect", current.mode);
+    void window.lumina.reconnectDiscord();
   });
 }
 export const discordPresence = {
