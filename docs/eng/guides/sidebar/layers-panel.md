@@ -1,0 +1,7 @@
+# Layers panel
+
+Choose **Layers** below the inspector to work with the active page's content. For example, to compare lettering against the original, select a dialogue layer and click its eye icon to hide it; click again to show it. Select a row to select its object on the canvas. Shift-click selects a range, while Ctrl-click toggles a layer in or out of the current selection.
+
+Drag supported rows to change layer order. Use the lock icon to protect a layer from accidental edits, and the delete control to remove it. Click a text row to select it; expand or double-click it to edit source or translated text. Some rows represent groups, such as dialogues or the background, so their visibility control affects the whole group.
+
+See [Text layers](../layers/text.md) for dialogue and free-text editing, and [Layers](../layers/index.md) for layer types. For mask visibility and opacity, switch to the [Masks panel](masks-panel.md).

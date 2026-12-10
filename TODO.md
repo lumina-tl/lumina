@@ -121,5 +121,7 @@
 - [x] improve setting, reorganize and separate into other categories
 - [x] add reorder page in page list
 - [ ] bug when  close image and open image again, context bar wont show up
+- [ ] layer context menu
+- [ ] improve mask editing mode
 - [ ] eslint and prettier
 - [ ] testing and hunt another bugs
