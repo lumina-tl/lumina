@@ -306,6 +306,7 @@ canvas._createTextGroup = function (
     const t = state.activeTool;
     return (
       t === "brush" ||
+      t === "clone-stamp" ||
       t === "eraser" ||
       t === "bucket" ||
       t === "eyedropper"

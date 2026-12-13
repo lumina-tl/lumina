@@ -2,6 +2,7 @@
 import * as i18n from "../i18n";
 import { ui } from "../ui";
 import { shortcuts } from "../shortcuts";
+import { tools } from "../ui/tools";
 import { createIcons } from "../ui/icons";
 
 type ActionId = Parameters<typeof shortcuts.get>[0] extends infer A ? A : never;
@@ -42,6 +43,11 @@ export const shortcutsTab = {
       toolRect: i18n.t("tools.rect"),
       toolPen: i18n.t("tools.pen"),
       toolText: i18n.t("tools.text"),
+      toolBrush: i18n.t("tools.brush"),
+      toolCloneStamp: i18n.t("tools.cloneStamp"),
+      toolEraser: i18n.t("tools.eraser"),
+      toolBucket: i18n.t("tools.bucket"),
+      toolEyedropper: i18n.t("tools.eyedropper"),
       zoomIn: i18n.t("zoom.zoomIn"),
       zoomOut: i18n.t("zoom.zoomOut"),
       zoomFit: i18n.t("zoom.fit"),
@@ -96,6 +102,7 @@ export const shortcutsTab = {
           shortcuts.set(action, combo);
           btn.textContent = combo;
           btn.classList.remove("listening");
+          tools.refreshTitles();
         }
         document.addEventListener("keydown", onKey, true);
       });
@@ -107,6 +114,7 @@ export const shortcutsTab = {
       resetBtn.addEventListener("click", function () {
         shortcuts.set(action, shortcuts.defaults[action]);
         btn.textContent = shortcuts.get(action);
+        tools.refreshTitles();
       });
 
       row.appendChild(name);

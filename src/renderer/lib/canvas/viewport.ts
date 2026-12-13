@@ -191,6 +191,7 @@ export function bindPanWhenStageReady(): void {
           const t = state.activeTool;
           const isPaint =
             t === "brush" ||
+            t === "clone-stamp" ||
             t === "eraser" ||
             t === "bucket" ||
             t === "eyedropper";
@@ -220,7 +221,7 @@ export function bindPanWhenStageReady(): void {
       if (!container) return;
       const t = state.activeTool;
       const isPaint =
-        t === "brush" || t === "eraser" || t === "bucket" || t === "eyedropper";
+        t === "brush" || t === "clone-stamp" || t === "eraser" || t === "bucket" || t === "eyedropper";
       container.style.cursor =
         t === "lasso" || t === "rect"
           ? "crosshair"

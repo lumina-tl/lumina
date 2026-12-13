@@ -26,6 +26,7 @@ export type ActionId =
   | "toolPen"
   | "toolText"
   | "toolBrush"
+  | "toolCloneStamp"
   | "toolEraser"
   | "toolBucket"
   | "toolEyedropper"
@@ -54,6 +55,7 @@ export const shortcuts = {
     toolPen: "P",
     toolText: "T",
     toolBrush: "B",
+    toolCloneStamp: "S",
     toolEraser: "E",
     toolBucket: "G",
     toolEyedropper: "I",
@@ -240,6 +242,9 @@ export const shortcuts = {
         toolBrush: function () {
           tools.setActive("brush");
         },
+        toolCloneStamp: function () {
+          tools.setActive("clone-stamp");
+        },
         toolEraser: function () {
           tools.setActive("eraser");
         },
@@ -285,6 +290,7 @@ export const shortcuts = {
 
   /** Sync header button tooltips with current bindings */
   updateHeaderTitles(): void {
+    tools.refreshTitles();
     const undoBtn = document.getElementById("btn-undo");
     if (undoBtn)
       undoBtn.title = i18n

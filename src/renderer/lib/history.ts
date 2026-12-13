@@ -27,6 +27,7 @@ const _maskImageCache = new Map<
 /** In-memory cache of image layer canvases across undo/redo. */
 const _layerImageCache = new Map<string, HTMLCanvasElement>();
 const _layerCanvasCache = new Map<string, HTMLCanvasElement>();
+const _cleanupCanvasCache = new Map<string, HTMLCanvasElement>();
 
 interface HistoryEntry {
   stack: string[];
@@ -69,6 +70,13 @@ function _entry(page: Page): HistoryEntry {
 
 /** Serialize one page's editable state (images not serialized). */
 function _serializePage(p: Page): string {
+  if (p.cleanupMask?.imagePath && p.cleanupMask.cleanupCanvas) {
+    const copy = document.createElement("canvas");
+    copy.width = p.cleanupMask.cleanupCanvas.width;
+    copy.height = p.cleanupMask.cleanupCanvas.height;
+    copy.getContext("2d")?.drawImage(p.cleanupMask.cleanupCanvas, 0, 0);
+    _cleanupCanvasCache.set(p.cleanupMask.imagePath, copy);
+  }
   (p.inpaintMasks || []).forEach((m) => {
     if (m.image && m.imagePath) {
       _maskImageCache.set(m.imagePath, m.image);
@@ -443,7 +451,11 @@ export const history = {
         visible: snap.cleanupMask.visible,
         opacity: snap.cleanupMask.opacity,
         imagePath: snap.cleanupMask.imagePath,
-        cleanupCanvas: samePath ? page.cleanupMask?.cleanupCanvas : undefined,
+        cleanupCanvas: samePath
+          ? page.cleanupMask?.cleanupCanvas
+          : snap.cleanupMask.imagePath
+            ? _cleanupCanvasCache.get(snap.cleanupMask.imagePath)
+            : undefined,
       };
     } else {
       page.cleanupMask = null;
@@ -453,6 +465,8 @@ export const history = {
     hydrateLayerImages(page);
     if (!page.cleanupMask?.cleanupCanvas && page.cleanupMask?.imagePath)
       hydrateCleanupCanvas(page);
+    else if (page.cleanupMask?.cleanupCanvas)
+      page.cleanupMask._hydrated = true;
     // The composite bake is stale after undo (masks/cleanup changed) —
     // invalidate so the next render re-bakes from the restored state.
     invalidateComposite(page.fileName);

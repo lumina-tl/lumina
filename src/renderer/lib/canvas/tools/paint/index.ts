@@ -1,9 +1,11 @@
 /** Paint tool — public entry point & stage interactions. */
 import { state } from "../../../state";
+import * as i18n from "../../../i18n";
 import { canvas } from "../../index";
 import { tools } from "../../../ui/tools";
 import { setSliderFill } from "../../../ui/slider";
 import { setPaintColor, stageToImg, paintSettings } from "./shared";
+import { setCloneStampSource, handleCloneStampStroke, cloneStampSourceSet } from "./clone-stamp";
 import { isPaintTool } from "./guard";
 import { sampleComposite } from "./sampler";
 import {
@@ -72,6 +74,13 @@ function bindStage(): void {
       const img = stageToImg(pos.x, pos.y);
       const tool = state.activeTool;
 
+      if (tool === "clone-stamp" && e.evt.altKey) {
+        setCloneStampSource(img, page);
+        syncOptionsBar(tool);
+        _ignorePaintUntil = Date.now() + 400;
+        return;
+      }
+
       // Alt+click from any paint tool = momentary eyedropper
       if (e.evt.altKey && tool !== "eyedropper") {
         const hex = sampleComposite(page, img.x, img.y);
@@ -104,6 +113,11 @@ function bindStage(): void {
 
       if (tool === "bucket") {
         handleBucket(page, img);
+        return;
+      }
+
+      if (tool === "clone-stamp") {
+        handleCloneStampStroke(page, img);
         return;
       }
 
@@ -225,6 +239,8 @@ export function syncOptionsBar(tool: string): void {
   const s = paintSettings();
   const show =
     tool === "brush" ||
+    tool === "clone-stamp" ||
+    tool === "clone-stamp" ||
     tool === "eraser" ||
     tool === "bucket" ||
     tool === "eyedropper";
@@ -237,15 +253,18 @@ export function syncOptionsBar(tool: string): void {
   };
 
   setVis(".paint-opt-color", tool === "brush" || tool === "bucket");
-  setVis(".paint-opt-size", tool === "brush" || tool === "eraser");
+  setVis(".paint-opt-size", tool === "brush" || tool === "clone-stamp" || tool === "eraser");
   setVis(
     ".paint-opt-opacity",
-    tool === "brush" || tool === "eraser" || tool === "bucket",
+    tool === "brush" || tool === "clone-stamp" || tool === "eraser" || tool === "bucket",
   );
-  setVis(".paint-opt-hardness", tool === "brush" || tool === "eraser");
+  setVis(".paint-opt-hardness", tool === "brush" || tool === "clone-stamp" || tool === "eraser");
   setVis(".paint-opt-tolerance", tool === "bucket");
   setVis(".paint-opt-contiguous", tool === "bucket");
   setVis(".paint-opt-hint", tool === "eyedropper");
+  setVis(".paint-opt-clone-hint", tool === "clone-stamp");
+  const cloneHint = el.querySelector<HTMLElement>(".paint-opt-clone-hint");
+  if (cloneHint) cloneHint.textContent = i18n.t(cloneStampSourceSet() ? "paint.cloneSourceSet" : "paint.cloneSourceHint");
 
   const color = el.querySelector<HTMLInputElement>("#paint-color");
   if (color) color.value = s.color;

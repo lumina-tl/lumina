@@ -7,6 +7,7 @@ import { isPaintTool } from "./guard";
 
 const TOOL_ICONS: Record<string, string> = {
   brush: "brush",
+  "clone-stamp": "stamp",
   eraser: "eraser",
   bucket: "paint-bucket",
   eyedropper: "pipette",
@@ -95,6 +96,7 @@ const CROSSHAIR_TOOLS = new Set(["lasso", "rect", "pen"]);
 export function isCustomCursorTool(tool: string = state.activeTool): boolean {
   return (
     tool === "brush" ||
+    tool === "clone-stamp" ||
     tool === "eraser" ||
     tool === "bucket" ||
     tool === "eyedropper" ||
@@ -120,7 +122,7 @@ export function updateCursor(sx: number, sy: number, altKey = false): void {
     !isCrosshairTool && !isTextTool && altKey && tool !== "eyedropper"
       ? "eyedropper"
       : tool;
-  const isStroke = effective === "brush" || effective === "eraser";
+  const isStroke = effective === "brush" || effective === "clone-stamp" || effective === "eraser";
   const sr = canvas.getScaleRatio();
   const size = Math.max(2, paintSettings().size * sr);
 

@@ -42,7 +42,7 @@ import { contextMenu, type MenuItem } from "../../../ui/context-menu";
 import * as i18n from "../../../i18n";
 
 function paintBlocked(): boolean {
-  return ["brush", "eraser", "bucket", "eyedropper"].includes(state.activeTool);
+  return ["brush", "clone-stamp", "eraser", "bucket", "eyedropper"].includes(state.activeTool);
 }
 
 /** Rebuild all layer text nodes on stage (one Konva.Text per layer). */
@@ -167,6 +167,7 @@ export function renderLayerTextNodes(): void {
         const t = state.activeTool;
         if (
           t === "brush" ||
+          t === "clone-stamp" ||
           t === "eraser" ||
           t === "bucket" ||
           t === "eyedropper"

@@ -321,6 +321,7 @@ export type ToolId =
   | "pen"
   | "text"
   | "brush"
+  | "clone-stamp"
   | "eraser"
   | "bucket"
   | "eyedropper";

@@ -104,7 +104,7 @@
 - [x] generative fill ft FLUX 2 Klein 4B
 - [x] insert or paste image from external source (clipboard, file, etc.) into the canvas
 - [x] add support for cbz, zip, rar, etc. comic book archive formats for importing and exporting
-- [ ] clone stamp tool
+- [x] clone stamp tool
 - [x] add mirror text feature
 - [x] add optional discord activity presence
 - [x] generative fill with image editing api

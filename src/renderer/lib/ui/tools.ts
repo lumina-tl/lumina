@@ -6,6 +6,7 @@ import { createIcons } from "./icons";
 import { paintSettings, setPaintSize } from "../canvas/tools/paint/shared";
 import { exitMaskEditMode } from "../canvas/tools/paint/mask-edit";
 import { setSliderFill } from "./slider";
+import { shortcuts, type ActionId } from "../shortcuts";
 
 interface ToolItem {
   id:
@@ -15,24 +16,27 @@ interface ToolItem {
     | "pen"
     | "text"
     | "brush"
+    | "clone-stamp"
     | "eraser"
     | "bucket"
     | "eyedropper";
   icon: string;
   titleKey: string;
+  shortcut: ActionId;
 }
 
 export const tools = {
   _items: [
-    { id: "select", icon: "mouse-pointer-2", titleKey: "tools.select" },
-    { id: "lasso", icon: "lasso", titleKey: "tools.lasso" },
-    { id: "rect", icon: "square-dashed", titleKey: "tools.rect" },
-    { id: "pen", icon: "pen-tool", titleKey: "tools.pen" },
-    { id: "text", icon: "type", titleKey: "tools.text" },
-    { id: "brush", icon: "brush", titleKey: "tools.brush" },
-    { id: "eraser", icon: "eraser", titleKey: "tools.eraser" },
-    { id: "bucket", icon: "paint-bucket", titleKey: "tools.bucket" },
-    { id: "eyedropper", icon: "pipette", titleKey: "tools.eyedropper" },
+    { id: "select", icon: "mouse-pointer-2", titleKey: "tools.select", shortcut: "toolSelect" },
+    { id: "lasso", icon: "lasso", titleKey: "tools.lasso", shortcut: "toolLasso" },
+    { id: "rect", icon: "square-dashed", titleKey: "tools.rect", shortcut: "toolRect" },
+    { id: "pen", icon: "pen-tool", titleKey: "tools.pen", shortcut: "toolPen" },
+    { id: "text", icon: "type", titleKey: "tools.text", shortcut: "toolText" },
+    { id: "brush", icon: "brush", titleKey: "tools.brush", shortcut: "toolBrush" },
+    { id: "clone-stamp", icon: "stamp", titleKey: "tools.cloneStamp", shortcut: "toolCloneStamp" },
+    { id: "eraser", icon: "eraser", titleKey: "tools.eraser", shortcut: "toolEraser" },
+    { id: "bucket", icon: "paint-bucket", titleKey: "tools.bucket", shortcut: "toolBucket" },
+    { id: "eyedropper", icon: "pipette", titleKey: "tools.eyedropper", shortcut: "toolEyedropper" },
   ] as ToolItem[],
 
   init(): void {
@@ -45,7 +49,7 @@ export const tools = {
       btn.className =
         "tool-btn" + (item.id === state.activeTool ? " active" : "");
       btn.innerHTML = '<i data-lucide="' + item.icon + '"></i>';
-      btn.title = i18n.t(item.titleKey);
+      btn.title = this.toolTitle(item);
       btn.dataset.tool = item.id;
       btn.addEventListener("click", () => {
         tools.setActive(item.id);
@@ -67,6 +71,7 @@ export const tools = {
     state.activeTool = toolId as never;
     const isPaint =
       toolId === "brush" ||
+      toolId === "clone-stamp" ||
       toolId === "eraser" ||
       toolId === "bucket" ||
       toolId === "eyedropper";
@@ -78,7 +83,8 @@ export const tools = {
       btn.classList.toggle("active", btn.dataset.tool === toolId);
     });
 
-    const label = i18n.t("tools." + toolId + "Name");
+    const item = tools._items.find((tool) => tool.id === toolId);
+    const label = i18n.t(item?.titleKey || "tools.select");
     const statusTool = document.getElementById("status-tool");
     if (statusTool) statusTool.textContent = label;
 
@@ -92,6 +98,7 @@ export const tools = {
       select: "default",
       text: "text",
       brush: "none",
+      "clone-stamp": "none",
       eraser: "none",
       bucket: "none",
       eyedropper: "none",
@@ -101,12 +108,17 @@ export const tools = {
     if (canvas && canvas.onToolChange) canvas.onToolChange(toolId);
   },
 
+  toolTitle(item: ToolItem): string {
+    const shortcut = shortcuts.get(item.shortcut);
+    return shortcut ? `${i18n.t(item.titleKey)} (${shortcut})` : i18n.t(item.titleKey);
+  },
+
   refreshTitles(): void {
     this._items.forEach((item) => {
       const button = document.querySelector<HTMLElement>(
         `.tool-btn[data-tool="${item.id}"]`,
       );
-      if (button) button.title = i18n.t(item.titleKey);
+      if (button) button.title = this.toolTitle(item);
     });
   },
 
@@ -114,6 +126,7 @@ export const tools = {
   adjustBrushSize(dir: number): void {
     if (
       state.activeTool !== "brush" &&
+      state.activeTool !== "clone-stamp" &&
       state.activeTool !== "eraser" &&
       state.activeTool !== "bucket"
     )

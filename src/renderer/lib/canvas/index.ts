@@ -206,6 +206,7 @@ canvas._initKeyboard = function (): void {
       const t = state.activeTool;
       if (
         t === "brush" ||
+        t === "clone-stamp" ||
         t === "eraser" ||
         t === "bucket" ||
         t === "eyedropper"
@@ -283,7 +284,7 @@ canvas._initDeselectClick = function (): void {
   _deselectBound = true;
   stage.on("click tap", function (e) {
     const t = state.activeTool;
-    if (t === "brush" || t === "eraser" || t === "bucket" || t === "eyedropper")
+    if (t === "brush" || t === "clone-stamp" || t === "eraser" || t === "bucket" || t === "eyedropper")
       return;
     if (e.target === stage || e.target.getParent() === canvas.getLayer()) {
       canvas.selectTextDetection(null);

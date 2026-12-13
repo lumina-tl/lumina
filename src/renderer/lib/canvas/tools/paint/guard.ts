@@ -11,7 +11,7 @@ let promptOpen = false;
 export function isPaintTool(): boolean {
   const t = state.activeTool;
   return (
-    t === "brush" || t === "eraser" || t === "bucket" || t === "eyedropper"
+    t === "brush" || t === "clone-stamp" || t === "eraser" || t === "bucket" || t === "eyedropper"
   );
 }
 
