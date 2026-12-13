@@ -1186,6 +1186,18 @@ select option,
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.layer-name-input {
+  width: 100%;
+  min-width: 0;
+  padding: 1px 3px;
+  border: 1px solid var(--accent, #e94560);
+  border-radius: 3px;
+  outline: none;
+  background: var(--bg-secondary, #202027);
+  color: #e2e2e8;
+  font: inherit;
+  font-size: 0.74rem;
+}
 .layer-kind {
   font-size: 0.62rem;
   color: rgba(255, 255, 255, 0.4);

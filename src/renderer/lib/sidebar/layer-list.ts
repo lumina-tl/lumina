@@ -6,6 +6,7 @@ import { translate } from "../pipeline/translate";
 import { history } from "../history";
 import { markDirty } from "../project/dirty";
 import { ui } from "../ui";
+import { contextMenu, type MenuItem } from "../ui/context-menu";
 import { sidebar } from "./index";
 import type { Page, PageLayer } from "../../types";
 import { esc } from "./_esc";
@@ -72,6 +73,49 @@ async function relinkImageLayer(id: string): Promise<void> {
   image.src = imageFileUrl(imagePath);
 }
 
+function renameLayer(id: string, row: HTMLElement): void {
+  const layer = state.getActivePage()?.layers.find((item) => item.id === id);
+  const label = row.querySelector<HTMLElement>(".layer-name");
+  if (!layer || !label || row.querySelector(".layer-name-input")) return;
+
+  const input = document.createElement("input");
+  input.type = "text";
+  input.className = "layer-name-input";
+  input.maxLength = 80;
+  input.value = layer.name || "";
+  input.setAttribute("aria-label", i18n.t("layers.rename"));
+  label.replaceWith(input);
+  input.focus();
+  input.select();
+
+  let finished = false;
+  const finish = (save: boolean) => {
+    if (finished) return;
+    finished = true;
+    const current = state.getActivePage()?.layers.find((item) => item.id === id);
+    if (save && current) {
+      const name = input.value.trim();
+      if (name) current.name = name;
+      else delete current.name;
+      markDirty();
+      history.snapshot();
+      canvas.render();
+    }
+    sidebar.render();
+  };
+  input.addEventListener("keydown", (event) => {
+    event.stopPropagation();
+    if (event.key === "Enter") {
+      event.preventDefault();
+      finish(true);
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      finish(false);
+    }
+  });
+  input.addEventListener("blur", () => finish(true));
+}
+
 function editorTabFor(layer: PageLayer): "source" | "translation" {
   return (
     _editorTabs[layer.id] ||
@@ -127,6 +171,7 @@ function syncEditorTabs(
 }
 
 function layerName(layer: PageLayer): string {
+  if (layer.name) return layer.name;
   if (layer.type === "image") {
     return layer.name || i18n.t("layers.kindImage");
   }
@@ -349,6 +394,51 @@ export function wireEvents(): void {
     }
   });
   items.forEach(function (el) {
+    el.addEventListener("contextmenu", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      const target = e.target as HTMLElement;
+      if (target.closest(".layer-editor")) return;
+
+      const page = state.getActivePage();
+      if (!page) return;
+      const id = el.getAttribute("data-layer-id")!;
+      const layer = page.layers.find((item) => item.id === id);
+      if (!layer) return;
+      const selectedIds = page._selectedLayerIds?.length
+        ? page._selectedLayerIds
+        : page._selectedLayerId
+          ? [page._selectedLayerId]
+          : [];
+      if (!selectedIds.includes(id)) canvas.selectLayer(id);
+      const ids = selectedIds.includes(id) ? selectedIds : [id];
+      const selectedLayers = ids
+        .map((selectedId) => page.layers.find((item) => item.id === selectedId))
+        .filter((item): item is PageLayer => !!item);
+      const single = selectedLayers.length === 1 ? selectedLayers[0] : null;
+      const items: MenuItem[] = [
+        { labelKey: "layers.rename", action: () => renameLayer(id, el) },
+        { labelKey: "ctx.duplicate", separatorBefore: true, action: () => { canvas.selectLayer(id); canvas.copySelectedLayers(); canvas.pasteLayers(); } },
+        { labelKey: layer.locked ? "ctx.unlock" : "ctx.lock", action: () => canvas.toggleLayerLocked(id) },
+        { labelKey: layer.visible ? "ctx.hide" : "ctx.show", action: () => canvas.toggleLayerVisible(id) },
+        { labelKey: "ctx.delete", danger: true, disabled: layer.locked, separatorBefore: true, action: () => canvas.deleteLayer(id) },
+      ];
+      if ((single?.type === "text-dialogue" || single?.type === "text-free") && (single.source || "").trim()) {
+        items.splice(1, 0, {
+          labelKey: "layers.retranslate",
+          action: () => void translate.retranslateLayer(single.id),
+        });
+      }
+      if (layer.type === "image" && layer.imageMissing) {
+        items.push({
+          labelKey: "layers.relinkImage",
+          separatorBefore: true,
+          action: () => void relinkImageLayer(id),
+        });
+      }
+      contextMenu.show(e.clientX, e.clientY, items);
+    });
+
     el.addEventListener("click", function (e) {
       const target = e.target as HTMLElement;
       if (target.closest(".layer-editor")) return;

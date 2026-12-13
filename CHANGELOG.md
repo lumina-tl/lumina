@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Rename layers.** Give text, image, and shape layers custom names from the layer context menu; clear the name to restore its default.
+- **Layer context menu.** Right-click layers in the sidebar for duplicate, lock, visibility, delete, re-translate, and relink actions.
 - **Comic archive support.** Import ZIP, CBZ, and RAR files, and export pages as ordered ZIP or CBZ archives.
 - **Relink missing images.** Restore missing image layers by choosing the source image from the canvas layer list.
 - **Discord Rich Presence.** Optional General or Detailed activity with connection status and reconnect controls.
