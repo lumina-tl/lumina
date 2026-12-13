@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Perspective transform (preview).** Warp text, image, and shape layers with draggable corner handles; perspective editing supports Enter to finish and Escape to cancel.
+- **Perspective transform (preview).** Warp text, image, and shape layers with draggable corner handles; finish with Enter or cancel with Escape.
 - **Clone Stamp tool.** Alt-click to sample a source, then paint onto the Cleanup layer with the shared brush size, opacity, and hardness controls.
 - **Rename layers.** Give text, image, and shape layers custom names from the layer context menu; clear the name to restore its default.
 - **Layer context menu.** Right-click layers in the sidebar for duplicate, lock, visibility, delete, re-translate, and relink actions.

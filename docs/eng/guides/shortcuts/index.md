@@ -32,6 +32,7 @@ Shortcuts do not run while focus is in an input, text area, select menu, or edit
 | Eraser | `E` | No |
 | Bucket | `G` | No |
 | Eyedropper | `I` | No |
+| Clone Stamp | `S` | No |
 | Decrease brush size | `[` | No |
 | Increase brush size | `]` | No |
 
