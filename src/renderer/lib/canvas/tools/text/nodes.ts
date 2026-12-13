@@ -1,6 +1,7 @@
 /** Text Tool — node lifecycle & event wiring (called from render.ts) */
 import Konva from "konva";
 import { state } from "../../../state";
+import { log } from "../../../logger";
 import { canvas } from "../../index";
 import { sidebar } from "../../../sidebar";
 import { history } from "../../../history";
@@ -39,6 +40,7 @@ import {
   restoreEditorSelection,
 } from "./editor";
 import { contextMenu, type MenuItem } from "../../../ui/context-menu";
+import { addPerspectiveHandles, addPerspectiveImage, beginPerspectiveEdit, finishPerspectiveEdit } from "./perspective";
 import * as i18n from "../../../i18n";
 
 function paintBlocked(): boolean {
@@ -80,6 +82,7 @@ export function renderLayerTextNodes(): void {
         node.draggable(false);
       }
       node.on("contextmenu", function (e) {
+        log.debug("fe", `Layer context menu hit: ${lay.id}, target=${e.target.name()}`);
         e.cancelBubble = true;
         e.evt.preventDefault();
         if (isEditing() || paintBlocked()) return;
@@ -109,6 +112,40 @@ export function renderLayerTextNodes(): void {
         ];
         if (single) {
           items.push(
+            {
+              label: i18n.t(
+                single.perspective
+                  ? state.editingPerspectiveLayerId === single.id
+                    ? "ctx.donePerspective"
+                    : "ctx.perspective"
+                  : "ctx.perspective",
+              ),
+              separatorBefore: true,
+              action: () => {
+                if (state.editingPerspectiveLayerId === single.id) {
+                  finishPerspectiveEdit();
+                } else if (single.perspective) {
+                  beginPerspectiveEdit(single);
+                  canvas.render();
+                } else {
+                  beginPerspectiveEdit(single);
+                  single.perspective = [[0, 0], [1, 0], [1, 1], [0, 1]];
+                  history.snapshot();
+                  canvas.render();
+                }
+              },
+            },
+            ...(single.perspective
+              ? [{
+                  label: i18n.t("ctx.resetPerspective"),
+                  action: () => {
+                    delete single.perspective;
+                    state.editingPerspectiveLayerId = null;
+                    canvas.render();
+                    history.snapshot();
+                  },
+                }]
+              : []),
             { label: single.visible ? i18n.t("ctx.hide") : i18n.t("ctx.show"), separatorBefore: true, action: () => canvas.toggleLayerVisible(single.id) },
             { label: single.locked ? i18n.t("ctx.unlock") : i18n.t("ctx.lock"), action: () => canvas.toggleLayerLocked(single.id) },
             { label: i18n.t("ctx.bringForward"), separatorBefore: true, action: () => { const index = page.layers.findIndex((layer) => layer.id === single.id); if (index > 0) canvas.moveLayerTo(single.id, index - 1); } },
@@ -328,8 +365,10 @@ export function renderLayerTextNodes(): void {
           }
         }
       });
+      addPerspectiveImage(lay, node);
       konvaLayer.add(node);
       layerTextNodes.push(node);
+      addPerspectiveHandles(lay, konvaLayer, node);
     });
 
   syncTransformerSelection();

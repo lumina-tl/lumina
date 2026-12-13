@@ -217,6 +217,8 @@ export interface PageLayer {
   /** Character-level style overrides (multi-color, multi-font) */
   spans?: TextStyleSpan[];
   mirror?: "horizontal" | "vertical";
+  /** Four normalized perspective corners in clockwise order from top-left. */
+  perspective?: [[number, number], [number, number], [number, number], [number, number]];
   /** Cutout/image canvas for foreground occlusion layers */
   imageCanvas?: HTMLCanvasElement;
   imagePath?: string;

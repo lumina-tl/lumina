@@ -337,6 +337,7 @@ export function startEdit(layerId: string): void {
   if (node) {
     const glyphs = node.findOne(".layer-text-glyphs");
     if (glyphs) glyphs.visible(false);
+    node.findOne<Konva.Image>(".layer-perspective-image")?.visible(false);
   }
   // Re-assert selection on the edited box — onToolChange() cleared
   // _selectedLayerId when switching to the text tool, so re-attach here.
@@ -439,6 +440,7 @@ export function refreshEditingState(): void {
   if (!node) return;
   const glyphs = node.findOne(".layer-text-glyphs");
   if (glyphs) glyphs.visible(false);
+  node.findOne<Konva.Image>(".layer-perspective-image")?.visible(false);
   const tr = getTransformer();
   if (tr) {
     tr.nodes([node]);

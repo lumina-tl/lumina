@@ -1,6 +1,7 @@
 /** Canvas API — shared interface other modules attach to. */
 import Konva from "konva";
 import { state } from "../state";
+import { log } from "../logger";
 import { contextMenu } from "../ui/context-menu";
 export interface CanvasAPI {
   render(): void;
@@ -291,6 +292,7 @@ canvas._initDeselectClick = function (): void {
     }
   });
   stage.on("contextmenu", function (e) {
+    log.debug("fe", `Stage context menu hit: target=${e.target.name()}`);
     if (e.target !== stage && e.target.getParent() !== canvas.getLayer())
       return;
     e.evt.preventDefault();

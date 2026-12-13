@@ -308,6 +308,9 @@
   "sidebar.noDetections": "No hay detecciones",
   "sidebar.delete": "Eliminar detección (Supr)",
 
+  "ctx.perspective": "Editar perspectiva",
+  "ctx.donePerspective": "Terminar edición de perspectiva",
+  "ctx.resetPerspective": "Restablecer perspectiva",
   "ctx.delete": "Eliminar",
   "ctx.cut": "Cortar",
   "ctx.copy": "Copiar",

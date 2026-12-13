@@ -88,14 +88,17 @@ export function syncTransformerSelection(): void {
 
   const canDrag =
     state.activeTool === "select" || state.activeTool === "text";
+  const perspectiveEditingId = state.editingPerspectiveLayerId;
 
   layerTextNodes.forEach((n) => {
     const lid = n.getAttr("layerId") as string;
     const lay = page.layers.find((l) => l.id === lid);
     const locked = !!lay?.locked;
     n.listening(!locked);
-    n.draggable(canDrag && !locked && !isEditingShapePath(lid));
+    n.draggable(canDrag && !locked && lid !== perspectiveEditingId && !isEditingShapePath(lid));
   });
+
+  if (perspectiveEditingId) return;
 
   if (nodes.length > 0) {
     const trNodes = nodes.filter((n) => {

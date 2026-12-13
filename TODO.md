@@ -117,11 +117,13 @@
 - [x] let users relink missing imported images
 - [ ] add vertical type support
 - [ ] optimize export to psd 
-- [ ] warp/free-transform text feature
+- [ ] distort/perspective tool
 - [x] improve setting, reorganize and separate into other categories
 - [x] add reorder page in page list
 - [x] bug when  close image and open image again, context bar wont show up
 - [x] layer context menu
 - [x] improve mask editing mode
 - [ ] eslint and prettier
+- [ ] healing brush tool
+- [ ] warp tool
 - [ ] testing and hunt another bugs

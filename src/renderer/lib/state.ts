@@ -43,6 +43,8 @@ export interface AppState {
   editingMaskId: string | null;
   /** Quick-mask alpha tint overlay during Mask Editing Mode */
   maskOverlay: boolean;
+  /** Layer whose perspective quad handles are currently being edited. */
+  editingPerspectiveLayerId: string | null;
 
   // ── Per-page viewport accessors ──
   _zoomLevel: number;
@@ -94,6 +96,7 @@ export const state: AppState = new (class implements AppState {
   beforePreview = false;
   editingMaskId: string | null = null;
   maskOverlay = false;
+  editingPerspectiveLayerId: string | null = null;
 
   _zoomLevel = 1;
   _panX = 0;

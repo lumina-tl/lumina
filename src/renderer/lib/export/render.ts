@@ -2,7 +2,8 @@
 
 import Konva from "konva";
 import { canvas } from "../canvas/index";
-import { makeNode, makeShapeLayerNode } from "../canvas/tools/text/node-factory";
+import { makeNode, makeImageLayerNode, makeShapeLayerNode } from "../canvas/tools/text/node-factory";
+import { addPerspectiveImage } from "../canvas/tools/text/perspective";
 import { ensureCleanupCanvas } from "../canvas/tools/paint/shared";
 import * as pageImages from "../project/page-images";
 import type { Page } from "../../types";
@@ -215,21 +216,16 @@ export async function renderPageToCanvas(
           imgSource instanceof HTMLCanvasElement ||
           imgSource instanceof HTMLImageElement
         ) {
-          layer.add(
-            new Konva.Image({
-              image: imgSource,
-              x: lay.bbox.x,
-              y: lay.bbox.y,
-              width: lay.bbox.w,
-              height: lay.bbox.h,
-              opacity: lay.opacity ?? 1,
-            }),
-          );
+          const imageNode = makeImageLayerNode(lay);
+          addPerspectiveImage(lay, imageNode, 1);
+          layer.add(imageNode);
         }
         continue;
       }
       if (lay.type === "shape") {
-        layer.add(makeShapeLayerNode(lay));
+        const shape = makeShapeLayerNode(lay);
+        addPerspectiveImage(lay, shape, 1);
+        layer.add(shape);
         continue;
       }
       // Dialogue text only renders after inpainting — same rule as the editor.
@@ -238,7 +234,9 @@ export async function renderPageToCanvas(
       }
       const text = lay.translation || lay.source || "";
       if (!text) continue;
-      layer.add(makeNode(lay, text));
+      const textNode = makeNode(lay, text);
+      addPerspectiveImage(lay, textNode, 1);
+      layer.add(textNode);
     }
   } finally {
     canvas.getScaleRatio = origSr;

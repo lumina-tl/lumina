@@ -377,6 +377,7 @@ export const history = {
   _applyPage(page: Page, data: string): void {
     const snap = JSON.parse(data) as PageSnapshot;
     this._restoring = true;
+    state.editingPerspectiveLayerId = null;
 
     const layers = (snap.layers as PageLayer[]) || [];
     page.layers = layers;
