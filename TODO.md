@@ -104,7 +104,7 @@
 - [x] generative fill ft FLUX 2 Klein 4B
 - [x] insert or paste image from external source (clipboard, file, etc.) into the canvas
 - [x] add support for cbz, zip, rar, etc. comic book archive formats for importing and exporting
-- [ ] select and copy pattern from image
+- [ ] clone stamp tool
 - [x] add mirror text feature
 - [x] add optional discord activity presence
 - [x] generative fill with image editing api
@@ -122,6 +122,6 @@
 - [x] add reorder page in page list
 - [x] bug when  close image and open image again, context bar wont show up
 - [ ] layer context menu
-- [ ] improve mask editing mode
+- [x] improve mask editing mode
 - [ ] eslint and prettier
 - [ ] testing and hunt another bugs

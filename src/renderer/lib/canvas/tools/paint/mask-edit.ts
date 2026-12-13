@@ -12,6 +12,7 @@ import { isPaintTool } from "./guard";
 
 let _bar: HTMLDivElement | null = null;
 let _tintCanvas: HTMLCanvasElement | null = null;
+let _originalCanvas: HTMLCanvasElement | null = null;
 
 function _getBar(): HTMLDivElement | null {
   if (_bar) return _bar;
@@ -239,7 +240,42 @@ export function renderMaskEditOverlay(
   const w = mask.bbox.w * sr;
   const h = mask.bbox.h * sr;
 
-  if (state.maskOverlay && mask.image) {
+  if (state.maskOverlay && mask.image && page.image) {
+    const maskWidth =
+      "naturalWidth" in mask.image ? mask.image.naturalWidth : mask.image.width;
+    const maskHeight =
+      "naturalHeight" in mask.image ? mask.image.naturalHeight : mask.image.height;
+    if (!_originalCanvas) _originalCanvas = document.createElement("canvas");
+    _originalCanvas.width = maskWidth;
+    _originalCanvas.height = maskHeight;
+    const ctx = _originalCanvas.getContext("2d");
+    if (ctx && maskWidth && maskHeight) {
+      ctx.drawImage(
+        page.image,
+        mask.bbox.x,
+        mask.bbox.y,
+        mask.bbox.w,
+        mask.bbox.h,
+        0,
+        0,
+        maskWidth,
+        maskHeight,
+      );
+      ctx.globalCompositeOperation = "destination-in";
+      ctx.drawImage(mask.image, 0, 0, maskWidth, maskHeight);
+      ctx.globalCompositeOperation = "source-over";
+      layer.add(
+        new Konva.Image({
+          image: _originalCanvas,
+          x,
+          y,
+          width: w,
+          height: h,
+          listening: false,
+        }),
+      );
+    }
+
     const tint = _buildTintCanvas(mask.image);
     if (tint) {
       layer.add(
