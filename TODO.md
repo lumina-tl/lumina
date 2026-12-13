@@ -107,10 +107,10 @@
 - [ ] select and copy pattern from image
 - [x] add mirror text feature
 - [x] add optional discord activity presence
-- [ ] generative fill with image editing api
+- [x] generative fill with image editing api
 - [x] fix discord activity
 - [x] fix cursor sometimes gone or visually change to rotate cursor in text editing mode
-- [ ] sometimes add - or newline in text tool or layer list then commit breaking the layout
+- [ ] sometimes add - or newline in text tool then commit breaking the layout (cant reproduce)
 - [x] fix text editing mode history snapshot
 - [x] changing font, style, or weight mid of the text in editing mode will break the layout
 - [x] include imported images and layered objects in project files and flag missing image layers
@@ -120,7 +120,7 @@
 - [ ] warp/free-transform text feature
 - [x] improve setting, reorganize and separate into other categories
 - [x] add reorder page in page list
-- [ ] bug when  close image and open image again, context bar wont show up
+- [x] bug when  close image and open image again, context bar wont show up
 - [ ] layer context menu
 - [ ] improve mask editing mode
 - [ ] eslint and prettier

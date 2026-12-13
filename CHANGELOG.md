@@ -35,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Detection visibility after inpaint.** Kept old detection boxes and badges hidden when adding manual detections.
 - **Manual detection selection.** Preserved detection-to-layer links after Clean Only removes empty dialogue layers.
 - **Manual OCR visibility.** Prevented OCR text from covering uncleaned detection boxes.
+- **Selection context bar.** Restored the bar after closing an image and opening another.
 - **Selection auto-scroll.** Prevented the viewport from jumping when starting a lasso or rectangle selection.
 
 ## [0.7.0] - 04-12-2026

@@ -28,9 +28,9 @@ document.addEventListener("generative-fill-mode-changed", () => {
 });
 
 function _getBar(): HTMLDivElement {
-  if (_bar) return _bar;
   const container = document.getElementById("canvas-container");
   if (!container) throw new Error("canvas-container not found");
+  if (_bar?.isConnected && _bar.parentElement === container) return _bar;
   _bar = document.createElement("div");
   _bar.id = "selectool-bar";
   _bar.className = "selectool-bar";
