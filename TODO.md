@@ -118,6 +118,7 @@
 - [ ] add vertical type support
 - [ ] optimize export to psd 
 - [ ] distort/perspective tool
+- [ ] bug when detect then add detection box manually, translation will fail to place the text in the correct position
 - [x] improve setting, reorganize and separate into other categories
 - [x] add reorder page in page list
 - [x] bug when  close image and open image again, context bar wont show up
