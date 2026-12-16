@@ -115,15 +115,15 @@
 - [x] changing font, style, or weight mid of the text in editing mode will break the layout
 - [x] include imported images and layered objects in project files and flag missing image layers
 - [x] let users relink missing imported images
-- [ ] add vertical type support
-- [ ] optimize export to psd 
-- [ ] distort/perspective tool
-- [ ] bug when detect then add detection box manually, translation will fail to place the text in the correct position
 - [x] improve setting, reorganize and separate into other categories
 - [x] add reorder page in page list
 - [x] bug when  close image and open image again, context bar wont show up
 - [x] layer context menu
 - [x] improve mask editing mode
+- [ ] add vertical type support
+- [ ] optimize export to psd 
+- [ ] distort/perspective tool
+- [ ] bug when detect then add detection box manually, translation will fail to place the text in the correct position
 - [ ] eslint and prettier
 - [ ] healing brush tool
 - [ ] warp tool
