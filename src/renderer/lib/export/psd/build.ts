@@ -9,6 +9,7 @@ import {
 } from "../render";
 import * as pageImages from "../../project/page-images";
 import { mapLayerToPsdText } from "./text-map";
+import { renderTextLayerImageData } from "./text-render";
 import {
   getStrokeDashArray,
   nodesToSvgPath,
@@ -27,6 +28,77 @@ function renderToImageData(
   drawFn(ctx);
   const id = ctx.getImageData(0, 0, w, h);
   return { width: w, height: h, data: new Uint8Array(id.data) };
+}
+
+/** Axis-aligned bounds of a bbox rotated around its top-left corner. */
+function rotatedAabb(
+  bbox: { x: number; y: number; w: number; h: number },
+  rotation: number,
+  pad = 0,
+): { minX: number; minY: number; maxX: number; maxY: number } {
+  const rad = (rotation * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  const corners = [
+    [-pad, -pad],
+    [bbox.w + pad, -pad],
+    [-pad, bbox.h + pad],
+    [bbox.w + pad, bbox.h + pad],
+  ];
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const [lx, ly] of corners) {
+    const x = bbox.x + cos * lx - sin * ly;
+    const y = bbox.y + sin * lx + cos * ly;
+    minX = Math.min(minX, x);
+    minY = Math.min(minY, y);
+    maxX = Math.max(maxX, x);
+    maxY = Math.max(maxY, y);
+  }
+  return { minX, minY, maxX, maxY };
+}
+
+/**
+ * Render content rotated around the bbox top-left corner (same pivot as
+ * Konva groups) and return its image data plus rotated layer bounds.
+ */
+function renderRotatedLayer(
+  drawFn: (ctx: CanvasRenderingContext2D) => void,
+  bbox: { x: number; y: number; w: number; h: number },
+  rotation: number,
+  offsetX: number,
+  offsetY: number,
+  pad = 0,
+): {
+  imageData: NonNullable<Layer["imageData"]>;
+  top: number;
+  left: number;
+  bottom: number;
+  right: number;
+} {
+  const aabb = rotatedAabb(bbox, rotation, pad);
+  const w = Math.max(1, Math.ceil(aabb.maxX - aabb.minX));
+  const h = Math.max(1, Math.ceil(aabb.maxY - aabb.minY));
+  const rad = (rotation * Math.PI) / 180;
+  const imageData = renderToImageData(
+    (ctx) => {
+      ctx.translate(-aabb.minX, -aabb.minY);
+      ctx.translate(bbox.x, bbox.y);
+      ctx.rotate(rad);
+      drawFn(ctx);
+    },
+    w,
+    h,
+  );
+  return {
+    imageData,
+    top: offsetY + aabb.minY,
+    left: offsetX + aabb.minX,
+    bottom: offsetY + aabb.maxY,
+    right: offsetX + aabb.maxX,
+  };
 }
 
 /**
@@ -179,25 +251,22 @@ function buildPageLayers(
         imgSource instanceof HTMLCanvasElement ||
         imgSource instanceof HTMLImageElement
       ) {
+        const rotation = lay.typography?.rotation || 0;
+        const rendered = renderRotatedLayer(
+          (ctx) => ctx.drawImage(imgSource, 0, 0, lay.bbox.w, lay.bbox.h),
+          lay.bbox,
+          rotation,
+          offsetX,
+          offsetY,
+        );
         children.push({
           name: lay.name || "Object",
-          top: offsetY + lay.bbox.y,
-          left: offsetX + lay.bbox.x,
-          bottom: offsetY + lay.bbox.y + lay.bbox.h,
-          right: offsetX + lay.bbox.x + lay.bbox.w,
+          top: rendered.top,
+          left: rendered.left,
+          bottom: rendered.bottom,
+          right: rendered.right,
           opacity: lay.opacity ?? 1,
-          imageData: renderToImageData(
-            (ctx) =>
-              ctx.drawImage(
-                imgSource,
-                0,
-                0,
-                lay.bbox.w,
-                lay.bbox.h,
-              ),
-            lay.bbox.w,
-            lay.bbox.h,
-          ),
+          imageData: rendered.imageData,
         });
       }
       continue;
@@ -212,38 +281,41 @@ function buildPageLayers(
       if (pathData) {
         const st = lay.shapeStyle;
         const pad = st?.stroke ? Math.ceil(st.strokeWidth || 2) : 0;
-        const w = Math.max(1, Math.round(lay.bbox.w + pad * 2));
-        const h = Math.max(1, Math.round(lay.bbox.h + pad * 2));
+        const rotation = lay.typography?.rotation || 0;
+        const rendered = renderRotatedLayer(
+          (ctx) => {
+            ctx.translate(pad, pad);
+            const p2d = new Path2D(pathData);
+            if (st?.fill) {
+              ctx.fillStyle = st.fill;
+              ctx.fill(p2d);
+            }
+            if (st?.stroke) {
+              const sw = st.strokeWidth ?? 2;
+              const cap = st.lineCap ?? "round";
+              ctx.strokeStyle = st.stroke;
+              ctx.lineWidth = sw;
+              ctx.lineJoin = st.lineJoin ?? "round";
+              ctx.lineCap = cap;
+              ctx.setLineDash(getStrokeDashArray(st.strokeDash, sw, cap));
+              ctx.stroke(p2d);
+              ctx.setLineDash([]);
+            }
+          },
+          lay.bbox,
+          rotation,
+          offsetX,
+          offsetY,
+          pad,
+        );
         children.push({
           name: lay.name || "Shape",
-          top: offsetY + lay.bbox.y - pad,
-          left: offsetX + lay.bbox.x - pad,
-          bottom: offsetY + lay.bbox.y - pad + h,
-          right: offsetX + lay.bbox.x - pad + w,
+          top: rendered.top,
+          left: rendered.left,
+          bottom: rendered.bottom,
+          right: rendered.right,
           opacity: lay.opacity ?? 1,
-          imageData: renderToImageData(
-            (ctx) => {
-              ctx.translate(pad, pad);
-              const p2d = new Path2D(pathData);
-              if (st?.fill) {
-                ctx.fillStyle = st.fill;
-                ctx.fill(p2d);
-              }
-              if (st?.stroke) {
-                const sw = st.strokeWidth ?? 2;
-                const cap = st.lineCap ?? "round";
-                ctx.strokeStyle = st.stroke;
-                ctx.lineWidth = sw;
-                ctx.lineJoin = st.lineJoin ?? "round";
-                ctx.lineCap = cap;
-                ctx.setLineDash(getStrokeDashArray(st.strokeDash, sw, cap));
-                ctx.stroke(p2d);
-                ctx.setLineDash([]);
-              }
-            },
-            w,
-            h,
-          ),
+          imageData: rendered.imageData,
         });
       }
       continue;
@@ -253,7 +325,10 @@ function buildPageLayers(
     const text = lay.translation || lay.source || "";
     if (!text) continue;
     const psLayer = mapLayerToPsdText(lay, offsetX, offsetY);
-    if (psLayer) children.push(psLayer);
+    if (psLayer) {
+      psLayer.imageData = renderTextLayerImageData(lay, text);
+      children.push(psLayer);
+    }
   }
 
   return children;

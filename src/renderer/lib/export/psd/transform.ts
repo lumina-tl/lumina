@@ -10,12 +10,9 @@ export function bboxToTransform(
   const rad = ((bbox.rotation || 0) * Math.PI) / 180;
   const cos = Math.cos(rad);
   const sin = Math.sin(rad);
-  // PSD origin is top-left of the bounding box after rotation.
-  // Use center of bbox as rotation pivot, then shift origin to top-left.
-  const cx = bbox.w / 2;
-  const cy = bbox.h / 2;
-  const tx = offsetX + bbox.x + cx - (cos * cx - sin * cy);
-  const ty = offsetY + bbox.y + cy - (sin * cx + cos * cy);
+  // Lumina rotates the text group around its top-left corner.
+  const tx = offsetX + bbox.x;
+  const ty = offsetY + bbox.y;
   return [cos, sin, -sin, cos, tx, ty];
 }
 

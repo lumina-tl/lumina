@@ -2,11 +2,7 @@
 import { writePsd } from "ag-psd";
 import type { Psd } from "ag-psd";
 
-/**
- * Serialize a PSD document to a Uint8Array.
- * Text layers won't have rendered bitmaps — Photoshop will prompt "Update"
- * on open, which is expected behavior for ag-psd written text layers.
- */
+/** Serialize a PSD document to a Uint8Array. */
 export function serializePsd(psd: Psd): Uint8Array {
   const buf = writePsd(psd, {
     generateThumbnail: true,

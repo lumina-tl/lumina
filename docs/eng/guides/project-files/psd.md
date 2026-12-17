@@ -8,8 +8,8 @@ Each page becomes a Photoshop artboard, arranged in a grid of up to four columns
 
 - The original page image is a raster **Background** layer.
 - Visible inpaint patches and cleanup-mask content are composited into one raster **Cleanup** layer; masks are not retained as separate editable mask layers.
-- Visible image layers are raster layers, and visible vector shapes are rendered to raster layers.
-- Text layers remain editable Photoshop text. The translated text is used when present; otherwise the source text is used. Lumina maps text position, rotation, box dimensions, alignment, and supported character styling into the PSD.
+- Visible image layers and vector shapes are exported as raster layers, with their rotation and placement preserved.
+- Text layers remain editable Photoshop text and include a raster preview rendered with Lumina's canvas renderer. The translated text is used when present; otherwise the source text is used. Lumina maps text position, rotation, box dimensions, alignment, and supported character styling into the PSD. Export uses Lumina's auto-fit width preset and vertical alignment to keep line breaks and placement closer to the canvas. `ag-psd` has incomplete text-engine support, so Photoshop may still prompt to update text layers; verify exported files in Photoshop.
 
 ## Fonts and limitations
 
