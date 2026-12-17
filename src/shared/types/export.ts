@@ -26,6 +26,7 @@ export interface ExportOcrTextResult {
 
 export interface ShowSaveDialogOptions {
   defaultPath?: string;
+  format?: "lmi" | "psd";
 }
 
 export interface ShowSaveDialogResult {
@@ -36,4 +37,9 @@ export interface ShowSaveDialogResult {
 export interface WritePsdFilePayload {
   filePath: string;
   data: Uint8Array;
+}
+
+export interface ChoosePsdFolderOptions {
+  defaultPath?: string;
+  title?: string;
 }

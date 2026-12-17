@@ -3,6 +3,7 @@ import { state } from "../state";
 
 let _dirty = false;
 let _savePath: string | null = null;
+let _psdSaveMode: "artboards" | "separate" = "artboards";
 let _listener: (() => void) | null = null;
 
 export function setDirtyListener(cb: (() => void) | null): void {
@@ -27,11 +28,20 @@ export function isDirty(): boolean {
 
 export function setSavePath(p: string | null): void {
   _savePath = p;
+  _psdSaveMode = "artboards";
   _listener?.();
 }
 
 export function getSavePath(): string | null {
   return _savePath;
+}
+
+export function setPsdSaveMode(mode: "artboards" | "separate"): void {
+  _psdSaveMode = mode;
+}
+
+export function getPsdSaveMode(): "artboards" | "separate" {
+  return _psdSaveMode;
 }
 
 /** Notify the UI without changing state (e.g. after page count changes) */

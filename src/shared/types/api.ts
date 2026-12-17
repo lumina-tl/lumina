@@ -14,6 +14,7 @@ import type {
   ExportResult,
   ShowSaveDialogOptions,
   ShowSaveDialogResult,
+  ChoosePsdFolderOptions,
   WritePsdFilePayload,
 } from "./export";
 import type {
@@ -106,6 +107,7 @@ export interface LuminaAPI {
   exportImages(payload: ExportPayload): Promise<ExportResult>;
   exportOcrText(content: string): Promise<ExportOcrTextResult>;
   showSaveDialog(opts?: ShowSaveDialogOptions): Promise<ShowSaveDialogResult>;
+  choosePsdFolder(opts?: ChoosePsdFolderOptions): Promise<string | null>;
   writePsdFile(payload: WritePsdFilePayload): Promise<void>;
   writeTempPng(payload: TempPngWritePayload): Promise<TempPngWriteResult>;
   getAppInfo(): Promise<{ version: string; isPackaged: boolean }>;

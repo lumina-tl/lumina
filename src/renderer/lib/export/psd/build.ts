@@ -181,6 +181,20 @@ export async function buildPsdDocument(
   return { width: totalW, height: totalH, children };
 }
 
+/** Build one page as a standalone PSD without an artboard wrapper. */
+export async function buildPsdPageDocument(page: Page): Promise<Psd> {
+  await ensureMaskImages(page);
+  await ensureLayerImages(page);
+  await ensureCleanupForExport(page);
+  if (!page.image) await pageImages.ensurePageImage(page);
+
+  return {
+    width: page.naturalWidth,
+    height: page.naturalHeight,
+    children: buildPageLayers(page, 0, 0),
+  };
+}
+
 /**
  * Build layer children for a single page.
  * All layers are positioned at (offsetX, offsetY) on the PSD canvas.

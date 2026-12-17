@@ -18,6 +18,7 @@ export type {
   ExportResult,
   ShowSaveDialogOptions,
   ShowSaveDialogResult,
+  ChoosePsdFolderOptions,
   WritePsdFilePayload,
 } from "./types/export";
 export type {

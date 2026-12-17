@@ -121,7 +121,8 @@
 - [x] layer context menu
 - [x] improve mask editing mode
 - [ ] add vertical type support
-- [ ] optimize export to psd 
+- [x] optimize export to psd
+- [ ] back to landing button 
 - [ ] distort/perspective tool
 - [ ] bug when detect then add detection box manually, translation will fail to place the text in the correct position
 - [ ] eslint and prettier

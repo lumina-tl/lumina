@@ -12,6 +12,7 @@ import {
   type ProjectSaveResult,
   type ShowSaveDialogOptions,
   type ShowSaveDialogResult,
+  type ChoosePsdFolderOptions,
   type WritePsdFilePayload,
 } from "../../shared/bridge";
 import { CACHE_DIR } from "../backend/cache";
@@ -283,10 +284,10 @@ async function handleShowSaveDialog(
   const res = await dialog.showSaveDialog(windowFromEvent(event)!, {
     title: "Save As",
     defaultPath: opts?.defaultPath || "project.lmi",
-    filters: [
-      { name: "Lumina Project", extensions: ["lmi"] },
-      { name: "Photoshop Document", extensions: ["psd"] },
-    ],
+    filters:
+      opts?.format === "psd"
+        ? [{ name: "Photoshop Document", extensions: ["psd"] }]
+        : [{ name: "Lumina Project", extensions: ["lmi"] }],
   });
   if (res.canceled || !res.filePath) return { canceled: true };
   return { canceled: false, filePath: res.filePath };
@@ -302,11 +303,24 @@ async function handleWritePsdFile(
   log.info(`PSD saved: ${payload.filePath}`);
 }
 
+async function handleChoosePsdFolder(
+  event: IpcMainInvokeEvent,
+  opts?: ChoosePsdFolderOptions,
+): Promise<string | null> {
+  const res = await dialog.showOpenDialog(windowFromEvent(event)!, {
+    title: opts?.title || "Choose folder for separate PSD pages",
+    defaultPath: opts?.defaultPath,
+    properties: ["openDirectory", "createDirectory"],
+  });
+  return res.canceled ? null : res.filePaths[0] || null;
+}
+
 export function registerProjectHandlers(): void {
   handle(IPC.saveProject, handleSave);
   handle(IPC.openProject, handleOpen);
   handle(IPC.confirmDiscard, handleConfirmDiscard);
   handle(IPC.showSaveDialog, handleShowSaveDialog);
+  handle(IPC.choosePsdFolder, handleChoosePsdFolder);
   handle(IPC.writePsdFile, handleWritePsdFile);
 }
 

@@ -1,6 +1,6 @@
 # Photoshop (PSD) project
 
-PSD is not a format choice in the export modal. To create one, use **File → Save As** and choose a `.psd` filename. If the project is already saved as PSD, **Save** rebuilds and writes the PSD. PSD save includes all pages in the project.
+PSD is not a format choice in the export modal. Use **File → Save As**, then choose one PSD with page artboards or separate numbered PSD files (`01.psd`, `02.psd`, and so on), one per page. The same dialog also offers saving as a Lumina `.lmi` project. If the project is already saved as PSD, **Save** rebuilds the document or numbered files in the selected destination. PSD save includes all pages in the project.
 
 ## Document structure
 

@@ -76,6 +76,7 @@ export const IPC = {
 
   // Save as PSD
   showSaveDialog: "show-save-dialog",
+  choosePsdFolder: "choose-psd-folder",
   writePsdFile: "write-psd-file",
 
   // Paint tool

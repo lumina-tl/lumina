@@ -13,13 +13,14 @@ import { translateSettings } from "../pipeline/translate";
 import * as landing from "../ui/landing";
 import type { TranslateConfig } from "../pipeline/translate";
 import { log } from "../logger";
-import { ensureMaskImages } from "../export/render";
 import {
   getSavePath,
   setSavePath,
   clearDirty,
   isDirty,
   markDirty,
+  getPsdSaveMode,
+  setPsdSaveMode,
 } from "./dirty";
 import type {
   Page,
@@ -29,6 +30,144 @@ import type {
 
 function _basename(p: string): string {
   return p.split(/[\\/]/).pop() as string;
+}
+
+function _dirname(p: string): string {
+  const separator = Math.max(p.lastIndexOf("/"), p.lastIndexOf("\\"));
+  return separator > 0 ? p.slice(0, separator) : p;
+}
+
+function _withExtension(filePath: string, extension: "lmi" | "psd"): string {
+  return /\.[^./\\]+$/.test(filePath)
+    ? filePath.replace(/\.[^./\\]+$/, `.${extension}`)
+    : `${filePath}.${extension}`;
+}
+
+async function chooseSaveTarget(
+  previousPath: string | null,
+  previousMode: "artboards" | "separate",
+): Promise<{ path: string; mode: "lmi" | "artboards" | "separate" } | null> {
+  const mode = await ui.dialog<"lmi" | "artboards" | "separate" | "cancel">({
+    title: i18n.t("project.saveAsTitle"),
+    message: i18n.t("project.saveAsMessage"),
+    icon: "layers",
+    className: "save-target-dialog",
+    choices: [
+      {
+        label: i18n.t("project.saveAsPsdArtboards"),
+        description: i18n.t("project.saveAsPsdArtboardsDescription"),
+        value: "artboards",
+        icon: "layout-dashboard",
+      },
+      {
+        label: i18n.t("project.saveAsPsdSeparate"),
+        description: i18n.t("project.saveAsPsdSeparateDescription"),
+        value: "separate",
+        icon: "files",
+      },
+      {
+        label: i18n.t("project.saveAsLmi"),
+        description: i18n.t("project.saveAsLmiDescription"),
+        value: "lmi",
+        icon: "file-archive",
+      },
+    ],
+    selectedChoice: "artboards",
+    buttons: [
+      {
+        label: i18n.t("dialog.cancel"),
+        value: "cancel",
+        variant: "default",
+      },
+      {
+        label: i18n.t("project.saveAsContinue"),
+        value: "artboards",
+        variant: "primary",
+        submit: true,
+      },
+    ],
+    cancelValue: "cancel",
+  });
+  if (mode === "cancel") return null;
+  if (mode === "separate") {
+    const folder = await window.lumina.choosePsdFolder({
+      ...(previousPath
+        ? {
+            defaultPath:
+              previousMode === "separate"
+                ? previousPath
+                : _dirname(previousPath),
+          }
+        : {}),
+      title: i18n.t("project.choosePsdFolder"),
+    });
+    return folder ? { path: folder, mode } : null;
+  }
+
+  const extension = mode === "lmi" ? "lmi" : "psd";
+  const previousFile = previousPath
+    ? previousMode === "separate"
+      ? `${previousPath.replace(/[\\/]$/, "")}/project.${extension}`
+      : previousPath
+    : `project.${extension}`;
+  const dlg = await window.lumina.showSaveDialog({
+    format: extension,
+    defaultPath: _withExtension(previousFile, extension),
+  });
+  if (dlg.canceled || !dlg.filePath) return null;
+  return {
+    path: _withExtension(dlg.filePath, extension),
+    mode,
+  };
+}
+
+async function savePsdTarget(
+  savePath: string,
+  mode: "artboards" | "separate",
+  silent: boolean,
+): Promise<boolean> {
+  const { buildPsdDocument, buildPsdPageDocument } = await import(
+    "../export/psd/build"
+  );
+  const { serializePsd } = await import("../export/psd/write");
+  const total = state.pages.length;
+  const toast = ui.toast(
+    `${i18n.t("export.running")} (0/${total})`,
+    "running",
+    0,
+  );
+  const saving = ui.toast(i18n.t("project.savingPsd"), "running", 0);
+  try {
+    if (mode === "artboards") {
+      const psd = await buildPsdDocument(state.pages, (cur) => {
+        ui.updateToast(toast, `${i18n.t("export.running")} (${cur}/${total})`);
+      });
+      const data = serializePsd(psd);
+      await window.lumina.writePsdFile({ filePath: savePath, data });
+    } else {
+      const padding = Math.max(2, String(total).length);
+      for (let i = 0; i < total; i++) {
+        ui.updateToast(toast, `${i18n.t("export.running")} (${i + 1}/${total})`);
+        const psd = await buildPsdPageDocument(state.pages[i]);
+        const data = serializePsd(psd);
+        const name = `${String(i + 1).padStart(padding, "0")}.psd`;
+        const filePath = `${savePath.replace(/[\\/]$/, "")}/${name}`;
+        await window.lumina.writePsdFile({ filePath, data });
+      }
+    }
+  } finally {
+    ui.dismissToast(toast);
+    ui.dismissToast(saving);
+  }
+  clearDirty();
+  if (!silent) {
+    ui.toast(
+      `${i18n.t("project.saved")}: ${_basename(savePath)}`,
+      "success",
+      3000,
+    );
+  }
+  return true;
 }
 
 /** Convert an absolute path into a loadable file:// URL */
@@ -216,47 +355,18 @@ export const project = {
 
       // No path yet — show Save As dialog
       if (!savePath) {
-        const dlg = await window.lumina.showSaveDialog();
-        if (dlg.canceled || !dlg.filePath) return false;
-        savePath = dlg.filePath;
+        const target = await chooseSaveTarget(null, "artboards");
+        if (!target) return false;
+        savePath = target.path;
         setSavePath(savePath);
+        setPsdSaveMode(target.mode === "lmi" ? "artboards" : target.mode);
       }
 
-      // PSD path → build multi-page PSD and write
-      if (savePath.toLowerCase().endsWith(".psd")) {
-        const { buildPsdDocument } = await import("../export/psd/build");
-        const { serializePsd } = await import("../export/psd/write");
-        // Preload all images
-        for (const p of state.pages) {
-          await ensureMaskImages(p);
-          await pageImages.ensurePageImage(p);
-        }
-        const total = state.pages.length;
-        const toast = ui.toast(
-          `${i18n.t("export.running")} (0/${total})`,
-          "running",
-          0,
-        );
-        const psd = await buildPsdDocument(state.pages, (cur) => {
-          ui.updateToast(
-            toast,
-            `${i18n.t("export.running")} (${cur}/${total})`,
-          );
-        });
-        ui.dismissToast(toast);
-        const saving = ui.toast("Saving PSD...", "running", 0);
-        const data = serializePsd(psd);
-        await window.lumina.writePsdFile({ filePath: savePath, data });
-        ui.dismissToast(saving);
-        clearDirty();
-        if (!opts?.silent) {
-          ui.toast(
-            i18n.t("project.saved") + ": " + _basename(savePath),
-            "success",
-            3000,
-          );
-        }
-        return true;
+      if (
+        getPsdSaveMode() === "separate" ||
+        savePath.toLowerCase().endsWith(".psd")
+      ) {
+        return await savePsdTarget(savePath, getPsdSaveMode(), !!opts?.silent);
       }
 
       // LMI path → existing flow
@@ -287,62 +397,36 @@ export const project = {
   /** Force the Save dialog regardless of the current target */
   async saveAs(): Promise<boolean> {
     const prev = getSavePath();
+    const prevPsdMode = getPsdSaveMode();
     if (state.pages.length === 0) {
       ui.toast(i18n.t("project.nothingToSave"), "warn");
       return false;
     }
     try {
       await pendingCommit.current;
-      const dlg = await window.lumina.showSaveDialog({
-        defaultPath: prev || "project.lmi",
-      });
-      if (dlg.canceled || !dlg.filePath) return false;
-      const savePath = dlg.filePath;
+      const target = await chooseSaveTarget(prev, prevPsdMode);
+      if (!target) return false;
+      const savePath = target.path;
 
-      // PSD path → build multi-page PSD and write
-      if (savePath.toLowerCase().endsWith(".psd")) {
-        const { buildPsdDocument } = await import("../export/psd/build");
-        const { serializePsd } = await import("../export/psd/write");
-        for (const p of state.pages) {
-          await ensureMaskImages(p);
-          await pageImages.ensurePageImage(p);
-        }
-        const total = state.pages.length;
-        const toast = ui.toast(
-          `${i18n.t("export.running")} (0/${total})`,
-          "running",
-          0,
-        );
-        const psd = await buildPsdDocument(state.pages, (cur) => {
-          ui.updateToast(
-            toast,
-            `${i18n.t("export.running")} (${cur}/${total})`,
-          );
-        });
-        ui.dismissToast(toast);
-        const saving = ui.toast("Saving PSD...", "running", 0);
-        const data = serializePsd(psd);
-        await window.lumina.writePsdFile({ filePath: savePath, data });
-        ui.dismissToast(saving);
-        clearDirty();
-        ui.toast(
-          i18n.t("project.saved") + ": " + _basename(savePath),
-          "success",
-          3000,
-        );
-        return true;
+      // PSD target
+      if (target.mode !== "lmi") {
+        setSavePath(savePath);
+        setPsdSaveMode(target.mode);
+        return await savePsdTarget(savePath, target.mode, false);
       }
 
       // LMI path
-      let lmiPath = savePath;
-      if (!lmiPath.toLowerCase().endsWith(".lmi")) lmiPath += ".lmi";
+      const lmiPath = savePath;
       setSavePath(lmiPath);
       const thumbnail = await captureViewportThumbnail();
       const res = await window.lumina.saveProject(
         buildPayload(lmiPath, thumbnail),
       );
       if (res.canceled || !res.path) {
-        if (prev) setSavePath(prev);
+        if (prev) {
+          setSavePath(prev);
+          setPsdSaveMode(prevPsdMode);
+        }
         return false;
       }
       setSavePath(res.path);

@@ -11,6 +11,14 @@ export interface DialogButton<T = unknown> {
   value: T;
   variant?: "primary" | "danger" | "ghost" | "default";
   autoFocus?: boolean;
+  submit?: boolean;
+}
+
+export interface DialogChoice<T = unknown> {
+  label: string;
+  description: string;
+  value: T;
+  icon: string;
 }
 
 export interface ShowDialogOptions<T = unknown> {
@@ -20,6 +28,8 @@ export interface ShowDialogOptions<T = unknown> {
   icon?: string;
   type?: "danger" | "warning" | "info";
   buttons: DialogButton<T>[];
+  choices?: DialogChoice<T>[];
+  selectedChoice?: T;
   cancelValue?: T;
   splitActions?: boolean;
   input?: {
@@ -136,6 +146,8 @@ export function showDialog<T = unknown>(options: ShowDialogOptions<T>): Promise<
 
     const createdButtons: HTMLButtonElement[] = [];
     let focusedBtn: HTMLButtonElement | null = null;
+    let selectedChoice = options.selectedChoice ?? options.choices?.[0]?.value;
+    let selectedChoiceInput: HTMLInputElement | null = null;
 
     const createBtn = (btnDef: DialogButton<T>): HTMLButtonElement => {
       const btn = document.createElement("button");
@@ -148,6 +160,10 @@ export function showDialog<T = unknown>(options: ShowDialogOptions<T>): Promise<
 
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
+        if (btnDef.submit && options.choices?.length) {
+          if (selectedChoice !== undefined) closeDialog(selectedChoice);
+          return;
+        }
         if (btnDef.value === "__submit__" && dialogInput?.required && !dialogInput.value.trim()) {
           dialogInput.focus();
           return;
@@ -161,6 +177,56 @@ export function showDialog<T = unknown>(options: ShowDialogOptions<T>): Promise<
       createdButtons.push(btn);
       return btn;
     };
+
+    if (options.choices?.length) {
+      const choices = document.createElement("fieldset");
+      choices.className = "custom-dialog-choices";
+      const legend = document.createElement("legend");
+      legend.className = "sr-only";
+      legend.textContent = options.message;
+      choices.appendChild(legend);
+
+      const choiceGroup = `dialog-choice-${Date.now()}`;
+      for (const choice of options.choices) {
+        const label = document.createElement("label");
+        label.className = "custom-dialog-choice";
+
+        const radio = document.createElement("input");
+        radio.type = "radio";
+        radio.name = choiceGroup;
+        radio.value = String(choice.value);
+        radio.checked = choice.value === selectedChoice;
+        radio.addEventListener("change", () => {
+          selectedChoice = choice.value;
+          choices.querySelectorAll(".custom-dialog-choice").forEach((item) => {
+            item.classList.toggle(
+              "selected",
+              item.querySelector<HTMLInputElement>('input[type="radio"]')?.checked ?? false,
+            );
+          });
+        });
+        if (radio.checked) selectedChoiceInput = radio;
+
+        const icon = document.createElement("span");
+        icon.className = "custom-dialog-choice-icon";
+        icon.innerHTML = `<i data-lucide="${choice.icon}"></i>`;
+
+        const copy = document.createElement("span");
+        copy.className = "custom-dialog-choice-copy";
+        const choiceTitle = document.createElement("span");
+        choiceTitle.className = "custom-dialog-choice-title";
+        choiceTitle.textContent = choice.label;
+        const description = document.createElement("span");
+        description.className = "custom-dialog-choice-description";
+        description.textContent = choice.description;
+        copy.append(choiceTitle, description);
+
+        label.classList.toggle("selected", radio.checked);
+        label.append(radio, icon, copy);
+        choices.appendChild(label);
+      }
+      card.appendChild(choices);
+    }
 
     if (options.splitActions && options.buttons.length > 1) {
       const leftContainer = document.createElement("div");
@@ -219,12 +285,17 @@ export function showDialog<T = unknown>(options: ShowDialogOptions<T>): Promise<
         return;
       }
       if (e.key === "Tab") {
-        if (createdButtons.length <= 1) {
+        const focusable = Array.from(
+          card.querySelectorAll<HTMLElement>(
+            'button:not(:disabled), input[type="radio"]:checked',
+          ),
+        );
+        if (focusable.length <= 1) {
           e.preventDefault();
           return;
         }
-        const first = createdButtons[0];
-        const last = createdButtons[createdButtons.length - 1];
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
         if (e.shiftKey && document.activeElement === first) {
           e.preventDefault();
           last.focus();
@@ -246,6 +317,7 @@ export function showDialog<T = unknown>(options: ShowDialogOptions<T>): Promise<
     setTimeout(() => {
       if (dialogInput) dialogInput.focus();
       else if (focusedBtn) focusedBtn.focus();
+      else if (selectedChoiceInput) selectedChoiceInput.focus();
       else if (createdButtons.length > 0) createdButtons[createdButtons.length - 1].focus();
     }, 50);
   });

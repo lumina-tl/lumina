@@ -4685,6 +4685,98 @@ body.resizing-row {
   gap: 8px;
 }
 
+.save-target-dialog .custom-dialog-card {
+  max-width: 520px;
+}
+
+.custom-dialog-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.custom-dialog-choice {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.025);
+  cursor: pointer;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+
+.custom-dialog-choice:hover {
+  background: rgba(255, 255, 255, 0.055);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.custom-dialog-choice.selected {
+  background: rgba(233, 69, 96, 0.075);
+  border-color: rgba(233, 69, 96, 0.62);
+}
+
+.custom-dialog-choice:focus-within {
+  outline: 2px solid #e94560;
+  outline-offset: 2px;
+}
+
+.custom-dialog-choice input[type="radio"] {
+  flex: 0 0 auto;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: #e94560;
+}
+
+.custom-dialog-choice-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  color: #80b9e8;
+  background: rgba(86, 156, 214, 0.11);
+  border: 1px solid rgba(86, 156, 214, 0.18);
+  border-radius: 8px;
+}
+
+.custom-dialog-choice-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.custom-dialog-choice-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.custom-dialog-choice-title {
+  color: var(--color-text-primary);
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.custom-dialog-choice-description {
+  color: var(--color-text-muted);
+  font-size: 0.68rem;
+  line-height: 1.35;
+}
+
+.save-target-dialog .custom-dialog-actions {
+  gap: 10px;
+}
+
 .custom-dialog-input {
   width: 100%;
   min-height: 92px;
