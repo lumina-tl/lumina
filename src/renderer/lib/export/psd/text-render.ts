@@ -27,7 +27,17 @@ export function renderTextLayerImageData(
     canvasApi.getOffset = () => ({ x: -layer.bbox.x, y: -layer.bbox.y });
     content.add(
       makeNode(
-        { ...layer, opacity: 1, typography: { ...layer.typography } },
+        {
+          ...layer,
+          opacity: 1,
+          typography: {
+            ...layer.typography,
+            strokeColor: null,
+            strokeWidth: 0,
+            gradientEnabled: false,
+            outerGlowEnabled: false,
+          },
+        },
         text,
       ),
     );

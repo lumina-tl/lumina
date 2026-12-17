@@ -2,7 +2,10 @@
 import { state } from "../../state";
 import { internalFontName } from "../../utils/font-loader";
 
-const _cache = new Map<string, string>();
+const _cache = new Map<
+  string,
+  { name: string; fauxBold: boolean; fauxItalic: boolean }
+>();
 
 /**
  * PSD needs the exact PostScript name embedded in the font file.
@@ -13,9 +16,24 @@ export function resolvePsFont(
   fontWeight = 400,
   italic = false,
 ): string {
-  if (!family) return "ArialMT";
+  return resolvePsFontStyle(family, fontWeight, italic).name;
+}
+
+export function resolvePsFontStyle(
+  family: string | null,
+  fontWeight = 400,
+  italic = false,
+): { name: string; fauxBold: boolean; fauxItalic: boolean } {
+  if (!family) {
+    return {
+      name: "ArialMT",
+      fauxBold: fontWeight >= 700,
+      fauxItalic: italic,
+    };
+  }
   const cacheKey = `${family}|${fontWeight}|${italic}`;
   const cached = _cache.get(cacheKey);
+  const bold = fontWeight >= 700;
   if (cached) return cached;
 
   const fontList = state.fontList || [];
@@ -25,14 +43,19 @@ export function resolvePsFont(
     (f) =>
       (internalFontName(f.family) === family ||
         f.family.toLowerCase() === family.toLowerCase()) &&
-      f.weight === fontWeight &&
+      f.weight === (bold ? 700 : 400) &&
       f.italic === italic,
   );
 
   // Use the real PostScript name if we have it
   if (entry?.postScriptName) {
-    _cache.set(cacheKey, entry.postScriptName);
-    return entry.postScriptName;
+    const resolved = {
+      name: entry.postScriptName,
+      fauxBold: false,
+      fauxItalic: false,
+    };
+    _cache.set(cacheKey, resolved);
+    return resolved;
   }
 
   // Fallback: match family only, use its PostScript name
@@ -42,8 +65,13 @@ export function resolvePsFont(
       f.family.toLowerCase() === family.toLowerCase(),
   );
   if (familyEntry?.postScriptName) {
-    _cache.set(cacheKey, familyEntry.postScriptName);
-    return familyEntry.postScriptName;
+    const resolved = {
+      name: familyEntry.postScriptName,
+      fauxBold: bold && familyEntry.weight !== 700,
+      fauxItalic: italic && !familyEntry.italic,
+    };
+    _cache.set(cacheKey, resolved);
+    return resolved;
   }
 
   // Last resort: derive from family name
@@ -56,6 +84,7 @@ export function resolvePsFont(
       .join(" ");
   }
   const psName = name.replace(/\s+/g, "");
-  _cache.set(cacheKey, psName);
-  return psName;
+  const resolved = { name: psName, fauxBold: bold, fauxItalic: italic };
+  _cache.set(cacheKey, resolved);
+  return resolved;
 }

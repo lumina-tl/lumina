@@ -7,8 +7,9 @@ import {
   wordWrap,
 } from "../../canvas/tools/text/font-fit";
 import { resolveSpans } from "../../canvas/tools/text/spans";
-import { resolvePsFont } from "./fonts";
+import { resolvePsFontStyle } from "./fonts";
 import { bboxToTransform, bboxToBoxBounds } from "./transform";
+import { resolveGradientStops } from "../../canvas/tools/text/gradient";
 
 /** Parse hex color string → PSD {r, g, b} (0-255). */
 function hexToRgb(hex: string): { r: number; g: number; b: number } {
@@ -54,9 +55,7 @@ export function mapLayerToPsdText(
   const maxW = wasAutoFit
     ? bbox.w * preset.widthUsageRatio
     : Math.max(4, bbox.w * 0.98);
-  const lines = t.rotation
-    ? text.split("\n")
-    : wordWrap(text, fontSize, t, maxW);
+  const lines = wordWrap(text, fontSize, t, maxW);
   const wrapped = lines.join("\r");
   const lineHeight = fontSize * (layer.spans?.length ? 1.25 : 1);
   const textHeight = lines.length * lineHeight;
@@ -67,40 +66,152 @@ export function mapLayerToPsdText(
       : verticalAlign === "bottom"
         ? Math.max(0, bbox.h - textHeight)
         : Math.max(0, (bbox.h - textHeight) / 2);
-  const transform = bboxToTransform(bbox, offsetX, offsetY);
-  const rotation = ((bbox.rotation || 0) * Math.PI) / 180;
+  const transform = bboxToTransform(
+    { ...bbox, rotation: t.rotation },
+    offsetX,
+    offsetY,
+  );
+  const rotation = (t.rotation * Math.PI) / 180;
   transform[4] -= Math.sin(rotation) * verticalOffset;
   transform[5] += Math.cos(rotation) * verticalOffset;
   const boxBounds = bboxToBoxBounds({ ...bbox, h: textHeight });
   // Build PSD text descriptor
-  const psFont = resolvePsFont(
+  const psFont = resolvePsFontStyle(
     t.fontFamily,
     t.fontWeight,
     t.fontStyle === "italic",
   );
   const fillColor = hexToRgb(t.color);
+  const hasStroke = !!t.strokeColor && t.strokeWidth > 0;
 
-  const styleRuns =
-    layer.spans && layer.spans.length > 0
-      ? resolveSpans(text, t, layer.spans).map((span) => ({
-          length: span.text.length,
-          style: {
-            font: {
-              name: resolvePsFont(
-                span.fontFamily || t.fontFamily,
-                span.fontWeight,
-                span.fontStyle === "italic",
-              ),
-            },
-            fontSize: span.fontSize || fontSize,
-            autoLeading: false,
-            leading: fontSize * 1.25,
-            fillColor: hexToRgb(span.color),
-            fauxBold: false,
-            fauxItalic: false,
-          },
-        }))
-      : undefined;
+  const resolvedSpans = resolveSpans(text, t, layer.spans);
+  const sourceIndices: number[] = [];
+  let sourceCursor = 0;
+  lines.forEach((line, lineIndex) => {
+    for (let charIndex = 0; charIndex < line.length; charIndex++) {
+      const sourceIndex = text.indexOf(line[charIndex], sourceCursor);
+      const resolvedIndex = sourceIndex < 0 ? sourceCursor : sourceIndex;
+      sourceIndices.push(resolvedIndex);
+      sourceCursor = resolvedIndex + 1;
+    }
+    if (lineIndex < lines.length - 1) {
+      sourceIndices.push(
+        text[sourceCursor] === "\n"
+          ? sourceCursor
+          : Math.max(0, sourceCursor - 1),
+      );
+      if (text[sourceCursor] === "\n") sourceCursor++;
+    }
+  });
+  const styleRuns: NonNullable<Layer["text"]>["styleRuns"] = [];
+  if (layer.spans?.length) {
+    let previousRunKey = "";
+    for (const sourceIndex of sourceIndices) {
+      const span =
+        resolvedSpans.find(
+          (item) => sourceIndex >= item.start && sourceIndex < item.end,
+        ) || resolvedSpans[resolvedSpans.length - 1];
+      const font = resolvePsFontStyle(
+        span.fontFamily || t.fontFamily,
+        span.fontWeight,
+        span.fontStyle === "italic",
+      );
+      const runStyle = {
+        font: { name: font.name },
+        fontSize: span.fontSize || fontSize,
+        autoLeading: false,
+        leading: lineHeight,
+        fillColor: hexToRgb(span.color),
+        fillFlag: true,
+        strokeFlag: false,
+        fillFirst: true,
+        fauxBold: font.fauxBold,
+        fauxItalic: font.fauxItalic,
+      };
+      const lastRun = styleRuns[styleRuns.length - 1];
+      const runKey = [
+        font.name,
+        runStyle.fontSize,
+        span.color,
+        font.fauxBold,
+        font.fauxItalic,
+      ].join("|");
+      if (lastRun && runKey === previousRunKey) lastRun.length++;
+      else styleRuns.push({ length: 1, style: runStyle });
+      previousRunKey = runKey;
+    }
+  }
+
+  const gradientStops = t.gradientEnabled ? resolveGradientStops(t) : [];
+  const effects: NonNullable<Layer["effects"]> = {};
+  if (hasStroke) {
+    effects.stroke = [
+      {
+        present: true,
+        showInDialog: true,
+        enabled: true,
+        size: { units: "Pixels", value: t.strokeWidth / 2 },
+        position: "outside",
+        fillType: "color",
+        blendMode: "normal",
+        opacity: 1,
+        color: hexToRgb(t.strokeColor!),
+      },
+    ];
+  }
+  if (t.outerGlowEnabled) {
+    const opacity = Math.max(0, Math.min(1, t.outerGlowOpacity ?? 0.75));
+    const spread = Math.max(0, t.outerGlowSpread ?? 2);
+    const size = Math.max(0, t.outerGlowSize ?? 12);
+    if (opacity > 0 && size + spread > 0) {
+      effects.outerGlow = {
+        present: true,
+        showInDialog: true,
+        enabled: true,
+        size: { units: "Pixels", value: size + spread },
+        choke: { units: "Pixels", value: spread },
+        color: hexToRgb(t.outerGlowColor || "#ffd36a"),
+        opacity,
+        source: "edge",
+        blendMode: "screen",
+      };
+    }
+  }
+  if (gradientStops.length > 0) {
+    effects.gradientOverlay = [
+      {
+        present: true,
+        showInDialog: true,
+        enabled: true,
+        blendMode: "normal",
+        opacity: 1,
+        align: true,
+        scale: 100,
+        reverse: false,
+        type:
+          t.gradientStyle === "radial"
+            ? "radial"
+            : t.gradientStyle === "reflected"
+              ? "reflected"
+              : "linear",
+        angle: t.gradientAngle ?? 90,
+        gradient: {
+          name: "Lumina Text Gradient",
+          type: "solid",
+          smoothness: 100,
+          colorStops: gradientStops.map((stop) => ({
+            color: hexToRgb(stop.color),
+            location: Math.round(stop.offset * 4096),
+            midpoint: 50,
+          })),
+          opacityStops: [
+            { opacity: 1, location: 0, midpoint: 50 },
+            { opacity: 1, location: 4096, midpoint: 50 },
+          ],
+        },
+      },
+    ];
+  }
 
   const layerText: Layer = {
     name:
@@ -119,11 +230,14 @@ export function mapLayerToPsdText(
       antiAlias: "smooth",
       shapeType: "box",
       style: {
-        font: { name: psFont },
+        font: { name: psFont.name },
         fontSize: fontSize,
         fillColor,
-        fauxBold: false,
-        fauxItalic: false,
+        fillFlag: true,
+        strokeFlag: false,
+        fillFirst: true,
+        fauxBold: psFont.fauxBold,
+        fauxItalic: psFont.fauxItalic,
         horizontalScale: 1,
         verticalScale: 1,
         autoLeading: false,
@@ -133,7 +247,7 @@ export function mapLayerToPsdText(
         baselineShift: 0,
         ligatures: true,
       },
-      styleRuns,
+      styleRuns: styleRuns.length ? styleRuns : undefined,
       paragraphStyle: {
         justification: mapJustification(t.align),
       },
@@ -151,6 +265,7 @@ export function mapLayerToPsdText(
         right: { units: "Pixels", value: offsetX + bbox.x + bbox.w },
       },
     },
+    effects: Object.keys(effects).length ? effects : undefined,
   };
 
   return layerText;
