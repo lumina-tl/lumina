@@ -20,6 +20,7 @@ import {
   setFormatBarDim,
 } from "./format-bar";
 import { resolveSpans, adjustSpansOnTextChange } from "./spans";
+import { getTextWrapWidth } from "./font-fit";
 import { typeSection } from "../../../sidebar/type-section/index";
 import type { PageLayer, Typography } from "../../../../types";
 
@@ -78,7 +79,32 @@ export function renderEditorContent(
       styles.length > 0 ? ` style="${styles.join("; ")}"` : "";
     html += `<span${styleAttr}>${escapeHtml(span.text)}</span>`;
   }
-  ta.innerHTML = `<span style="display: block">${html || "<br>"}</span>`;
+  ta.innerHTML = `<span style="display: block; box-sizing: border-box">${html || "<br>"}</span>`;
+}
+
+function syncEditorContentWidth(
+  ta: HTMLElement,
+  lay: PageLayer,
+  text: string,
+): void {
+  const content = ta.firstElementChild;
+  if (!(content instanceof HTMLElement)) return;
+  const sr = canvas.getScaleRatio();
+  const autoFit = lay.autoFit ?? lay.typography.fontSize === null;
+  const width = getTextWrapWidth(
+    lay.bbox.w,
+    lay.bbox.h,
+    text,
+    autoFit,
+  ) * sr;
+  content.style.width = `${width}px`;
+  content.style.maxWidth = "100%";
+  content.style.alignSelf =
+    lay.typography.align === "center"
+      ? "center"
+      : lay.typography.align === "right"
+        ? "flex-end"
+        : "flex-start";
 }
 
 function getCaretOffset(element: HTMLElement): TextSelectionRange {
@@ -172,6 +198,7 @@ export function syncEditorSpans(lay: PageLayer): void {
   if (!ta) return;
   const sel = getEditorSelection();
   renderEditorContent(ta, lay, getEditorText(ta));
+  _fitLineHeight(ta, lay);
   if (sel) {
     setCaretOffset(ta, sel.start, sel.end);
     saveEditorSelection();
@@ -195,17 +222,11 @@ export function removeEditor(commit: boolean): void {
   const id = getEditingLayerId();
   hideFormatBar();
   _savedSelection = null;
-  // Capture unrotated layout size BEFORE textarea is removed.
-  // Using getBoundingClientRect() would return the expanded AABB for rotated boxes.
-  const w = ta.offsetWidth;
-  const h = ta.offsetHeight;
   setEditor(null);
   setEditingLayerId(null);
   ta.remove();
   if (commit && id) {
     const value = getEditorText(ta).trim();
-    // Sync the textarea's (possibly resized) box back to the layer — the
-    // text box can be resized while editing, Photoshop-style.
     const page = state.getActivePage();
     const lay = page
       ? page.layers.find(function (l) {
@@ -213,9 +234,6 @@ export function removeEditor(commit: boolean): void {
         })
       : null;
     if (lay) {
-      const sr = canvas.getScaleRatio();
-      lay.bbox.w = Math.max(8, Math.round(w / sr));
-      lay.bbox.h = Math.max(8, Math.round(h / sr));
       lay.spans = adjustSpansOnTextChange(lay.spans, value.length);
     }
     if (!value) {
@@ -275,9 +293,9 @@ document.addEventListener("mouseup", function () {
   }
 });
 
-/** Vertically position content inside the box (Photoshop-style). */
-function _fitLineHeight(ta: HTMLElement): void {
-  ta.style.lineHeight = "1.25";
+/** Match the line spacing used by the canvas text renderer. */
+function _fitLineHeight(ta: HTMLElement, lay: PageLayer): void {
+  ta.style.lineHeight = lay.spans && lay.spans.length > 0 ? "1.25" : "1";
 }
 
 function justifyContentFor(va: Typography["verticalAlign"] | undefined): string {
@@ -382,6 +400,8 @@ export function startEdit(layerId: string): void {
     saveEditorSelection();
     const curLen = getEditorText(ta).length;
     lay.spans = adjustSpansOnTextChange(lay.spans, curLen);
+    _fitLineHeight(ta, lay);
+    syncEditorContentWidth(ta, lay, getEditorText(ta));
     updateFormatBar(lay);
   });
   ta.addEventListener("mouseenter", function () {
@@ -480,6 +500,7 @@ export function syncEditorBox(): void {
   ta.style.top = p.y + "px";
   ta.style.width = w + "px";
   ta.style.height = h + "px";
+  syncEditorContentWidth(ta, lay, getEditorText(ta));
   const fs = (lay.typography.fontSize || Math.max(8, lay.bbox.h * 0.6)) * sr;
   ta.style.fontSize = fs + "px";
   const typo = lay.typography;
@@ -499,7 +520,7 @@ export function syncEditorBox(): void {
     ta.style.transformOrigin = "";
     ta.style.transform = "";
   }
-  _fitLineHeight(ta);
+  _fitLineHeight(ta, lay);
   updateFormatBar(lay);
   updateFormatBarPosition();
 }

@@ -4,7 +4,7 @@ import { state } from "../../../state";
 import { canvas } from "../../index";
 import type { PageLayer, Typography } from "../../../../types";
 import { imgToStage } from "./shared";
-import { fitTextToBox, selectPreset, wordWrap } from "./font-fit";
+import { fitTextToBox, getTextWrapWidth, wordWrap } from "./font-fit";
 import { resolveSpans } from "./spans";
 import {
   getGradientAngle,
@@ -196,11 +196,12 @@ export function makeNode(layer: PageLayer, text: string): Konva.Group {
   // rendered font size, causing Konva's own wrapping to shift on zoom).
   // Manual/resized text boxes use the full box width; only initial auto-fit
   // uses the preset bubble ratio.
-  const chars = text.replace(/[\s\n]/g, "").length;
-  const preset = selectPreset(layer.bbox.w, layer.bbox.h, chars);
-  const maxW = wasAutoFit
-    ? layer.bbox.w * preset.widthUsageRatio
-    : Math.max(4, layer.bbox.w * 0.98);
+  const maxW = getTextWrapWidth(
+    layer.bbox.w,
+    layer.bbox.h,
+    text,
+    wasAutoFit,
+  );
   const wrappedLines = wordWrap(text, imgFontSize, typo, maxW);
   const wrappedText = wrappedLines.join("\n");
 

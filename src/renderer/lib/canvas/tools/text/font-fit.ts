@@ -135,6 +135,17 @@ export function selectPreset(
   return preset;
 }
 
+export function getTextWrapWidth(
+  boxWidth: number,
+  boxHeight: number,
+  text: string,
+  autoFit: boolean,
+): number {
+  if (!autoFit) return Math.max(4, boxWidth * 0.98);
+  const chars = text.replace(/[\s\n]/g, "").length;
+  return boxWidth * selectPreset(boxWidth, boxHeight, chars).widthUsageRatio;
+}
+
 // ── Word wrap (horizontal) ──
 
 export const CJK_RE = /[\u3000-\u9fff\uf900-\ufaff\uff00-\uffef]/;
