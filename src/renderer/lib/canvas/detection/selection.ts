@@ -76,10 +76,7 @@ export function dialogueLayerForTextIdx(
   return null;
 }
 
-/**
- * Recreate missing dialogue layers from textDetections when OCR/Translate runs
- * after Clean Only pruned empty placeholder layers.
- */
+/** Ensure every detection has a dialogue layer before OCR/Translate writes it. */
 export function ensureDialogueLayerForTextIdx(
   page: Page | null,
   idx: number | null,
@@ -89,13 +86,14 @@ export function ensureDialogueLayerForTextIdx(
   if (existing) return existing;
   if (idx < 0 || idx >= page.textDetections.length) return null;
 
-  const hasDialogue = page.layers.some((l) => l.type === "text-dialogue");
-  if (!hasDialogue && page.textDetections.length > 0) {
-    const otherLayers = page.layers.filter((l) => l.type !== "text-dialogue");
-    const dialogueLayers: PageLayer[] = page.textDetections.map((d, i) => ({
-      id: "layer-t" + i,
+  const otherLayers = page.layers.filter((l) => l.type !== "text-dialogue");
+  const dialogueLayers = page.textDetections.map((d, i) => {
+    const layer = dialogueLayerForTextIdx(page, i);
+    if (layer) return layer;
+    return {
+      id: "layer-dialogue-" + d.id,
       detectionId: d.id,
-      type: "text-dialogue",
+      type: "text-dialogue" as const,
       bbox: Object.assign({}, d.bbox),
       source: d.text || "",
       translation: d.translated || "",
@@ -107,10 +105,10 @@ export function ensureDialogueLayerForTextIdx(
       ),
       visible: true,
       opacity: 1,
-    }));
-    page.layers = [...dialogueLayers, ...otherLayers];
-  }
-  return dialogueLayerForTextIdx(page, idx);
+    };
+  });
+  page.layers = [...dialogueLayers, ...otherLayers];
+  return dialogueLayers[idx] ?? null;
 }
 
 /**

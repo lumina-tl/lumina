@@ -124,7 +124,7 @@
 - [x] optimize export to psd
 - [x] back to landing button
 - [ ] distort/perspective tool
-- [ ] bug when detect then add detection box manually, translation will fail to place the text in the correct position
+- [x] full pipeline leaves detections without text layers when a manual detection already has one
 - [ ] eslint and prettier
 - [ ] healing brush tool
 - [ ] warp tool

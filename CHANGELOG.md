@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Text layers after manual detection.** Preserved OCR and translated text for all detections when a manual box is added before running the full pipeline.
 - **Text edit layout.** Matched wrapping and line spacing between canvas text and in-place editing.
 - **PSD export.** Improved text layout and previews, preserved image and shape rotation, and added separate files per page.
 - **Image layers in projects.** Imported images and layered objects now persist with the project; missing images are flagged instead of silently omitted from exports.
