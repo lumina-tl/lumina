@@ -147,7 +147,9 @@
   "project.saveAsLmiDescription": "Conserva el proyecto completo para editarlo en Lumina.",
   "project.saveAsContinue": "Continuar",
   "project.choosePsdFolder": "Elige una carpeta para los archivos PSD",
-  "project.savingPsd": "Guardando archivos PSD...",
+  "project.exportingPsd": "Exportando archivos PSD...",
+  "project.psdExported": "PSD exportado: {{filename}}",
+  "project.psdExportError": "No se pudieron exportar los archivos PSD",
   "project.discardDetail": "El proyecto actual tiene cambios sin guardar.",
   "project.removeDetail": "Si quitas esta página, perderás los cambios sin guardar. ¿Quieres guardar el proyecto primero?",
 

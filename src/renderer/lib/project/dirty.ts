@@ -4,6 +4,7 @@ import { state } from "../state";
 let _dirty = false;
 let _savePath: string | null = null;
 let _psdSaveMode: "artboards" | "separate" = "artboards";
+let _psdSavePath: string | null = null;
 let _listener: (() => void) | null = null;
 
 export function setDirtyListener(cb: (() => void) | null): void {
@@ -28,7 +29,6 @@ export function isDirty(): boolean {
 
 export function setSavePath(p: string | null): void {
   _savePath = p;
-  _psdSaveMode = "artboards";
   _listener?.();
 }
 
@@ -42,6 +42,14 @@ export function setPsdSaveMode(mode: "artboards" | "separate"): void {
 
 export function getPsdSaveMode(): "artboards" | "separate" {
   return _psdSaveMode;
+}
+
+export function setPsdSavePath(path: string | null): void {
+  _psdSavePath = path;
+}
+
+export function getPsdSavePath(): string | null {
+  return _psdSavePath;
 }
 
 /** Notify the UI without changing state (e.g. after page count changes) */

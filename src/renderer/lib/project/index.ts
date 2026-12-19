@@ -21,6 +21,8 @@ import {
   markDirty,
   getPsdSaveMode,
   setPsdSaveMode,
+  getPsdSavePath,
+  setPsdSavePath,
 } from "./dirty";
 import type {
   Page,
@@ -44,7 +46,8 @@ function _withExtension(filePath: string, extension: "lmi" | "psd"): string {
 }
 
 async function chooseSaveTarget(
-  previousPath: string | null,
+  projectPath: string | null,
+  psdPath: string | null,
   previousMode: "artboards" | "separate",
 ): Promise<{ path: string; mode: "lmi" | "artboards" | "separate" } | null> {
   const mode = await ui.dialog<"lmi" | "artboards" | "separate" | "cancel">({
@@ -90,26 +93,32 @@ async function chooseSaveTarget(
   });
   if (mode === "cancel") return null;
   if (mode === "separate") {
+    const defaultPath =
+      previousMode === "separate" && psdPath
+        ? psdPath
+        : projectPath
+          ? _dirname(projectPath)
+          : undefined;
     const folder = await window.lumina.choosePsdFolder({
-      ...(previousPath
-        ? {
-            defaultPath:
-              previousMode === "separate"
-                ? previousPath
-                : _dirname(previousPath),
-          }
-        : {}),
+      ...(defaultPath ? { defaultPath } : {}),
       title: i18n.t("project.choosePsdFolder"),
     });
     return folder ? { path: folder, mode } : null;
   }
 
   const extension = mode === "lmi" ? "lmi" : "psd";
-  const previousFile = previousPath
-    ? previousMode === "separate"
-      ? `${previousPath.replace(/[\\/]$/, "")}/project.${extension}`
-      : previousPath
-    : `project.${extension}`;
+  let previousFile = projectPath || "project.lmi";
+  if (mode === "artboards") {
+    if (previousMode === "artboards" && psdPath) {
+      previousFile = psdPath;
+    } else if (previousMode === "separate" && psdPath) {
+      previousFile = `${psdPath.replace(/[\\/]$/, "")}/project.psd`;
+    } else {
+      previousFile = projectPath
+        ? `${_dirname(projectPath)}/project.psd`
+        : "project.psd";
+    }
+  }
   const dlg = await window.lumina.showSaveDialog({
     format: extension,
     defaultPath: _withExtension(previousFile, extension),
@@ -124,7 +133,6 @@ async function chooseSaveTarget(
 async function savePsdTarget(
   savePath: string,
   mode: "artboards" | "separate",
-  silent: boolean,
 ): Promise<boolean> {
   const { buildPsdDocument, buildPsdPageDocument } = await import(
     "../export/psd/build"
@@ -136,7 +144,7 @@ async function savePsdTarget(
     "running",
     0,
   );
-  const saving = ui.toast(i18n.t("project.savingPsd"), "running", 0);
+  const saving = ui.toast(i18n.t("project.exportingPsd"), "running", 0);
   try {
     if (mode === "artboards") {
       const psd = await buildPsdDocument(state.pages, (cur) => {
@@ -159,14 +167,11 @@ async function savePsdTarget(
     ui.dismissToast(toast);
     ui.dismissToast(saving);
   }
-  clearDirty();
-  if (!silent) {
-    ui.toast(
-      `${i18n.t("project.saved")}: ${_basename(savePath)}`,
-      "success",
-      3000,
-    );
-  }
+  ui.toast(
+    i18n.t("project.psdExported", { filename: _basename(savePath) }),
+    "success",
+    3000,
+  );
   return true;
 }
 
@@ -342,8 +347,7 @@ export async function handleCloseRequest(): Promise<void> {
 export const project = {
   buildPayload,
 
-  /** Save to the current target; shows the dialog on first save.
-   *  `silent` (auto-save) suppresses toasts. */
+  /** Save the native project; `silent` (auto-save) suppresses toasts. */
   async save(opts?: { silent?: boolean }): Promise<boolean> {
     if (state.pages.length === 0) {
       if (!opts?.silent) ui.toast(i18n.t("project.nothingToSave"), "warn");
@@ -353,25 +357,17 @@ export const project = {
       await pendingCommit.current;
       let savePath = getSavePath();
 
-      // No path yet — show Save As dialog
+      // A first Save chooses only a native .lmi project path.
       if (!savePath) {
-        const target = await chooseSaveTarget(null, "artboards");
-        if (!target) return false;
-        savePath = target.path;
-        setSavePath(savePath);
-        setPsdSaveMode(target.mode === "lmi" ? "artboards" : target.mode);
+        const target = await window.lumina.showSaveDialog({
+          format: "lmi",
+          defaultPath: "project.lmi",
+        });
+        if (target.canceled || !target.filePath) return false;
+        savePath = _withExtension(target.filePath, "lmi");
       }
 
-      if (
-        getPsdSaveMode() === "separate" ||
-        savePath.toLowerCase().endsWith(".psd")
-      ) {
-        return await savePsdTarget(savePath, getPsdSaveMode(), !!opts?.silent);
-      }
-
-      // LMI path → existing flow
-      if (!savePath.toLowerCase().endsWith(".lmi")) savePath += ".lmi";
-      setSavePath(savePath);
+      savePath = _withExtension(savePath, "lmi");
       const thumbnail = await captureViewportThumbnail();
       const res = await window.lumina.saveProject(
         buildPayload(savePath, thumbnail),
@@ -398,37 +394,37 @@ export const project = {
   async saveAs(): Promise<boolean> {
     const prev = getSavePath();
     const prevPsdMode = getPsdSaveMode();
+    const prevPsdPath = getPsdSavePath();
+    let exportingPsd = false;
     if (state.pages.length === 0) {
       ui.toast(i18n.t("project.nothingToSave"), "warn");
       return false;
     }
     try {
       await pendingCommit.current;
-      const target = await chooseSaveTarget(prev, prevPsdMode);
+      const target = await chooseSaveTarget(prev, prevPsdPath, prevPsdMode);
       if (!target) return false;
       const savePath = target.path;
 
-      // PSD target
+      // PSD is an export; it does not change the native project save path or
+      // clear its dirty state.
       if (target.mode !== "lmi") {
-        setSavePath(savePath);
-        setPsdSaveMode(target.mode);
-        return await savePsdTarget(savePath, target.mode, false);
+        exportingPsd = true;
+        const exported = await savePsdTarget(savePath, target.mode);
+        if (exported) {
+          setPsdSaveMode(target.mode);
+          setPsdSavePath(savePath);
+        }
+        return exported;
       }
 
       // LMI path
       const lmiPath = savePath;
-      setSavePath(lmiPath);
       const thumbnail = await captureViewportThumbnail();
       const res = await window.lumina.saveProject(
         buildPayload(lmiPath, thumbnail),
       );
-      if (res.canceled || !res.path) {
-        if (prev) {
-          setSavePath(prev);
-          setPsdSaveMode(prevPsdMode);
-        }
-        return false;
-      }
+      if (res.canceled || !res.path) return false;
       setSavePath(res.path);
       clearDirty();
       ui.toast(
@@ -439,7 +435,11 @@ export const project = {
       return true;
     } catch (e) {
       log.error("fe", `SaveAs failed: ${e}`);
-      ui.toast(i18n.t("project.saveError"), "error", 4000);
+      ui.toast(
+        i18n.t(exportingPsd ? "project.psdExportError" : "project.saveError"),
+        "error",
+        4000,
+      );
       return false;
     }
   },
