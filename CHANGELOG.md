@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Plain-text paste in text edit mode.** Pasted text uses Lumina's typography instead of carrying formatting from external apps.
 - **Generative fill.** Generate and apply content to selected areas with the FLUX.2 Klein 4B model; large crops are area-limited and proportionally downscaled.
 - **Per-detection inpaint.** Added right-click inpaint for one detection; its box hides and text appears after success.
+- **Back to landing.** Added a File menu action to return to project and image selection, with unsaved-change handling.
 
 ### Changed
 

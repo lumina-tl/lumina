@@ -456,6 +456,24 @@ export const project = {
     history.reset();
   },
 
+  /** Return to landing after resolving unsaved changes and clearing the session. */
+  async backToLanding(): Promise<void> {
+    if (!(await guardUnsavedChanges())) return;
+
+    if (state.pages.length > 0) {
+      clearDirty();
+      await canvas.closePages(state.pages.map((_, index) => index));
+    } else {
+      state.activePageIdx = null;
+      models.setHasImage(false);
+      landing.show();
+    }
+
+    history.reset();
+    setSavePath(null);
+    clearDirty();
+  },
+
   /** Open a .lmi project — replaces the whole session.
    *  With `path`, opens that file directly (file association /
    *  second-instance launch); without it, shows the native Open dialog. */

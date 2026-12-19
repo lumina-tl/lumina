@@ -462,6 +462,7 @@
   "shortcuts.done": "Done",
   "error.prefix": "Error: {{message}}",
   "menu.file": "File",
+  "menu.backToLanding": "Back to landing",
   "menu.edit": "Edit",
   "menu.help": "Help",
   "menu.whatsNew": "What's New",

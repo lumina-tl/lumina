@@ -200,6 +200,11 @@ i18n.init().then(function () {
   document.getElementById("btn-open")!.addEventListener("click", function () {
     project.open();
   });
+  document
+    .getElementById("btn-back-to-landing")!
+    .addEventListener("click", function () {
+      void project.backToLanding();
+    });
   document.getElementById("btn-save")!.addEventListener("click", function () {
     project.save();
   });

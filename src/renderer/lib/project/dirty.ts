@@ -62,8 +62,11 @@ export function updateDirtyUI(): void {
   const saveAsBtn = document.getElementById("btn-save-as");
   const exportBtn = document.getElementById("btn-export");
   const exportAllBtn = document.getElementById("btn-export-all");
+  const backToLandingBtn = document.getElementById("btn-back-to-landing");
   if (saveBtn) (saveBtn as HTMLButtonElement).disabled = !hasPages;
   if (saveAsBtn) (saveAsBtn as HTMLButtonElement).disabled = !hasPages;
   if (exportBtn) (exportBtn as HTMLButtonElement).disabled = !hasPages;
   if (exportAllBtn) (exportAllBtn as HTMLButtonElement).disabled = !hasPages;
+  if (backToLandingBtn)
+    (backToLandingBtn as HTMLButtonElement).disabled = !hasPages;
 }

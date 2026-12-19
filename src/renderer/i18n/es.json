@@ -516,6 +516,7 @@
 
   "error.prefix": "Error: {{message}}",
   "menu.file": "Archivo",
+  "menu.backToLanding": "Volver a la pantalla de inicio",
   "menu.edit": "Editar",
   "menu.help": "Ayuda",
   "menu.whatsNew": "Novedades",

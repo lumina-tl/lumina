@@ -601,6 +601,7 @@
   "pages.importFolder": "Impor gambar dari folder",
   "pages.folder": "FOLDER",
   "menu.file": "Berkas",
+  "menu.backToLanding": "Kembali ke landing",
   "menu.edit": "Edit",
   "pipeline.title": "Pipeline",
   "pipeline.full": "Pipeline Lengkap",
