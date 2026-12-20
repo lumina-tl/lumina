@@ -6,7 +6,6 @@ import { sidebar } from "../../sidebar";
 import { history } from "../../history";
 import {
   ensureCleanupMask,
-  ensureCleanupCanvas,
   clearCleanupCanvas,
 } from "../tools/paint/shared";
 import { hideMaskEditBar } from "../tools/paint/mask-edit";

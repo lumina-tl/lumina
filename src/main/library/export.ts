@@ -66,6 +66,7 @@ async function handleExport(
   if (res.canceled || !res.filePaths[0])
     return { canceled: true, dir: null, count: 0 };
   const folderName = (payload.folderName || "")
+    // eslint-disable-next-line no-control-regex
     .replace(/[<>:"/\\|?*\x00-\x1f]/g, " ")
     .replace(/[. ]+$/g, "")
     .trim();
@@ -91,6 +92,7 @@ async function handleExport(
     const rawBase = path.basename(f.fileName, path.extname(f.fileName));
     const base =
       rawBase
+        // eslint-disable-next-line no-control-regex
         .replace(/[<>:"/\\|?*\x00-\x1f]/g, " ")
         .replace(/[. ]+$/g, "")
         .trim() || "page";

@@ -1,5 +1,5 @@
 /** App config — models dir resolve + persist. */
-import { app, BrowserWindow, dialog, ipcMain } from "electron";
+import { app, dialog, ipcMain } from "electron";
 import fs from "fs";
 import path from "path";
 import { IPC } from "../../shared/bridge";
@@ -12,11 +12,6 @@ interface AppConfig {
   modelsPath: string;
   settings: Record<string, string>;
 }
-
-const DEFAULT_CONFIG: AppConfig = {
-  modelsPath: "",
-  settings: {},
-};
 
 function configFilePath(): string {
   return path.join(app.getPath("userData"), CONFIG_FILE);

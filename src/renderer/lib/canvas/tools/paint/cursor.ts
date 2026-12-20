@@ -3,7 +3,6 @@ import { state } from "../../../state";
 import { canvas } from "../../index";
 import { createIcons } from "../../../ui/icons";
 import { paintSettings } from "./shared";
-import { isPaintTool } from "./guard";
 
 const TOOL_ICONS: Record<string, string> = {
   brush: "brush",

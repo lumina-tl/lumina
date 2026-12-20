@@ -191,9 +191,8 @@ export function openChangelogModal(initialTab: "changelog" | "notices" = "change
     .map((n) => renderNotice(n, currentLang))
     .join("");
 
-  let contentHtml = "";
-  if (activeRelease && activeRelease.groups.length) {
-    contentHtml = activeRelease.groups
+  const contentHtml = activeRelease && activeRelease.groups.length
+    ? activeRelease.groups
       .map((g) => {
         if (!g.items.length) return "";
         const items = g.items
@@ -213,13 +212,10 @@ export function openChangelogModal(initialTab: "changelog" | "notices" = "change
           </div>
         `;
       })
-      .join("");
-  } else {
-    contentHtml =
-      currentLang === "es"
-        ? '<div class="text-text-muted text-center py-4">No hay notas de esta versión.</div>'
-        : '<div class="text-text-muted text-center py-4">No release entries found.</div>';
-  }
+      .join("")
+    : currentLang === "es"
+      ? '<div class="text-text-muted text-center py-4">No hay notas de esta versión.</div>'
+      : '<div class="text-text-muted text-center py-4">No release entries found.</div>';
 
   const verDisplay =
     activeRelease?.version.toLowerCase() === "unreleased"

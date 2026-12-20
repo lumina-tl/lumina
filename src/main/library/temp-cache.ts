@@ -10,6 +10,7 @@ import { CACHE_DIR } from "../backend/cache";
 import { handle } from "../core/ipc";
 
 function safeName(name: string): string {
+  // eslint-disable-next-line no-control-regex
   return name.replace(/[<>:"/\\|?*\x00-\x1f]/g, "").trim() || "cleanup";
 }
 
@@ -18,6 +19,7 @@ function handleWriteTempPng(
   payload: TempPngWritePayload,
 ): TempPngWriteResult {
   const subdir = (payload.subdir || "cleanup")
+    // eslint-disable-next-line no-control-regex
     .replace(/[<>:"/\\|?*\x00-\x1f]/g, "")
     .trim();
   const base = safeName(payload.name || "cleanup");

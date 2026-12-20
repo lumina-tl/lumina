@@ -466,7 +466,6 @@ export function wireEvents(): void {
         if (action === "delete") canvas.deleteLayer(id);
         else if (action === "relink") void relinkImageLayer(id);
         else if (action === "retranslate") void translate.retranslateLayer(id);
-        else if (action === "relink") void relinkImageLayer(id);
         return;
       }
 

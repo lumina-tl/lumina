@@ -33,11 +33,8 @@ import {
   renderMaskEditOverlay,
   hideMaskEditBar,
 } from "./tools/paint/mask-edit";
-import { sidebar } from "../sidebar";
-import { history } from "../history";
 let _stage: Konva.Stage | null = null;
 let _layer: Konva.Layer | null = null;
-let _bgImage: Konva.Image | null = null; // Konva.Image for background
 
 export const TEXT_COLOR = "#00ff88";
 export const BUBBLE_COLOR = "#00bfff";
@@ -56,7 +53,6 @@ export function destroyStage(): void {
   _stage?.destroy();
   _stage = null;
   _layer = null;
-  _bgImage = null;
   state._compositeCache = null;
   resetPanBinding();
   resetDeselectBinding();
@@ -76,18 +72,6 @@ export function scheduleRender(): void {
     _renderQueued = false;
     canvas.render();
   });
-}
-
-// ── Static composite cache ──
-interface CompositeCache {
-  pageId: string; // page.fileName — unique per session
-  w: number;
-  h: number;
-  sr: number;
-  offX: number;
-  offY: number;
-  bgVisible: boolean;
-  canvas: HTMLCanvasElement;
 }
 
 /** Get/create the Konva stage */
@@ -130,11 +114,6 @@ function _getBaseScaleRatio(): number {
 /** Effective scale ratio = fit ratio × zoom level */
 function _getScaleRatio(): number {
   return _getBaseScaleRatio() * (state._zoomLevel || 1);
-}
-
-/** Composite resolution — always 1:1 native (never downscaled). */
-function _compositeDs(): number {
-  return 1;
 }
 
 /** Bake bg + inpaint + cleanup into one 1:1 offscreen canvas. */

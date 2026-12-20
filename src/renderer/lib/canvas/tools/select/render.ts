@@ -119,7 +119,7 @@ export function refreshOverlay(): void {
                 return imgToStage(p.x, p.y);
               }),
             );
-      _ants.push.apply(_ants, _makeAnt(pts, accent));
+      _ants.push(..._makeAnt(pts, accent));
     });
   });
 

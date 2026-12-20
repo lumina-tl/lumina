@@ -48,7 +48,6 @@ export function perspectiveCorners(layer: PageLayer): Array<{ x: number; y: numb
 }
 
 let gl: WebGLRenderingContext | null = null;
-let contextLost = false;
 let program: WebGLProgram | null = null;
 let texture: WebGLTexture | null = null;
 let buffer: WebGLBuffer | null = null;
@@ -57,10 +56,8 @@ function renderer(): WebGLRenderingContext | null {
   const canvas = document.createElement("canvas");
   gl = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
   if (!gl) return null;
-  contextLost = false;
   gl.canvas.addEventListener("webglcontextlost", (event) => {
     event.preventDefault();
-    contextLost = true;
     program = null;
     texture = null;
     buffer = null;

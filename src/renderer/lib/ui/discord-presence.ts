@@ -53,7 +53,6 @@ function openDetails(): void {
   const button = document.getElementById("status-discord");
   if (!button) return;
   const rect = button.getBoundingClientRect();
-  const canToggleConnection = current.status === "connected" || current.status === "offline";
   const statusAction = current.status === "offline";
   const statusLabel = statusAction
     ? `<button id="discord-status-action" class="discord-presence-status-action" type="button">Reconnect</button>`

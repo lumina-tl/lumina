@@ -121,7 +121,7 @@ function addOrMerge(shape: SelectionShape): void {
   // detection on "Convert". Non-overlapping Shift additions stay separate.
   const all = hits[0].shapes.slice();
   hits.slice(1).forEach(function (o) {
-    all.push.apply(all, o.shapes);
+    all.push(...o.shapes);
   });
   all.push(shape);
   // Hole loops are empty space, not solid region — exclude them from the
@@ -150,7 +150,7 @@ function subtractFromSelections(shape: SelectionShape): void {
     const s = selections[i];
     const next: SelectionShape[] = [];
     s.shapes.forEach(function (sh) {
-      next.push.apply(next, subtractShape(sh, shape));
+      next.push(...subtractShape(sh, shape));
     });
     if (next.length === 0) selections.splice(i, 1);
     else s.shapes = next;

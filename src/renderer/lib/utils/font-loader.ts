@@ -22,13 +22,7 @@ export function fontDisplayName(internal: string | null): string {
  * the right face for typography.fontWeight/fontStyle. */
 export async function loadSystemFonts(): Promise<void> {
   if (!window.lumina.getFonts) return;
-  let fonts: Array<{
-    family: string;
-    path: string;
-    weight: number;
-    italic: boolean;
-    postScriptName: string;
-  }> = [];
+  let fonts: Awaited<ReturnType<typeof window.lumina.getFonts>>;
   try {
     fonts = (await window.lumina.getFonts()) || [];
   } catch {

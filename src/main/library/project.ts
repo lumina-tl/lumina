@@ -59,7 +59,8 @@ async function handleSave(
       } catch {
         log.warn(`Skipping missing image layer: ${layer.imagePath || layer.id}`);
       }
-      const { imageDataUrl: _imageDataUrl, ...savedLayer } = layer;
+      const savedLayer = { ...layer };
+      delete savedLayer.imageDataUrl;
       return { ...savedLayer, imagePath: entry, imageMissing: !layerImageEntries.has(entry) };
     });
     return {
@@ -184,7 +185,32 @@ async function handleOpen(
   const entries = zipRead(fs.readFileSync(zipPath));
   const raw = entries.get("project.json");
   if (!raw) throw new Error("Invalid project file: missing project.json");
-  const proj = JSON.parse(raw.toString("utf-8"));
+  const proj = JSON.parse(raw.toString("utf-8")) as {
+    version: number;
+    activePageIdx: number | null;
+    settings: OpenProjectResult["settings"];
+    pages: Array<{
+      imageEntry: string;
+      inpaintMasks: Array<{
+        id: string;
+        bbox: ProjectPageData["inpaintMasks"][number]["bbox"];
+        sourceBox?: ProjectPageData["inpaintMasks"][number]["sourceBox"];
+        sourceType?: string;
+        kind?: ProjectPageData["inpaintMasks"][number]["kind"];
+        prompt?: string;
+        selectionShapes?: ProjectPageData["inpaintMasks"][number]["selectionShapes"];
+        visible: boolean;
+        opacity: number;
+        imageEntry: string;
+      }>;
+      cleanupMask?: {
+        id: string;
+        visible: boolean;
+        opacity: number;
+        imageEntry?: string | null;
+      } | null;
+    } & Omit<ProjectPageData, "filePath" | "inpaintMasks" | "cleanupMask">>;
+  };
   if (proj.version !== 1)
     throw new Error(`Unsupported project version: ${proj.version}`);
 
@@ -203,7 +229,7 @@ async function handleOpen(
     fs.writeFileSync(dest, data);
   }
 
-  const pages: ProjectPageData[] = (proj.pages as any[]).map((p) => {
+  const pages: ProjectPageData[] = proj.pages.map((p) => {
     const { imageEntry, inpaintMasks, cleanupMask, ...rest } = p;
     return {
       ...rest,
@@ -216,7 +242,7 @@ async function handleOpen(
           : String(layer.imagePath || "");
         return { ...layer, imagePath, imageMissing: !fs.existsSync(imagePath) };
       }),
-      inpaintMasks: (inpaintMasks || []).map((m: any) => ({
+      inpaintMasks: (inpaintMasks || []).map((m) => ({
         id: m.id,
         bbox: m.bbox,
         sourceBox: m.sourceBox,

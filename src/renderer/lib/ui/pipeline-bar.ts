@@ -16,12 +16,9 @@ import {
   type PipelineMode,
 } from "../pipeline";
 import { settings } from "../settings/index";
-import { state } from "../state";
-import { canvas } from "../canvas/index";
 import { createIcons } from "./icons";
 import { RECOMMENDED } from "../models/descriptions";
 import { translateSettings } from "../pipeline/translate";
-import type { ModelInfo } from "../../types";
 import { ui } from "./index";
 
 const POS_STORAGE_KEY = "lumina-pipeline-bar-pos";
@@ -29,7 +26,6 @@ const MINIMIZED_STORAGE_KEY = "lumina-pipeline-bar-minimized";
 
 let _bar: HTMLElement | null = null;
 let _dragHandle: HTMLElement | null = null;
-let _pill: HTMLElement | null = null;
 let _activeDropdown: string | null = null;
 let _dimTimeout: ReturnType<typeof setTimeout> | null = null;
 let _hideTimer: ReturnType<typeof setTimeout> | null = null;
@@ -560,7 +556,6 @@ export const pipelineBar = {
     if (!_bar) return;
 
     _dragHandle = _bar.querySelector(".pipeline-drag-handle");
-    _pill = _bar.querySelector(".pipeline-bar-pill");
 
     _initDrag();
     _initAutoHide();

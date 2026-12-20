@@ -311,7 +311,7 @@ export function updateFormatBar(layer: PageLayer): void {
   if (!_bar || _bar.style.display === "none") return;
   const sel = getEditorSelection();
   const typo = sel
-    ? getStyleAtSelection(layer, sel.start, sel.end)
+    ? getStyleAtSelection(layer, sel.start)
     : layer.typography;
 
   const fontBtn = document.getElementById("format-font-btn");

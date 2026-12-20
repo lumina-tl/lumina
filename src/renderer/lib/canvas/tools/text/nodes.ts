@@ -35,7 +35,6 @@ import {
 import { getEditor } from "./shared";
 import {
   startEdit,
-  syncEditorBox,
   refreshEditingState,
   restoreEditorSelection,
 } from "./editor";

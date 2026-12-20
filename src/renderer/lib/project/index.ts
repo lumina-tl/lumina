@@ -11,7 +11,6 @@ import { sidebar } from "../sidebar";
 import { models } from "../models";
 import { translateSettings } from "../pipeline/translate";
 import * as landing from "../ui/landing";
-import type { TranslateConfig } from "../pipeline/translate";
 import { log } from "../logger";
 import {
   getSavePath,

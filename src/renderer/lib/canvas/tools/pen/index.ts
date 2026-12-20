@@ -291,8 +291,8 @@ export function bindPenTool(): void {
 
   // Re-align overlay on zoom/pan
   const origRender = canvas.render;
-  canvas.render = function () {
-    origRender.apply(this, arguments as never);
+  canvas.render = function (...args) {
+    origRender.call(this, ...args);
     if (isPenTool() && _nodes.length > 0) {
       renderPenOverlay(_nodes, _hoverImg, false);
     }

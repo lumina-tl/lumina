@@ -72,7 +72,6 @@ export const ocr = {
         throw new Error(result?.detail || "OCR failed");
 
       log.debug("fe", `ocr: done ${(result.results || []).length} result(s)`);
-      let wrote = false;
       (result.results || []).forEach(function (r) {
         const text = normalizeAutoText(r.text || "");
         const det = page.textDetections[r.index];
@@ -172,7 +171,6 @@ export const ocr = {
       // Backend indexes results by request position — map back through the
       // original detection indices. Skip if the boxes changed under us.
       let intact = true;
-      let wrote = false;
       (result.results || []).forEach(function (r, k) {
         if (!intact) return;
         const k2 = typeof r.index === "number" ? r.index : k;

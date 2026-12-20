@@ -16,7 +16,9 @@ export function getOcrNormalizeMode(): OcrNormalizeMode {
   try {
     const raw = storage.getItem(STORAGE_KEY);
     if (raw === "lowercase" || raw === "uppercase") return raw;
-  } catch {}
+  } catch {
+    // Storage may be unavailable in restricted browser contexts.
+  }
   return "none";
 }
 
@@ -24,7 +26,9 @@ export function getOcrNormalizeMode(): OcrNormalizeMode {
 export function setOcrNormalizeMode(mode: OcrNormalizeMode): void {
   try {
     storage.setItem(STORAGE_KEY, mode);
-  } catch {}
+  } catch {
+    // Storage may be unavailable in restricted browser contexts.
+  }
 }
 
 export function normalizeAutoText(text: string): string {

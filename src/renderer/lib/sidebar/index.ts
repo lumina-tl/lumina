@@ -25,7 +25,7 @@ let _inspectorTab: "type" | "shape" = "type";
 let _lastSelectedLayerId: string | null = null;
 // Per-tab scroll of the list — sidebar.render() rebuilds the list DOM, which
 // would otherwise reset the scroll to top on every selection/toggle.
-let _tabScroll: Record<"layers" | "masks", number> = { layers: 0, masks: 0 };
+const _tabScroll: Record<"layers" | "masks", number> = { layers: 0, masks: 0 };
 
 /** Drag the splitter to resize the Type section height (Photoshop-style). */
 function wireSplitter(

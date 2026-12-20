@@ -139,7 +139,7 @@ function extractZip(zip, dest) {
   }
 }
 
-function copyTree(src, dst, skip = (rel) => false) {
+function copyTree(src, dst, skip = () => false) {
   for (const entry of readdirSync(src, { withFileTypes: true })) {
     const rel = entry.name;
     if (skip(rel)) continue;

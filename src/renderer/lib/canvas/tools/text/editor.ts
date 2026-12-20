@@ -315,8 +315,6 @@ export function startEdit(layerId: string): void {
   if (!lay) return;
   const initial = lay.translation || lay.source || "";
 
-  const sr = canvas.getScaleRatio();
-  const p = imgToStage(lay.bbox.x, lay.bbox.y);
   const typo = lay.typography;
 
   const ta = document.createElement("div");

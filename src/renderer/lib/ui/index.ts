@@ -489,7 +489,6 @@ export const ui = {
     const statusPct = document.getElementById("status-dl-pct");
     if (statusPct) statusPct.textContent = pctText;
 
-    const el = document.getElementById("dl-toast");
     const pctEl = document.getElementById("dl-pct");
     const barEl = document.getElementById("dl-bar");
     const sizeEl = document.getElementById("dl-progress-size");

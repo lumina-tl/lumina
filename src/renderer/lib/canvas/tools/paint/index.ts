@@ -23,8 +23,6 @@ import { clearSprite } from "./strokes";
 import { hitTransformer } from "../../hit-transformer";
 let _bound = false;
 let _boundStage: unknown = null;
-/** Previous tool — momentary eyedropper returns here after sampling */
-let _prevTool = "brush";
 /** Ignore paint strokes briefly after an eyedropper sample (ghost mouse/touch). */
 let _ignorePaintUntil = 0;
 
@@ -97,7 +95,6 @@ function bindStage(): void {
       if (tool === "eyedropper") {
         const hex = sampleComposite(page, img.x, img.y);
         _ignorePaintUntil = Date.now() + 400;
-        _prevTool = "brush";
         tools.setActive("brush");
         if (hex) {
           setPaintColor(hex);
@@ -183,16 +180,6 @@ export function bindPaintTool(): void {
   bindStage();
   if (_bound) return;
   _bound = true;
-
-  // Keep the previous tool for the momentary eyedropper. Entering eyedropper
-  // records whatever tool we came from (any tool); the momentary return out
-  // of eyedropper must NOT re-record "eyedropper" itself.
-  const _origSetActive = tools.setActive;
-  tools.setActive = function (toolId: string): void {
-    const t = state.activeTool;
-    if (t !== "eyedropper" && toolId === "eyedropper") _prevTool = t;
-    _origSetActive(toolId);
-  };
 
   const onKeyDown = function (e: KeyboardEvent): void {
     if (e.key !== "Alt") return;

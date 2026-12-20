@@ -67,10 +67,6 @@ export function createEffectsControls(options: EffectsOptions) {
     field,
     closeFontPicker,
   } = options;
-  const currentTypography = (): Typography => {
-    const layer = getSelectedTextLayer(state.getActivePage());
-    return layer ? layer.typography : getGlobalTypography();
-  };
   return {
     glowToggle(): HTMLElement {
       const button = document.createElement("button");

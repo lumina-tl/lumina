@@ -113,7 +113,7 @@ canvas.pasteExternalImage = function (dataUrl: string): void {
       subdir: "layers",
         name: `pasted-${Date.now()}`,
       });
-    } catch (error) {
+    } catch {
       return;
     }
     const id = `image-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;

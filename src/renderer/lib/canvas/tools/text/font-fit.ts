@@ -267,14 +267,10 @@ export function fitHorizontal(
 
     if (m.w <= maxW && m.h <= maxH) {
       // Scenario A — perfect fit at this size: take it and stop
-      const score = fs * 10 + m.w / maxW + m.h / maxH;
-      if (score > bestScore) {
-        bestScore = score;
-        bestSize = fs;
-        bestLines = wrapped;
-        status = "ok";
-        foundPerfect = true;
-      }
+      bestSize = fs;
+      bestLines = wrapped;
+      status = "ok";
+      foundPerfect = true;
       break;
     } else if (fs > bestSize * 1.5) {
       // Scenario B — tolerate up to 15% overflow while font stays large
@@ -318,10 +314,6 @@ export function fitHorizontal(
 }
 
 // ── Vertical CJK variant ──
-
-const JP_PUNCT = new Set(["。", "、", "."]);
-const CHOOMPU = "ー";
-const CHOOMPU_VERT = "\uFE31"; // ︱ vertical form
 
 function chunkText(text: string, chunkSize: number): string[][] {
   const cols: string[][] = [];

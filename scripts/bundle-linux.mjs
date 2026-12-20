@@ -44,7 +44,7 @@ function run(cmd, args, opts = {}) {
 
 /** Locate (or install) a standalone relocatable Python managed by uv. */
 function resolveStandalonePythonRoot() {
-  let pyBin = "";
+  let pyBin;
   try {
     pyBin = run("uv", ["python", "find", "--managed-python", PY_VERSION], {
       capture: true,

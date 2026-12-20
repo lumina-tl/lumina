@@ -1,7 +1,6 @@
 /** Typography inspector — fixed-height section at top of sidebar. */
 import * as storage from "../../storage";
 import { state } from "../../state";
-import { log } from "../../logger";
 import * as i18n from "../../i18n";
 import { canvas } from "../../canvas/index";
 import { history } from "../../history";
@@ -32,16 +31,11 @@ import type {
   Typography,
 } from "../../../types";
 
-const FONT_SIZE_PRESETS = [
-  8, 9, 10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 64, 72, 96,
-];
-const WEIGHTS = [400, 500, 600, 700, 800, 900];
-
 const TYPE_COLLAPSED_KEY = "lumina-type-collapsed";
 let _collapsed = storage.getItem(TYPE_COLLAPSED_KEY) === "1";
 
 /** Global type defaults — new layers inherit these (Photoshop-style) */
-let _globalType: Typography = loadGlobalTypography();
+const _globalType: Typography = loadGlobalTypography();
 
 function selectedTextLayer(page: Page | null): PageLayer | null {
   if (!page || !page._selectedLayerId) return null;
@@ -68,10 +62,6 @@ function selectedTextLayers(page: Page | null): PageLayer[] {
       (l.type === "text-dialogue" || l.type === "text-free"),
   );
 }
-
-let controls: ReturnType<typeof createControls>;
-let effects: ReturnType<typeof createEffectsControls>;
-let fontPicker: ReturnType<typeof createFontPicker>;
 
 export const typeSection = {
   isCollapsed(): boolean {
@@ -208,7 +198,7 @@ export const typeSection = {
     const sel = getEditorSelection();
     let t = layer ? layer.typography : _globalType;
     if (layer && editingId === layer.id && sel) {
-      t = getStyleAtSelection(layer, sel.start, sel.end);
+      t = getStyleAtSelection(layer, sel.start);
     }
     const set = function (id: string, value: string): void {
       const el = host.querySelector<HTMLInputElement | HTMLSelectElement>(
@@ -483,7 +473,7 @@ export const typeSection = {
   },
 };
 
-effects = createEffectsControls({
+const effects = createEffectsControls({
   apply: (patch, opts) => typeSection._apply(patch, opts),
   getGlobalTypography: () => _globalType,
   getSelectedTextLayer: selectedTextLayer,
@@ -492,11 +482,11 @@ effects = createEffectsControls({
   closeFontPicker: () => fontPicker.close(),
 });
 
-fontPicker = createFontPicker({
+const fontPicker = createFontPicker({
   apply: (patch) => typeSection._apply(patch),
 });
 
-controls = createControls({
+const controls = createControls({
   apply: (patch, opts) => typeSection._apply(patch, opts),
   getCurrentTypography: () => {
     const layer = selectedTextLayer(state.getActivePage());

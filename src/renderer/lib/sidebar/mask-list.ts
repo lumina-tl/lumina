@@ -4,7 +4,6 @@ import { canvas } from "../canvas/index";
 import { history } from "../history";
 import { state } from "../state";
 import { sidebar } from "../sidebar";
-import { tools } from "../ui/tools";
 import { ui } from "../ui";
 import { contextMenu } from "../ui/context-menu";
 import {

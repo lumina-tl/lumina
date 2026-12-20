@@ -73,7 +73,7 @@ export const shortcuts = {
       this._custom = JSON.parse(
         storage.getItem("lumina-shortcuts") || "{}",
       );
-    } catch (e) {
+    } catch {
       this._custom = {};
     }
   },

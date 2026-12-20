@@ -39,10 +39,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const SCRIPTS = path.join(ROOT, "scripts");
 const BUILD = path.join(ROOT, "build");
-const WHEELS_CUDA = path.join(BUILD, "wheels-cuda");
-const REQ_ORT_CUDA = path.join(SCRIPTS, "requirements-ort-cuda.txt");
 
 const SEVENZR_URL = "https://www.7-zip.org/a/7zr.exe";
 const SEVENZR_EXE = path.join(BUILD, "7zr.exe");

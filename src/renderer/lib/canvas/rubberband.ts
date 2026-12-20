@@ -117,7 +117,7 @@ export function bindRubberband(): void {
     }
   });
 
-  window.addEventListener("mouseup", function (e) {
+  window.addEventListener("mouseup", function () {
     if (!_active) return;
     _active = false;
 

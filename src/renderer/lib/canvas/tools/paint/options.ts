@@ -1,6 +1,5 @@
 /** Paint options bar — brush/eraser/bucket/eyedropper controls. */
 import {
-  paintSettings,
   setPaintColor,
   setPaintSize,
   setPaintOpacity,

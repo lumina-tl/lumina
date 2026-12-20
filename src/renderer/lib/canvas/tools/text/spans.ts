@@ -174,7 +174,6 @@ export function adjustSpansOnTextChange(
 export function getStyleAtSelection(
   layer: PageLayer,
   start: number,
-  _end?: number,
 ): Typography {
   const base = layer.typography;
   if (!layer.spans || layer.spans.length === 0) return base;
