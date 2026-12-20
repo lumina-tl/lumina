@@ -77,9 +77,9 @@ export function renderInfo(): void {
     return l.visible;
   }).length;
   const fmt =
-    st.format === "jpg" || st.format === "webp"
-      ? `${st.format.toUpperCase()} (q${st.quality})`
-      : st.format.toUpperCase();
+    st.imageFormat === "jpg" || st.imageFormat === "webp"
+      ? `${st.imageFormat.toUpperCase()} (q${st.quality})`
+      : st.imageFormat.toUpperCase();
   info.innerHTML =
     '<h4 class="export-info-title">' +
     esc(i18n.t("export.info")) +

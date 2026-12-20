@@ -20,8 +20,8 @@ async function handleExport(
   payload: ExportPayload,
 ): Promise<ExportResult> {
   if (!payload.files.length) return { canceled: false, dir: null, count: 0 };
-  if (payload.format === "zip" || payload.format === "cbz") {
-    const extension = payload.format;
+  if (payload.container === "zip" || payload.container === "cbz") {
+    const extension = payload.container;
     const defaultName = `${payload.folderName || "comic"}.${extension}`;
     const res = await dialog.showSaveDialog(windowFromEvent(event)!, {
       title: `Export ${extension.toUpperCase()}`,
@@ -35,13 +35,13 @@ async function handleExport(
     const zip = new JSZip();
     const width = Math.max(2, String(payload.files.length).length);
     payload.files.forEach((file, index) => {
-      zip.file(`${String(index + 1).padStart(width, "0")}.png`, Buffer.from(file.data));
+      zip.file(`${String(index + 1).padStart(width, "0")}.${payload.imageFormat}`, Buffer.from(file.data));
     });
     fs.writeFileSync(filePath, await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" }));
     log.info(`${extension.toUpperCase()} exported: ${filePath} (${payload.files.length} page(s))`);
     return { canceled: false, dir: path.dirname(filePath), count: payload.files.length };
   }
-  if (payload.format === "pdf") {
+  if (payload.container === "pdf") {
     const res = await dialog.showSaveDialog(windowFromEvent(event)!, {
       title: "Export PDF",
       defaultPath: "export.pdf",
@@ -81,9 +81,9 @@ async function handleExport(
     fs.mkdirSync(dir);
   }
   const ext =
-    payload.format === "jpg"
+    payload.imageFormat === "jpg"
       ? ".jpg"
-      : payload.format === "webp"
+      : payload.imageFormat === "webp"
         ? ".webp"
         : ".png";
   let written = 0;
@@ -109,7 +109,7 @@ async function handleExport(
     fs.writeFileSync(path.join(dir, outputName), Buffer.from(f.data));
     written++;
   }
-  log.info(`Export done: ${dir} (${written} file(s), ${payload.format})`);
+  log.info(`Export done: ${dir} (${written} file(s), ${payload.container === "none" ? payload.imageFormat : payload.container})`);
   return { canceled: false, dir, count: written };
 }
 

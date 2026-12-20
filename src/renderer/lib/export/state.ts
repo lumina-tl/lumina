@@ -11,7 +11,8 @@ export const WINDOW_KEY = "lumina:exportWindow";
 export interface ExportState {
   order: Page[];
   folderName: string;
-  format: ExportPayload["format"];
+  imageFormat: ExportPayload["imageFormat"];
+  container: ExportPayload["container"];
   quality: number;
   overlay: HTMLElement | null;
   list: HTMLElement | null;
@@ -31,7 +32,8 @@ export interface ExportState {
 export const st: ExportState = {
   order: [],
   folderName: "",
-  format: "png",
+  imageFormat: "png",
+  container: "none",
   quality: 92,
   overlay: null,
   list: null,

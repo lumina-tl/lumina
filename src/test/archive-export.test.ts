@@ -82,7 +82,8 @@ describe("image export", () => {
         await mkdir(parentDir);
     vi.mocked(dialog.showOpenDialog).mockResolvedValue({ canceled: false, filePaths: [parentDir] });
     const payload: ExportPayload = {
-      format: "png",
+      imageFormat: "png",
+      container: "none",
       quality: 90,
       folderName: "",
       files: [{ fileName: "page.jpg", data: new Uint8Array([1]) }],
@@ -98,7 +99,8 @@ describe("image export", () => {
         await mkdir(parentDir);
     vi.mocked(dialog.showOpenDialog).mockResolvedValue({ canceled: false, filePaths: [parentDir] });
     const payload: ExportPayload = {
-      format,
+      imageFormat: format,
+      container: "none",
       quality: 90,
       folderName: "",
       files: [
@@ -119,7 +121,8 @@ describe("image export", () => {
         await mkdir(parentDir);
     vi.mocked(dialog.showOpenDialog).mockResolvedValue({ canceled: false, filePaths: [parentDir] });
     const payload: ExportPayload = {
-      format: "png",
+      imageFormat: "png",
+      container: "none",
       quality: 90,
       folderName: "",
       files: Array.from({ length: 100 }, (_, index) => ({
@@ -140,7 +143,8 @@ describe("ZIP/CBZ export", () => {
     const archivePath = await tempPath(`comic.${format}`);
     vi.mocked(dialog.showSaveDialog).mockResolvedValue({ canceled: false, filePath: archivePath });
     const payload: ExportPayload = {
-      format,
+      imageFormat: "png",
+      container: format,
       quality: 90,
       folderName: "comic",
       files: [
@@ -158,11 +162,34 @@ describe("ZIP/CBZ export", () => {
     expect([...await zip.file("02.png")!.async("uint8array")]).toEqual([3, 4]);
   });
 
+  it.each(["jpg", "webp"] as const)("writes %s pages in ZIP and CBZ", async (imageFormat) => {
+    for (const container of ["zip", "cbz"] as const) {
+      const archivePath = await tempPath(`images-${imageFormat}.${container}`);
+      vi.mocked(dialog.showSaveDialog).mockResolvedValue({ canceled: false, filePath: archivePath });
+      const payload: ExportPayload = {
+        imageFormat,
+        container,
+        quality: 90,
+        folderName: "comic",
+        files: [
+          { fileName: "a.png", data: new Uint8Array([5]) },
+          { fileName: "b.png", data: new Uint8Array([6]) },
+        ],
+      };
+      await exportImages({} as never, payload);
+      const zip = await JSZip.loadAsync(await readFile(archivePath));
+      expect(Object.keys(zip.files).filter((name) => !zip.files[name].dir)).toEqual([`01.${imageFormat}`, `02.${imageFormat}`]);
+      expect([...await zip.file(`01.${imageFormat}`)!.async("uint8array")]).toEqual([5]);
+      expect([...await zip.file(`02.${imageFormat}`)!.async("uint8array")]).toEqual([6]);
+    }
+  });
+
   it("pads numbering to the page count when exporting over 99 pages", async () => {
     const archivePath = await tempPath("many.cbz");
     vi.mocked(dialog.showSaveDialog).mockResolvedValue({ canceled: false, filePath: archivePath });
     const payload: ExportPayload = {
-      format: "cbz",
+      imageFormat: "png",
+      container: "cbz",
       quality: 90,
       folderName: "many",
       files: Array.from({ length: 100 }, (_, index) => ({
@@ -181,7 +208,8 @@ describe("ZIP/CBZ export", () => {
     const noExtensionPath = await tempPath("comic");
     vi.mocked(dialog.showSaveDialog).mockResolvedValue({ canceled: false, filePath: noExtensionPath });
     const payload: ExportPayload = {
-      format: "cbz",
+      imageFormat: "png",
+      container: "cbz",
       quality: 90,
       folderName: "comic",
       files: [{ fileName: "page.jpg", data: new Uint8Array([9]) }],

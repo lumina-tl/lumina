@@ -26,7 +26,8 @@ async function _open(pages: Page[]): Promise<void> {
     pages.every((page) => page.sourceFolderName === sourceFolderName)
       ? sourceFolderName
       : "";
-  st.format = "png";
+  st.imageFormat = "png";
+  st.container = "none";
   st.quality = 92;
   st.selIdx = 0;
   buildModal();

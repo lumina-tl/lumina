@@ -106,13 +106,16 @@ export function buildModal(): void {
       </div>
       <div class="flex items-center justify-between px-4 py-3 border-t border-surface-3">
         <div class="export-controls">
-          <div class="export-format" id="export-format">
-            <button class="btn export-opt active" data-fmt="png" data-i18n="export.png">PNG</button>
-            <button class="btn export-opt" data-fmt="jpg" data-i18n="export.jpg">JPG</button>
-            <button class="btn export-opt" data-fmt="webp" data-i18n="export.webp">WebP</button>
-            <button class="btn export-opt" data-fmt="pdf" data-i18n="export.pdf">PDF</button>
-            <button class="btn export-opt" data-fmt="zip">ZIP</button>
-            <button class="btn export-opt" data-fmt="cbz">CBZ</button>
+          <div class="export-format" id="export-image-format">
+            <button class="btn export-opt active" data-imgfmt="png" data-i18n="export.png">PNG</button>
+            <button class="btn export-opt" data-imgfmt="jpg" data-i18n="export.jpg">JPG</button>
+            <button class="btn export-opt" data-imgfmt="webp" data-i18n="export.webp">WebP</button>
+          </div>
+          <div class="export-format" id="export-container">
+            <button class="btn export-mode active" data-container="none" data-i18n="export.container.none">Images</button>
+            <button class="btn export-mode" data-container="pdf" data-i18n="export.container.pdf">PDF</button>
+            <button class="btn export-mode" data-container="zip" data-i18n="export.container.zip">ZIP</button>
+            <button class="btn export-mode" data-container="cbz" data-i18n="export.container.cbz">CBZ</button>
           </div>
           <div class="export-quality hidden" id="export-quality">
             <span data-i18n="export.quality">Quality</span>
@@ -214,15 +217,27 @@ export function buildModal(): void {
     .querySelector("#export-zoom-val")
     ?.addEventListener("click", resetZoom);
 
-  const fmtBtns = overlay.querySelectorAll<HTMLButtonElement>(".export-opt");
-  fmtBtns.forEach(function (b) {
+  const imgBtns = overlay.querySelectorAll<HTMLButtonElement>("[data-imgfmt]");
+  const containerBtns = overlay.querySelectorAll<HTMLButtonElement>("[data-container]");
+  const updateControls = () => {
+    const pdf = st.container === "pdf";
+    document.getElementById("export-image-format")?.classList.toggle("hidden", pdf);
+    const q = document.getElementById("export-quality");
+    if (q) q.classList.toggle("hidden", pdf || (st.imageFormat !== "jpg" && st.imageFormat !== "webp"));
+  };
+  imgBtns.forEach(function (b) {
     b.addEventListener("click", function () {
-      st.format = (b.dataset.fmt as ExportPayload["format"]) || "png";
-      fmtBtns.forEach(function (x) {
-        x.classList.toggle("active", x === b);
-      });
-      const q = document.getElementById("export-quality");
-      if (q) q.classList.toggle("hidden", st.format !== "jpg" && st.format !== "webp");
+      st.imageFormat = (b.dataset.imgfmt as ExportPayload["imageFormat"]) || "png";
+      imgBtns.forEach((x) => x.classList.toggle("active", x === b));
+      updateControls();
+      renderInfo();
+    });
+  });
+  containerBtns.forEach(function (b) {
+    b.addEventListener("click", function () {
+      st.container = (b.dataset.container as ExportPayload["container"]) || "none";
+      containerBtns.forEach((x) => x.classList.toggle("active", x === b));
+      updateControls();
       renderInfo();
     });
   });
@@ -297,7 +312,8 @@ function close(): void {
 
 async function doExport(goBtn: HTMLButtonElement): Promise<void> {
   const pages = st.order.slice();
-  const format = st.format;
+  const imageFormat = st.imageFormat;
+  const container = st.container;
   const quality = st.quality;
   goBtn.disabled = true;
   const toast = ui.toast(i18n.t("export.running"), "running", 0);
@@ -314,13 +330,13 @@ async function doExport(goBtn: HTMLButtonElement): Promise<void> {
     for (const page of pages) {
       await ensureLayerImages(page);
       await ensureMaskImages(page);
-      const imageFormat =
-        format === "jpg" || format === "webp" ? format : "png";
-      const data = await renderPage(page, imageFormat, quality);
+      const renderFormat = container === "pdf" ? "png" : imageFormat;
+      const data = await renderPage(page, renderFormat, quality);
       files.push({ fileName: page.fileName, data });
     }
     const res: ExportResult = await window.lumina.exportImages({
-      format,
+      imageFormat,
+      container,
       quality,
       folderName: st.folderName,
       files,
