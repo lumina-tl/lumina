@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Font picker.** Cached font rows for filtering and saved resized panel dimensions immediately.
 - **Text layers after manual detection.** Preserved OCR and translated text for all detections when a manual box is added before running the full pipeline.
 - **Text edit layout.** Matched wrapping and line spacing between canvas text and in-place editing.
 - **PSD export.** Improved text layout and previews, preserved image and shape rotation, and added separate files per page.

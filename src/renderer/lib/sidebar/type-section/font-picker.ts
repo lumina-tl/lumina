@@ -59,7 +59,12 @@ let openFontWrap: HTMLElement | null = null;
 {
   document.addEventListener("mousedown", function (e) {
     const t = e.target as Node;
-    if (openFontPicker && openFontWrap && !openFontWrap.contains(t)) {
+    if (
+      openFontPicker &&
+      openFontWrap &&
+      !openFontWrap.contains(t) &&
+      !openFontPicker.contains(t)
+    ) {
       openFontPicker.hidden = true;
       openFontPicker = null;
       openFontWrap = null;
@@ -154,14 +159,14 @@ export function createFontPicker(options: FontPickerOptions) {
         panel.style.width = pickerSize.w + "px";
         panel.style.height = pickerSize.h + "px";
       }
-      // Persist size changes (CSS resize:both handle) as they happen
-      const ro = new ResizeObserver(function (entries) {
-        if (panel.hidden) return; // display:none reports 0×0
-        const r = entries[entries.length - 1].contentRect;
-        pickerSize = { w: Math.round(r.width), h: Math.round(r.height) };
+      const saveSize = (): void => {
+        if (panel.hidden) return;
+        const rect = panel.getBoundingClientRect();
+        pickerSize = { w: Math.round(rect.width), h: Math.round(rect.height) };
         storage.setItem(PICKER_SIZE_KEY, JSON.stringify(pickerSize));
-      });
-      ro.observe(panel);
+      };
+      panel.addEventListener("mouseup", saveSize);
+      panel.addEventListener("touchend", saveSize);
       const head = document.createElement("div");
       head.className = "font-picker-panel-head";
       const title = document.createElement("span");
@@ -206,10 +211,21 @@ export function createFontPicker(options: FontPickerOptions) {
         openFontWrap = null;
       };
 
-      /** Rebuild the item list filtered by the search query */
+      let listInitialized = false;
+      /** Build font rows once, then filter existing rows while typing. */
       const renderList = function (): void {
         const q = search.value.toLowerCase();
         const current = sel.value;
+        if (listInitialized) {
+          list.querySelectorAll<HTMLButtonElement>(".font-picker-item").forEach((button) => {
+            const matches = button.dataset.value === "" ||
+              button.querySelector(".font-picker-name")?.textContent?.toLowerCase().includes(q);
+            button.hidden = !matches;
+            button.classList.toggle("selected", button.dataset.value === current);
+          });
+          return;
+        }
+        listInitialized = true;
         list.innerHTML = "";
 
         const item = function (
