@@ -1,14 +1,12 @@
 # Export formats
 
-The export modal offers these formats:
+The export modal separates image format from output type. Choose PNG, JPG, or WebP for image exports and ZIP/CBZ archives. Choose Images, PDF, ZIP, or CBZ as output.
 
-| Format | Output | Quality control |
+| Output | Result | Image format |
 | --- | --- | --- |
-| PNG | Lossless raster image. | None |
-| JPG | Compressed raster image; transparency is flattened over white. | Adjustable |
-| WebP | Compressed raster image. | Adjustable |
-| PDF | Multi-page document, using the selected page order. | None |
-| ZIP | Archive containing the exported page images. | None |
-| CBZ | Comic-book archive containing the exported page images. | None |
+| Images | One file per page; multiple pages use numbered filenames. | PNG, JPG, or WebP |
+| PDF | Multi-page document in selected page order. | Not applicable |
+| ZIP | Archive of numbered page images. | PNG, JPG, or WebP |
+| CBZ | Comic-book archive of numbered page images. | PNG, JPG, or WebP |
 
-The quality slider appears for JPG and WebP only. For how to choose pages, review the preview, and run an export, see [Export](index.md).
+JPG and WebP provide adjustable quality; PNG does not. For page selection and export steps, see [Export](index.md).
