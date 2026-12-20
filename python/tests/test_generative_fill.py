@@ -4,6 +4,14 @@ from services.generative_fill.flux_2_klein_4b import config
 from services.generative_fill.flux_2_klein_4b.postprocess import empirical_mu, patchify, position_ids, sigmas, unpatchify
 
 
+def test_generative_fill_prompt_matches_local_template():
+    from services.generative_fill.prompt import build_prompt
+
+    template_path = Path(__file__).resolve().parents[1] / "prompts" / "generative-fill-default.md"
+    template = template_path.read_text(encoding="utf-8")
+    assert build_prompt("  A red flower  ") == template.replace("{{prompt}}", "A red flower")
+
+
 def test_model_registry_uses_existing_flux_files(monkeypatch, tmp_path):
     from services.generative_fill.flux_2_klein_4b.model import Flux2Klein4BModel
 

@@ -13,6 +13,7 @@ from typing import Any
 
 from PIL import Image
 
+from services.generative_fill.prompt import build_prompt
 from utils.logger import log
 
 MODEL_ID = "@cf/black-forest-labs/flux-2-klein-4b"
@@ -104,13 +105,25 @@ class CloudflareFlux2Klein4B:
         if content_type.startswith("image/"):
             generated = Image.open(io.BytesIO(response_bytes)).convert("RGB")
             log.debug(f"Cloudflare Workers AI image decoded: {generated.width}x{generated.height}")
+            if generated.size != image.size:
+                log.warn(
+                    f"Cloudflare Workers AI response size differs from sent size: "
+                    f"sent={image.width}x{image.height}, received={generated.width}x{generated.height}"
+                )
             return generated
         try:
             result: Any = json.loads(response_bytes)
             encoded = result.get("result", {}).get("image")
             if not isinstance(encoded, str):
                 raise ValueError("Missing generated image")
-            return Image.open(io.BytesIO(base64.b64decode(encoded))).convert("RGB")
+            generated = Image.open(io.BytesIO(base64.b64decode(encoded))).convert("RGB")
+            log.debug(f"Cloudflare Workers AI image decoded: {generated.width}x{generated.height}")
+            if generated.size != image.size:
+                log.warn(
+                    f"Cloudflare Workers AI response size differs from sent size: "
+                    f"sent={image.width}x{image.height}, received={generated.width}x{generated.height}"
+                )
+            return generated
         except Exception as error:
             log.error(f"Cloudflare Workers AI returned an invalid image response: {type(error).__name__}: {error}")
             raise RuntimeError("Cloudflare Workers AI returned an invalid image response.") from error
@@ -154,10 +167,14 @@ class CloudflareFlux2Klein4B:
             crop = image.crop((crop_x0, crop_y0, crop_x1, crop_y1))
             input_size = crop.size
             crop.thumbnail((512, 512), Image.Resampling.LANCZOS)
+            scale = 1.0
+            out_w = max(32, int(round(crop.width * scale / 16) * 16))
+            out_h = max(32, int(round(crop.height * scale / 16) * 16))
+            crop = crop.resize((out_w, out_h), Image.Resampling.LANCZOS)
             log.debug(
                 f"Cloudflare generative-fill region {index + 1}/{len(boxes)}: bbox=({x},{y},{w},{h}), context={input_size[0]}x{input_size[1]}, input={crop.width}x{crop.height}"
             )
-            generated = self._request(crop, prompt.strip(), account_id, api_token)
+            generated = self._request(crop, build_prompt(prompt), account_id, api_token)
             generated = generated.resize(input_size, Image.Resampling.LANCZOS)
             patch_x0 = round((x - crop_x0))
             patch_y0 = round((y - crop_y0))

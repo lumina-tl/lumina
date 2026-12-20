@@ -126,7 +126,7 @@
 - [x] full pipeline leaves detections without text layers when a manual detection already has one
 - [x] eslint
 - [x] bring back detection list
-- [ ] make generative fill mask draggable
+- [ ] refactor css file
 - [ ] healing brush tool
 - [ ] image properties panel
 - [ ] warp tool

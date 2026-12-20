@@ -50,9 +50,14 @@ def test_cloudflare_generate_posts_reference_and_saves_patch(tmp_path, monkeypat
     assert request.headers["Authorization"] == "Bearer user-token"
     assert request.headers["Content-type"].startswith("multipart/form-data; boundary=")
     body = request.data
+    from services.generative_fill.prompt import build_prompt
+
+    expected_prompt = build_prompt("A red flower")
+    assert expected_prompt.encode() in body
     assert b"A red flower" in body
-    assert b' name="width"' in body and b"172" in body
-    assert b' name="height"' in body and b"142" in body
+    assert b"<|im_start|>" not in body
+    assert b' name="width"' in body and b"176" in body
+    assert b' name="height"' in body and b"144" in body
     assert b' name="input_image_0"; filename="image.png"' in body
 
 

@@ -9,46 +9,45 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Perspective transform (preview).** Warp text, image, and shape layers with draggable corner handles; finish with Enter or cancel with Escape.
-- **Clone Stamp tool.** Alt-click to sample a source, then paint onto the Cleanup layer with the shared brush size, opacity, and hardness controls.
-- **Rename layers.** Give text, image, and shape layers custom names from the layer context menu; clear the name to restore its default.
-- **Layer context menu.** Right-click layers in the sidebar for duplicate, lock, visibility, delete, re-translate, and relink actions.
-- **Comic archive support.** Import ZIP, CBZ, and RAR files, and export pages as ordered ZIP or CBZ archives.
-- **Relink missing images.** Restore missing image layers by choosing the source image from the canvas layer list.
-- **Discord Rich Presence.** Optional General or Detailed activity with connection status and reconnect controls.
-- **Image layers from external sources.** Paste clipboard images or drag image files onto the canvas as editable, project-persistent layers.
-- **Plain-text paste in text edit mode.** Pasted text uses Lumina's typography instead of carrying formatting from external apps.
-- **Generative fill.** Generate and apply content to selected areas with the FLUX.2 Klein 4B model; large crops are area-limited and proportionally downscaled.
-- **Per-detection inpaint.** Added right-click inpaint for one detection; its box hides and text appears after success.
-- **Back to landing.** Added a File menu action to return to project and image selection, with unsaved-change handling.
+- **Perspective transform (preview).** Transform text, image, and shape layers with draggable corner handles.
+- **Clone Stamp tool.** Sample and paint image details onto the Cleanup layer.
+- **Rename layers.** Assign custom names to text, image, and shape layers.
+- **Layer context menu.** Duplicate, lock, hide, delete, re-translate, or relink layers.
+- **Comic archives.** Import ZIP, CBZ, and RAR files; export pages as ZIP or CBZ.
+- **Relink missing images.** Restore missing image layers from the canvas layer list.
+- **Discord Rich Presence.** Show activity status and reconnect from General settings.
+- **External image layers.** Paste clipboard images or drag image files onto the canvas.
+- **Plain-text paste.** Paste text with Lumina typography while editing text.
+- **Generative fill.** Fill selected areas with FLUX.2 Klein 4B.
+- **Per-detection inpaint.** Inpaint one detection from its context menu.
+- **Back to landing.** Return to project selection with unsaved-change handling.
 
 ### Changed
 
-- **Export format and output mode.** Separated image format (PNG/JPG/WebP) from output mode (Images/PDF/ZIP/CBZ).
-- **Image export filenames.** Single-page exports keep the original file name; multi-page exports are numbered sequentially (01, 02, ...).
-- **Settings organization.** Grouped editing and model preferences into clearer categories, and expanded auto-save options only when enabled.
-- **Page reordering.** Page order now follows drag-and-drop changes and can be undone or redone.
-- **Detection layers.** Detections remain visible as Untitled dialogue layers for selection and reordering, including after Clean Only.
+- **Image export filenames.** Preserve source names for single-page exports; number multi-page exports.
+- **Settings organization.** Clarify settings categories and show auto-save options only when enabled.
+- **Page reordering.** Support undo and redo after drag-and-drop reordering.
+- **Detection layers.** Keep detections selectable as Untitled dialogue layers after Clean Only.
 
 ### Fixed
 
-- **Font picker.** Cached font rows for filtering and saved resized panel dimensions immediately.
-- **Text layers after manual detection.** Preserved OCR and translated text for all detections when a manual box is added before running the full pipeline.
-- **Text edit layout.** Matched wrapping and line spacing between canvas text and in-place editing.
-- **PSD export.** Improved text layout and previews, preserved image and shape rotation, and added separate files per page.
-- **Image layers in projects.** Imported images and layered objects now persist with the project; missing images are flagged instead of silently omitted from exports.
-- **Text cursor visibility.** Kept the text cursor visible when moving back into text during editing.
-- **Auto-fit text layout.** Kept text boxes in their fitted layout when zooming or refreshing the canvas.
-- **Selected text sizing.** Font-size changes now appear correctly on selected text while editing.
-- **Rich-text editing.** Prevented typography changes on selected text from corrupting text layout.
-- **ONNX optimized graph cache invalidation.** Rebuild cached graphs when source model files, ONNX Runtime, provider, optimization settings, or cache outputs change.
-- **Undo while editing text.** Undo and redo now affect text edits before earlier canvas changes.
-- **Text draft preservation while editing.** Zooming or changing typography no longer resets uncommitted text.
-- **Detection visibility after inpaint.** Kept old detection boxes and badges hidden when adding manual detections.
-- **Manual detection selection.** Preserved detection-to-layer links after Clean Only removes empty dialogue layers.
-- **Manual OCR visibility.** Prevented OCR text from covering uncleaned detection boxes.
-- **Selection context bar.** Restored the bar after closing an image and opening another.
-- **Selection auto-scroll.** Prevented the viewport from jumping when starting a lasso or rectangle selection.
+- **Font picker.** Keep filtered rows and resized panel dimensions up to date.
+- **Manual detection pipeline.** Preserve OCR and translations when adding detections before pipeline runs.
+- **Text edit layout.** Match wrapping and line spacing between canvas and text editor.
+- **PSD export.** Improve text layout; preserve rotation and export separate files per page.
+- **Image layers in projects.** Preserve imported layers and flag missing source images in exports.
+- **Text cursor visibility.** Keep the cursor visible when returning to text during editing.
+- **Auto-fit text layout.** Preserve fitted text boxes when zooming or refreshing the canvas.
+- **Selected text sizing.** Apply font-size changes to selected text while editing.
+- **Rich-text editing.** Prevent typography changes from corrupting selected text layout.
+- **ONNX graph cache.** Rebuild optimized graphs when model, runtime, provider, settings, or outputs change.
+- **Undo while editing.** Apply undo and redo to text edits before earlier canvas changes.
+- **Text draft preservation.** Keep uncommitted text when zooming or changing typography.
+- **Detection visibility after inpaint.** Hide old detection boxes and badges when adding manual detections.
+- **Manual detection selection.** Preserve detection links after Clean Only removes empty dialogue layers.
+- **Manual OCR visibility.** Keep OCR text from covering uncleaned detection boxes.
+- **Selection context bar.** Restore the bar after switching images.
+- **Selection auto-scroll.** Prevent viewport jumps when starting lasso or rectangle selections.
 
 ## [0.7.0] - 04-12-2026
 

@@ -172,9 +172,9 @@ class Flux2Klein4BModel:
         if not self.is_ready():
             self.download()
         tokenizer, scheduler_config, (mean, var) = self._load_components()
-        prompt_file = Path(__file__).resolve().parents[3] / "prompts" / "generative-fill-default.md"
-        template = prompt_file.read_text(encoding="utf-8")
-        encoded_prompt = template.replace("{{prompt}}", prompt.strip())
+        from services.generative_fill.prompt import build_prompt
+
+        encoded_prompt = build_prompt(prompt)
         prompt_text = f"<|im_start|>user\n{encoded_prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
         encoded = tokenizer.encode(prompt_text, add_special_tokens=False)
         input_ids = np.asarray([encoded.ids], dtype=np.int64)
