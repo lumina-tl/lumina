@@ -24,10 +24,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Separated image format from output mode (Images/PDF/ZIP/CBZ), allowing ZIP/CBZ exports to contain PNG, JPG, or WebP pages.
-- Image exports use original name for single page and sequential numbered names for multiple pages.
+- **Export format and output mode.** Separated image format (PNG/JPG/WebP) from output mode (Images/PDF/ZIP/CBZ).
+- **Image export filenames.** Single-page exports keep the original file name; multi-page exports are numbered sequentially (01, 02, ...).
 - **Settings organization.** Grouped editing and model preferences into clearer categories, and expanded auto-save options only when enabled.
 - **Page reordering.** Page order now follows drag-and-drop changes and can be undone or redone.
+- **Detection layers.** Detections remain visible as Untitled dialogue layers for selection and reordering, including after Clean Only.
 
 ### Fixed
 

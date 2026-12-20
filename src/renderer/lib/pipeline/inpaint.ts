@@ -10,7 +10,6 @@ import { ui } from "../ui";
 import { history } from "../history";
 import { canvas } from "../canvas/index";
 import { invalidateComposite, getPageRasterSource } from "../canvas/render";
-import { pruneEmptyDialogueLayers } from "../canvas/detection/selection";
 import { sidebar } from "../sidebar";
 import { models } from "../models";
 import { log } from "../logger";
@@ -203,7 +202,6 @@ export const inpaint = {
       });
       page._pipelineInpaintDone = true;
       page._cleanOnlyProcessed = true;
-      pruneEmptyDialogueLayers(page);
       state._inpaintLoaded = true;
       page.showDetBoxes =
         storage.getItem(DET_BOXES_AFTER_INPAINT_KEY) === "true";

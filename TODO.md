@@ -123,10 +123,9 @@
 - [ ] add vertical type support
 - [x] optimize export to psd
 - [x] back to landing button
-- [ ] distort/perspective tool
 - [x] full pipeline leaves detections without text layers when a manual detection already has one
 - [x] eslint
-- [ ] bring back detection list
+- [x] bring back detection list
 - [ ] make generative fill mask draggable
 - [ ] healing brush tool
 - [ ] image properties panel

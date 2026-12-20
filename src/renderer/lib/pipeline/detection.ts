@@ -5,6 +5,7 @@ import { ui } from "../ui";
 import { history } from "../history";
 import { canvas } from "../canvas/index";
 import { sidebar } from "../sidebar";
+import { ensureDialogueLayers } from "../canvas/detection/selection";
 import { models } from "../models";
 import type { DetectResult, TextDetection } from "../../types";
 import { sortReadingOrder } from "../utils/reading-order";
@@ -36,11 +37,8 @@ function applyDetectionResult(page: Page, result: DetectResult): void {
   page._pipelineTranslationDone = false;
   page._pipelineInpaintDone = false;
 
-  // Drop stale dialogue layers on re-detect; OCR/Translate recreate them lazily
-  // via ensureDialogueLayerForTextIdx so Detect / Clean Only stay free of Untitled rows.
-  page.layers = page.layers.filter(
-    (layer) => layer.type !== "text-dialogue",
-  );
+  // Rebuild dialogue layers for current detections, retaining non-dialogue layers.
+  ensureDialogueLayers(page);
   page._selectedLayerId = null;
   page._expandedLayerId = null;
 }

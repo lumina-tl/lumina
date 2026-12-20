@@ -4,6 +4,7 @@ import * as i18n from "../i18n";
 import { ui } from "../ui";
 import { history, hydrateMaskImages, hydrateLayerImages } from "../history";
 import { hydrateCleanupCanvas } from "../canvas/tools/paint/shared";
+import { ensureDialogueLayers } from "../canvas/detection/selection";
 import { pendingCommit } from "../canvas/tools/paint/commit";
 import { canvas } from "../canvas/index";
 import * as pageImages from "./page-images";
@@ -558,6 +559,7 @@ export const project = {
         _panX: pd._panX,
         _panY: pd._panY,
       };
+      ensureDialogueLayers(page);
       if (isActive) {
         await pageImages.ensurePageImage(page);
         if (!page.image) continue;

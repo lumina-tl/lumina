@@ -76,6 +76,35 @@ export function dialogueLayerForTextIdx(
   return null;
 }
 
+/** Ensure every detection has a linked dialogue layer in detection order. */
+export function ensureDialogueLayers(page: Page): void {
+  const otherLayers = page.layers.filter((layer) => layer.type !== "text-dialogue");
+  const dialogueLayers = page.textDetections.map((detection, index) => {
+    const existing = dialogueLayerForTextIdx(page, index);
+    if (existing) {
+      existing.detectionId = detection.id;
+      return existing;
+    }
+    return {
+      id: "layer-dialogue-" + detection.id,
+      detectionId: detection.id,
+      type: "text-dialogue" as const,
+      bbox: { ...detection.bbox },
+      source: detection.text || "",
+      translation: detection.translated || "",
+      typography: Object.assign(
+        defaultTypography(),
+        loadGlobalTypography(),
+        detection.textColor ? { color: detection.textColor } : {},
+        typeof detection.textAngle === "number" ? { rotation: detection.textAngle } : {},
+      ),
+      visible: true,
+      opacity: 1,
+    };
+  });
+  page.layers = [...dialogueLayers, ...otherLayers];
+}
+
 /** Ensure every detection has a dialogue layer before OCR/Translate writes it. */
 export function ensureDialogueLayerForTextIdx(
   page: Page | null,
@@ -111,32 +140,6 @@ export function ensureDialogueLayerForTextIdx(
   return dialogueLayers[idx] ?? null;
 }
 
-/**
- * Remove empty text-dialogue placeholder layers after inpaint when no OCR/translation
- * text exists (e.g. Clean Only mode), keeping manual typesetting layer lists clean.
- */
-export function pruneEmptyDialogueLayers(page: Page): void {
-  const dialogues = page.layers.filter((l) => l.type === "text-dialogue");
-  if (dialogues.length === 0) return;
-  const allEmpty = dialogues.every(
-    (l) => !(l.source || "").trim() && !(l.translation || "").trim(),
-  );
-  if (!allEmpty) return;
-
-  const removedIds = new Set(dialogues.map((l) => l.id));
-  page.layers = page.layers.filter((l) => l.type !== "text-dialogue");
-  if (page._selectedLayerId && removedIds.has(page._selectedLayerId)) {
-    page._selectedLayerId = null;
-  }
-  if (page._expandedLayerId && removedIds.has(page._expandedLayerId)) {
-    page._expandedLayerId = null;
-  }
-  if (page._selectedLayerIds) {
-    page._selectedLayerIds = page._selectedLayerIds.filter(
-      (id) => !removedIds.has(id),
-    );
-  }
-}
 
 /**
  * After OCR (or re-OCR): park the typeset layer on the detection box that

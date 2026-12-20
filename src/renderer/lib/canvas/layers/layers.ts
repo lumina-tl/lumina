@@ -5,7 +5,7 @@ import { invalidateComposite } from "../render";
 import { sidebar } from "../../sidebar";
 import { history } from "../../history";
 import { tools } from "../../ui/tools";
-import { textIdxForLayerId, applyTextSelection } from "../detection/selection";
+import { textIdxForLayerId, applyTextSelection, ensureDialogueLayers } from "../detection/selection";
 import { reflowVerticalLayerBbox } from "../tools/text/vertical-reflow";
 import {
   getEditingShapeId,
@@ -484,6 +484,25 @@ canvas.moveLayerTo = function (id, insertAt): void {
     sidebar.render();
     history.snapshot();
     return;
+  }
+
+  if (layer.type === "text-dialogue") {
+    const fromDetection = textIdxForLayerId(page, id);
+    const targetLayer = page.layers[Math.max(0, Math.min(page.layers.length - 1, insertAt))];
+    const targetDetection = targetLayer?.type === "text-dialogue"
+      ? textIdxForLayerId(page, targetLayer.id)
+      : null;
+    if (fromDetection !== null && targetDetection !== null && fromDetection !== targetDetection) {
+      const detections = page.textDetections;
+      const [detection] = detections.splice(fromDetection, 1);
+      const destination = targetDetection > fromDetection ? targetDetection - 1 : targetDetection;
+      detections.splice(destination, 0, detection);
+      ensureDialogueLayers(page);
+      canvas.render();
+      sidebar.render();
+      history.snapshot();
+      return;
+    }
   }
 
   // Clamp the insertion point to the layer's type group — dialogue layers
