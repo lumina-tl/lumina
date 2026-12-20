@@ -88,7 +88,9 @@ async function handleExport(
         : ".png";
   let written = 0;
   const usedNames = new Set<string>();
-  for (const f of payload.files) {
+  const multiPage = payload.files.length > 1;
+  const width = Math.max(2, String(payload.files.length).length);
+  for (const [index, f] of payload.files.entries()) {
     const rawBase = path.basename(f.fileName, path.extname(f.fileName));
     const base =
       rawBase
@@ -96,9 +98,12 @@ async function handleExport(
         .replace(/[<>:"/\\|?*\x00-\x1f]/g, " ")
         .replace(/[. ]+$/g, "")
         .trim() || "page";
-    let outputName = base + ext;
+    const outputBase = multiPage
+      ? String(index + 1).padStart(width, "0")
+      : base;
+    let outputName = outputBase + ext;
     for (let suffix = 2; usedNames.has(outputName.toLowerCase()); suffix++) {
-      outputName = `${base} (${suffix})${ext}`;
+      outputName = `${outputBase} (${suffix})${ext}`;
     }
     usedNames.add(outputName.toLowerCase());
     fs.writeFileSync(path.join(dir, outputName), Buffer.from(f.data));

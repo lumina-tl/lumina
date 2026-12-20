@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import JSZip from "jszip";
@@ -73,6 +73,65 @@ describe("comic archive import", () => {
 
   it("rejects unsupported archive extensions", async () => {
     await expect(extractArchive("wrong.7z")).rejects.toThrow("Unsupported archive format");
+  });
+});
+
+describe("image export", () => {
+  it("uses sanitized original basename for a single PNG page", async () => {
+    const parentDir = await tempPath("single-dir");
+        await mkdir(parentDir);
+    vi.mocked(dialog.showOpenDialog).mockResolvedValue({ canceled: false, filePaths: [parentDir] });
+    const payload: ExportPayload = {
+      format: "png",
+      quality: 90,
+      folderName: "",
+      files: [{ fileName: "page.jpg", data: new Uint8Array([1]) }],
+    };
+
+    await exportImages({} as never, payload);
+
+    expect([...await readFile(path.join(parentDir, "page.png"))]).toEqual([1]);
+  });
+
+  it.each(["png", "jpg"] as const)("numbers multi-page %s exports in payload order", async (format) => {
+    const parentDir = await tempPath(`multi-${format}`);
+        await mkdir(parentDir);
+    vi.mocked(dialog.showOpenDialog).mockResolvedValue({ canceled: false, filePaths: [parentDir] });
+    const payload: ExportPayload = {
+      format,
+      quality: 90,
+      folderName: "",
+      files: [
+        { fileName: "source-a.jpg", data: new Uint8Array([1]) },
+        { fileName: "source-b.webp", data: new Uint8Array([2]) },
+      ],
+    };
+
+    await exportImages({} as never, payload);
+
+    const ext = format === "jpg" ? ".jpg" : ".png";
+    expect([...await readFile(path.join(parentDir, `01${ext}`))]).toEqual([1]);
+    expect([...await readFile(path.join(parentDir, `02${ext}`))]).toEqual([2]);
+  });
+
+  it("pads multi-page image numbering to page count width", async () => {
+    const parentDir = await tempPath("multi-100");
+        await mkdir(parentDir);
+    vi.mocked(dialog.showOpenDialog).mockResolvedValue({ canceled: false, filePaths: [parentDir] });
+    const payload: ExportPayload = {
+      format: "png",
+      quality: 90,
+      folderName: "",
+      files: Array.from({ length: 100 }, (_, index) => ({
+        fileName: `source-${index}.jpg`,
+        data: new Uint8Array([index % 256]),
+      })),
+    };
+
+    await exportImages({} as never, payload);
+
+    expect(await readFile(path.join(parentDir, "001.png"))).toBeTruthy();
+    expect([...await readFile(path.join(parentDir, "100.png"))]).toEqual([99]);
   });
 });
 

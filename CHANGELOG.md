@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Image exports use original name for single page and sequential numbered names for multiple pages.
 - **Settings organization.** Grouped editing and model preferences into clearer categories, and expanded auto-save options only when enabled.
 - **Page reordering.** Page order now follows drag-and-drop changes and can be undone or redone.
 
