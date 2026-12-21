@@ -18,6 +18,7 @@ import {
   hideFormatBar,
   notifyTyping,
   setFormatBarDim,
+  syncFormatBarFromSelection,
 } from "./format-bar";
 import { resolveSpans, adjustSpansOnTextChange } from "./spans";
 import { getTextWrapWidth } from "./font-fit";
@@ -246,6 +247,7 @@ export function removeEditor(commit: boolean): void {
   }
   // Back to uniform scale for free-transform.
   syncTransformerSelection();
+  syncFormatBarFromSelection();
 }
 
 /** True when the last pointer press (in stage coords) falls on the edited
@@ -439,7 +441,7 @@ export function startEdit(layerId: string): void {
   setEditor(ta);
   setEditingLayerId(layerId);
   syncEditorBox();
-  showFormatBar(layerId);
+  showFormatBar(layerId, { editing: true });
   // Recreate transformer with edit-mode keepRatio (reshape, not scale).
   syncTransformerSelection();
   ta.focus();

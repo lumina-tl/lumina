@@ -12,6 +12,8 @@ import type { PageLayer } from "../../../../types";
 
 let _bar: HTMLDivElement | null = null;
 let _lastLayerId: string | null = null;
+let _targetLayerId: string | null = null;
+let _editingMode = false;
 let _customOffset: { dx: number; dy: number } | null = null;
 let _flipBottom = false;
 let _typingTimer: number | null = null;
@@ -77,7 +79,9 @@ function _mkDivider(): HTMLDivElement {
   return d;
 }
 
-export function showFormatBar(layerId: string): void {
+export function showFormatBar(layerId: string, opts?: { editing?: boolean }): void {
+  _targetLayerId = layerId;
+  _editingMode = opts?.editing ?? false;
   const bar = _getBar();
   const page = state.getActivePage();
   if (!page) return;
@@ -124,7 +128,7 @@ export function showFormatBar(layerId: string): void {
       bar.style.left = `${curLeft}px`;
       bar.style.top = `${curTop}px`;
 
-      const id = getEditingLayerId();
+      const id = _targetLayerId ?? getEditingLayerId();
       const pActive = state.getActivePage();
       const targetLay = pActive?.layers.find((l) => l.id === id);
       if (targetLay) {
@@ -295,7 +299,7 @@ export function showFormatBar(layerId: string): void {
     },
     "Commit text (Enter)",
   );
-  bar.appendChild(doneBtn);
+  if (_editingMode) bar.appendChild(doneBtn);
 
   createIcons({ root: bar });
   updateFormatBarPosition();
@@ -353,7 +357,7 @@ export function updateFormatBar(layer: PageLayer): void {
 
 export function updateFormatBarPosition(): void {
   if (!_bar || _bar.style.display === "none") return;
-  const id = getEditingLayerId();
+  const id = _targetLayerId ?? getEditingLayerId();
   if (!id) return;
   const page = state.getActivePage();
   if (!page) return;
@@ -402,7 +406,31 @@ export function updateFormatBarPosition(): void {
   _bar.style.top = `${top}px`;
 }
 
+export function syncFormatBarFromSelection(): void {
+  if (_editingMode) return;
+  const page = state.getActivePage();
+  const ids = page?._selectedLayerIds?.length
+    ? page._selectedLayerIds
+    : page?._selectedLayerId ? [page._selectedLayerId] : [];
+  const layer = ids.length === 1
+    ? page?.layers.find((l) => l.id === ids[0])
+    : undefined;
+  if (!layer || !layer.visible || layer.locked ||
+      (layer.type !== "text-free" && layer.type !== "text-dialogue") ||
+      (state.activeTool !== "select" && state.activeTool !== "text")) {
+    hideFormatBar();
+    return;
+  }
+  if (_targetLayerId !== layer.id || _editingMode) showFormatBar(layer.id);
+  else {
+    updateFormatBar(layer);
+    updateFormatBarPosition();
+  }
+}
+
 export function hideFormatBar(): void {
+  _targetLayerId = null;
+  _editingMode = false;
   if (_bar) {
     _bar.style.display = "none";
     _bar.classList.remove("text-format-typing", "text-format-dim");

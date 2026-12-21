@@ -33,6 +33,7 @@ import {
   getTransformers,
 } from "./transformer";
 import { getEditor } from "./shared";
+import { syncFormatBarFromSelection } from "./format-bar";
 import {
   startEdit,
   refreshEditingState,
@@ -343,6 +344,7 @@ export function renderLayerTextNodes(): void {
           }
         }
         sidebar.render();
+        syncFormatBarFromSelection();
       });
       node.on("transformend", function () {
         // Multi-node transform is handled on the Transformer instance;
@@ -375,4 +377,5 @@ export function renderLayerTextNodes(): void {
   // Full render (zoom/pan) while editing must not show the committed text
   // as a "shadow" under the textarea — re-hide glyphs + re-sync the editor.
   refreshEditingState();
+  syncFormatBarFromSelection();
 }

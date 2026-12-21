@@ -8,6 +8,7 @@ import { sidebar } from "../../sidebar";
 import { groupRegistry } from "./group-registry";
 import { detBoxRect, layoutDetGroup } from "./groups";
 import { syncTransformerSelection } from "../tools/text/transformer";
+import { syncFormatBarFromSelection } from "../tools/text/format-bar";
 import {
   defaultTypography,
   loadGlobalTypography,
@@ -248,6 +249,7 @@ canvas.selectTextDetection = function (
     page._selectedLayerIds = [];
     page._expandedLayerId = null;
     applyTextSelection(null);
+    syncFormatBarFromSelection();
     if (sidebar && sidebar.render) sidebar.render();
     return;
   }
@@ -406,6 +408,7 @@ canvas.onToolChange = function (tool: string): void {
   if (tTransformer && !canSelect) tTransformer.nodes([]);
   // Re-render so layer text nodes pick up the right interactivity mode
   canvas.render();
+  syncFormatBarFromSelection();
   // Konva may have left a stale inline resize cursor on stage.content from a
   // previous transformer drag — clear it so the new tool's cursor applies.
   const stage = canvas.getStage();

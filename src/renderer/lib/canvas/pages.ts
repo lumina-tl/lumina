@@ -16,6 +16,8 @@ import { contextMenu } from "../ui/context-menu";
 import { models } from "../models";
 import type { Page } from "../../types";
 import { reorderPage } from "./page-order";
+import { removeEditor } from "./tools/text/editor";
+import { hideFormatBar } from "./tools/text/format-bar";
 
 /* ── Drag-and-drop reorder state ── */
 let _dragIdx: number | null = null;
@@ -260,6 +262,8 @@ export function setRendererImport(
 
 /** Switch active page by index */
 canvas.switchPage = async function (idx: number): Promise<void> {
+  removeEditor(true);
+  hideFormatBar();
   canvas._clearGroups();
   state.setActivePage(idx);
   invalidateComposite(state.pages[idx]?.fileName ?? null);
