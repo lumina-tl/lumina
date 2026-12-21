@@ -11,6 +11,7 @@ import fs from "fs";
 import path from "path";
 import electron from "electron";
 import { fileURLToPath } from "url";
+import { buildStyles } from "./build-styles.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const rawArgs = process.argv.slice(2);
@@ -60,11 +61,11 @@ if (!WATCH) {
       );
     }
     if (which === "all" || which === "styles") {
-      fs.cpSync(
-        path.join(SRC_RENDERER, "styles"),
-        path.join(DST_RENDERER, "styles"),
-        { recursive: true },
-      );
+      try {
+        buildStyles();
+      } catch (error) {
+        console.error("[dev] Failed to build renderer styles:", error);
+      }
     }
     if (which === "all" || which === "i18n") {
       fs.cpSync(
