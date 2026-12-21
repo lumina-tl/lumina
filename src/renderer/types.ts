@@ -303,6 +303,7 @@ export interface Page {
   backgroundVisible: boolean;
   _selectedTextIdx: number | null;
   _selectedTextIndices?: number[];
+  _selectedFromDetection?: boolean;
   /** Selected layer id in the unified layer model */
   _selectedLayerId: string | null;
   _selectedLayerIds?: string[];

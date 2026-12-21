@@ -356,6 +356,7 @@ export function startEdit(layerId: string): void {
   }
   // Re-assert selection on the edited box — onToolChange() cleared
   // _selectedLayerId when switching to the text tool, so re-attach here.
+  page._selectedFromDetection = false;
   page._selectedLayerId = layerId;
   const tr = getTransformer();
   if (tr && node) {

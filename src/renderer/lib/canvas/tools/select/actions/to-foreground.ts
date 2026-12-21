@@ -150,6 +150,7 @@ export async function toForeground(): Promise<void> {
     }
 
     page.layers.splice(insertIdx, 0, newLayer);
+    page._selectedFromDetection = false;
     page._selectedLayerId = newLayer.id;
     page._selectedLayerIds = [newLayer.id];
     createdCount++;

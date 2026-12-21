@@ -247,6 +247,7 @@ canvas.selectTextDetection = function (
     page._selectedTextIndices = [];
     page._selectedLayerId = null;
     page._selectedLayerIds = [];
+    page._selectedFromDetection = false;
     page._expandedLayerId = null;
     applyTextSelection(null);
     syncFormatBarFromSelection();
@@ -290,8 +291,10 @@ canvas.selectTextDetection = function (
   });
   page._selectedLayerIds = lids;
   page._selectedLayerId = lids.length > 0 ? lids[lids.length - 1] : null;
+  page._selectedFromDetection = indices.length > 0;
 
   applyTextSelection(page._selectedTextIdx);
+  syncFormatBarFromSelection();
   if (sidebar && sidebar.render) sidebar.render();
 };
 
@@ -312,8 +315,10 @@ canvas.selectMultipleTextDetections = function (indices: number[]): void {
   });
   page._selectedLayerIds = lids;
   page._selectedLayerId = lids.length > 0 ? lids[lids.length - 1] : null;
+  page._selectedFromDetection = unique.length > 0;
 
   applyTextSelection(page._selectedTextIdx);
+  syncFormatBarFromSelection();
   if (sidebar && sidebar.render) sidebar.render();
 };
 

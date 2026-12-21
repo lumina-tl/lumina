@@ -251,6 +251,7 @@ export function renderLayerTextNodes(): void {
           // Select without canvas.selectLayer() so canvas.render() doesn't
           // destroy this Konva.Group mid-drag.
           if (page) {
+            page._selectedFromDetection = false;
             page._selectedLayerIds = [lay.id];
             page._selectedLayerId = lay.id;
             page._expandedLayerId = null;

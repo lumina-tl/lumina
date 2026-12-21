@@ -133,3 +133,6 @@
 - [ ] image properties panel
 - [ ] warp tool
 - [ ] testing and hunt another bugs
+format bar malah muncul pas resize detection box, select detection object juga pas ganti ke text tool
+format bar cuma muncul pas select di canvas, di layer gausah
+layout/wrap masih ancur kalo corner resize, karena box masih ada space kosong buat wrap, kalo gaada space ga ancur

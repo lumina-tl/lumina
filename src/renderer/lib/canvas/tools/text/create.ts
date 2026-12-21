@@ -28,6 +28,7 @@ export function createLayer(
     opacity: 1,
   };
   page.layers.push(layer);
+  page._selectedFromDetection = false;
   page._selectedLayerId = layer.id;
   page._expandedLayerId = null;
   return layer;
