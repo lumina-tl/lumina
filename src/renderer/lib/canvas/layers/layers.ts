@@ -488,25 +488,33 @@ canvas.moveLayerTo = function (id, insertAt): void {
 
   if (layer.type === "text-dialogue") {
     const fromDetection = textIdxForLayerId(page, id);
-    const targetLayer = page.layers[Math.max(0, Math.min(page.layers.length - 1, insertAt))];
-    const targetDetection = targetLayer?.type === "text-dialogue"
-      ? textIdxForLayerId(page, targetLayer.id)
-      : null;
-    if (fromDetection !== null && targetDetection !== null && fromDetection !== targetDetection) {
-      const detections = page.textDetections;
-      const [detection] = detections.splice(fromDetection, 1);
-      const destination = targetDetection > fromDetection ? targetDetection - 1 : targetDetection;
-      detections.splice(destination, 0, detection);
-      ensureDialogueLayers(page);
-      canvas.render();
-      sidebar.render();
-      history.snapshot();
-      return;
+    if (fromDetection === null) return;
+    const clampedInsertAt = Math.max(0, Math.min(page.layers.length, insertAt));
+    const targetSlot = page.layers
+      .slice(0, clampedInsertAt)
+      .filter((item) => item.type === "text-dialogue").length;
+    const destination =
+      targetSlot > fromDetection ? targetSlot - 1 : targetSlot;
+    if (destination === fromDetection) return;
+    const [detection] = page.textDetections.splice(fromDetection, 1);
+    page.textDetections.splice(destination, 0, detection);
+    ensureDialogueLayers(page);
+    if (page._selectedLayerIds?.length) {
+      page._selectedTextIndices = page._selectedLayerIds
+        .map((lid) => textIdxForLayerId(page, lid))
+        .filter((idx): idx is number => idx !== null);
     }
+    if (page._selectedLayerId) {
+      const syncedIdx = textIdxForLayerId(page, page._selectedLayerId);
+      if (syncedIdx !== null) page._selectedTextIdx = syncedIdx;
+    }
+    canvas.render();
+    sidebar.render();
+    history.snapshot();
+    return;
   }
 
-  // Clamp the insertion point to the layer's type group — dialogue layers
-  // must stay ahead of free-text layers (parallel detection index).
+  // Clamp the insertion point to the layer's type group.
   let groupStart = -1;
   let groupEnd = -1;
   page.layers.forEach(function (l, i) {
@@ -523,14 +531,6 @@ canvas.moveLayerTo = function (id, insertAt): void {
   const insert = from < to ? to - 1 : to;
   page.layers.splice(insert, 0, layer);
 
-  // Mirror reorder in the parallel detection model
-  if (layer.type === "text-dialogue") {
-    const dets = page.textDetections;
-    if (from < dets.length && insert < dets.length) {
-      const det = dets.splice(from, 1)[0];
-      dets.splice(insert, 0, det);
-    }
-  }
   canvas.render();
   sidebar.render();
   history.snapshot();
