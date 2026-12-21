@@ -52,6 +52,14 @@ export function getPsdSavePath(): string | null {
   return _psdSavePath;
 }
 
+/** Ensure a project or PSD path ends with the requested extension without stripping dotted names. */
+export function withProjectExtension(
+  filePath: string,
+  extension: "lmi" | "psd",
+): string {
+  return `${filePath.replace(/\.(?:lmi|psd)$/i, "")}.${extension}`;
+}
+
 /** Notify the UI without changing state (e.g. after page count changes) */
 export function notifyDirtyUI(): void {
   _listener?.();

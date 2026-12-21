@@ -298,7 +298,6 @@ function buildPageLayers(
         const rotation = lay.typography?.rotation || 0;
         const rendered = renderRotatedLayer(
           (ctx) => {
-            ctx.translate(pad, pad);
             const p2d = new Path2D(pathData);
             if (st?.fill) {
               ctx.fillStyle = st.fill;
