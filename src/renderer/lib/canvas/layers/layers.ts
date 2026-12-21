@@ -203,11 +203,12 @@ function _findLayer(
 
 canvas.selectLayer = function (
   id,
-  opts?: { toggle?: boolean; range?: boolean },
+  opts?: { toggle?: boolean; range?: boolean; origin?: "canvas" | "sidebar" },
 ): void {
   const page = state.getActivePage();
   if (!page) return;
   page._selectedFromDetection = false;
+  page._selectedFromSidebar = opts?.origin === "sidebar";
 
   if (id === null) {
     page._selectedLayerId = null;
@@ -282,6 +283,7 @@ canvas.selectMultipleLayers = function (ids: string[]): void {
     page.layers.some((l) => l.id === id),
   );
   page._selectedFromDetection = false;
+  page._selectedFromSidebar = false;
   page._selectedLayerIds = validIds;
   page._selectedLayerId =
     validIds.length > 0 ? validIds[validIds.length - 1] : null;
