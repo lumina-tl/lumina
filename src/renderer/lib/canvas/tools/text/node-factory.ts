@@ -196,12 +196,9 @@ export function makeNode(layer: PageLayer, text: string): Konva.Group {
   // rendered font size, causing Konva's own wrapping to shift on zoom).
   // Manual/resized text boxes use the full box width; only initial auto-fit
   // uses the preset bubble ratio.
-  const maxW = getTextWrapWidth(
-    layer.bbox.w,
-    layer.bbox.h,
-    text,
-    wasAutoFit,
-  );
+  const maxW =
+    layer.wrapWidth ??
+    getTextWrapWidth(layer.bbox.w, layer.bbox.h, text, wasAutoFit);
   const wrappedLines = wordWrap(text, imgFontSize, typo, maxW);
   const wrappedText = wrappedLines.join("\n");
 

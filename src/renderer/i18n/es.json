@@ -505,6 +505,7 @@
   "type.styles.italic": "Cursiva",
   "type.searchFont": "Buscar fuentes…",
   "type.autoFit": "Ajustar automáticamente",
+  "type.fitBox": "Ajustar cuadro al texto",
   "type.collapse": "Contraer",
   "type.expand": "Expandir",
   "type.rotation": "Rotación",

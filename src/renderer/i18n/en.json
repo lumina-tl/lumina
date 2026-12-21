@@ -453,6 +453,7 @@
   "type.styles.italic": "Italic",
   "type.searchFont": "Search fonts…",
   "type.autoFit": "Auto-fit",
+  "type.fitBox": "Fit box to text",
   "type.collapse": "Collapse",
   "type.expand": "Expand",
   "type.rotation": "Rotation",

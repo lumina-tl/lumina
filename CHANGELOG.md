@@ -9,7 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Perspective transform (preview).** Transform text, image, and shape layers with draggable corner handles.
+- **Fit box to text.** Fit text layer boxes with one click.
+- **Perspective transform (preview).** Transform layers with corner handles.
 - **Clone Stamp tool.** Sample and paint image details onto the Cleanup layer.
 - **Rename layers.** Assign custom names to text, image, and shape layers.
 - **Layer context menu.** Duplicate, lock, hide, delete, re-translate, or relink layers.

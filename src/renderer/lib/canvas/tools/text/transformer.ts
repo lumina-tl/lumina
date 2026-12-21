@@ -180,6 +180,7 @@ export function commitNodesTransform(
     lay.bbox.x = p.x;
     lay.bbox.y = p.y;
     if (resizeTarget && lay.type !== "image") {
+      if (!pureRotate) delete lay.wrapWidth;
       if (editing || sideAnchor) {
         // Editing and side handles reshape the box without scaling the type.
         lay.bbox.w = Math.max(8, Math.round((resizeTarget.width() * sx) / sr));

@@ -52,9 +52,11 @@ export function mapLayerToPsdText(
 
   const chars = text.replace(/[\s\n]/g, "").length;
   const preset = selectPreset(bbox.w, bbox.h, chars);
-  const maxW = wasAutoFit
-    ? bbox.w * preset.widthUsageRatio
-    : Math.max(4, bbox.w * 0.98);
+  const maxW =
+    layer.wrapWidth ??
+    (wasAutoFit
+      ? bbox.w * preset.widthUsageRatio
+      : Math.max(4, bbox.w * 0.98));
   const lines = wordWrap(text, fontSize, t, maxW);
   const wrapped = lines.join("\r");
   const lineHeight = fontSize * (layer.spans?.length ? 1.25 : 1);

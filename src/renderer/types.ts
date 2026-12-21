@@ -214,6 +214,8 @@ export interface PageLayer {
   /** Result of the last auto-fit — drives the "needs review" badge */
   fitStatus?: "ok" | "overflow-tolerated" | "forced-minimum";
   autoFit?: boolean;
+  /** Wrap width preserved after fitting the box to text (image-space px) */
+  wrapWidth?: number;
   /** Character-level style overrides (multi-color, multi-font) */
   spans?: TextStyleSpan[];
   mirror?: "horizontal" | "vertical";

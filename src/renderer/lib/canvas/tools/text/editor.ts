@@ -92,12 +92,9 @@ function syncEditorContentWidth(
   if (!(content instanceof HTMLElement)) return;
   const sr = canvas.getScaleRatio();
   const autoFit = lay.autoFit ?? lay.typography.fontSize === null;
-  const width = getTextWrapWidth(
-    lay.bbox.w,
-    lay.bbox.h,
-    text,
-    autoFit,
-  ) * sr;
+  const width =
+    (lay.wrapWidth ??
+      getTextWrapWidth(lay.bbox.w, lay.bbox.h, text, autoFit)) * sr;
   content.style.width = `${width}px`;
   content.style.maxWidth = "100%";
   content.style.alignSelf =

@@ -1,5 +1,8 @@
 /** Floating formatting toolbar above active in-place text editor. */
 import { canvas } from "../../index";
+import { history } from "../../../history";
+import { sidebar } from "../../../sidebar";
+import { fitBoxToText } from "./box-fit";
 import { state } from "../../../state";
 import { imgToStage, getEditingLayerId } from "./shared";
 import { typeSection } from "../../../sidebar/type-section/index";
@@ -288,6 +291,21 @@ export function showFormatBar(layerId: string, opts?: { editing?: boolean }): vo
     bar.appendChild(btn);
   }
 
+  bar.appendChild(_mkDivider());
+
+  const fitBtn = _mkBtn("shrink", "", () => {
+    const id = _targetLayerId ?? getEditingLayerId();
+    const activePage = state.getActivePage();
+    const target = activePage?.layers.find((item) => item.id === id);
+    if (target && (target.type === "text-free" || target.type === "text-dialogue") && fitBoxToText(target)) {
+      canvas.render();
+      history.snapshot();
+      sidebar.render();
+      updateFormatBarPosition();
+    }
+  }, i18n.t("type.fitBox"));
+  fitBtn.id = "format-fit-box-btn";
+  bar.appendChild(fitBtn);
   bar.appendChild(_mkDivider());
 
   // 7. Done commit button
