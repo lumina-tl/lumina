@@ -6,9 +6,14 @@ import { sidebar } from "../../../sidebar";
 import { history } from "../../../history";
 import { layerTextNodes, stageToImg, getEditingLayerId } from "./shared";
 import { isEditingShapePath } from "../pen/direct-select";
+import { accumulateAltIntent, scaleTextSize, shouldPreserveTextLayout } from "./transform-intent";
+import { previewEditorTransform } from "./editor";
+import { getTextWrapWidth } from "./font-fit";
 
 let _textTransformers: Konva.Transformer[] = [];
 const transformAnchors = new WeakMap<Konva.Group, string>();
+const transformAlt = new WeakMap<Konva.Group, boolean>();
+
 
 export function getTransformer(): Konva.Transformer | null {
   return _textTransformers[0] || null;
@@ -23,11 +28,10 @@ export function resetTransformer(): void {
   _textTransformers = [];
 }
 
-function createTextTransformer(node: Konva.Group): Konva.Transformer {
-  const editingId = getEditingLayerId();
+export function createTextTransformer(node: Konva.Group): Konva.Transformer {
   const nodeId = node.getAttr("layerId") as string;
   // Corner anchors keep the text layout proportional; side anchors reshape one axis.
-  const keepRatio = editingId !== nodeId;
+  const keepRatio = true;
   const tr = new Konva.Transformer({
     nodes: [node],
     rotateEnabled: false,
@@ -55,10 +59,19 @@ function createTextTransformer(node: Konva.Group): Konva.Transformer {
   });
   tr.on("transformstart", function () {
     transformAnchors.set(node, tr.getActiveAnchor() || "");
+    transformAlt.set(node, false);
+  });
+  tr.on("transform", function (e) {
+    const altKey = !!(e.evt as MouseEvent | undefined)?.altKey;
+    transformAlt.set(node, accumulateAltIntent(transformAlt.get(node) ?? false, altKey));
+    if (getEditingLayerId() === nodeId) {
+      previewEditorTransform(node, transformAnchors.get(node) || "");
+    }
   });
   tr.on("transformend", function () {
-    commitNodesTransform([node], transformAnchors.get(node));
+    commitNodesTransform([node], transformAnchors.get(node), transformAlt.get(node));
     transformAnchors.delete(node);
+    transformAlt.delete(node);
   });
   return tr;
 }
@@ -131,12 +144,26 @@ function normalizeRotation(deg: number): number {
 export function commitNodesTransform(
   nodes: Konva.Group[],
   anchor?: string,
+  altKey = false,
 ): void {
   const page = state.getActivePage();
   if (!page || !nodes.length) return;
   const sr = canvas.getScaleRatio();
+  const changedNodes = nodes.filter((node) => {
+    const id = node.getAttr("layerId") as string;
+    const lay = page.layers.find((l) => l.id === id);
+    if (!lay) return false;
+    const sx = node.scaleX();
+    const sy = node.scaleY();
+    const rot = normalizeRotation(node.rotation() || 0);
+    const p = stageToImg(node.x(), node.y());
+    return !(Math.abs(sx - 1) < 0.001 && Math.abs(sy - 1) < 0.001 &&
+      rot === normalizeRotation(lay.bbox.rotation || 0) &&
+      p.x === lay.bbox.x && p.y === lay.bbox.y);
+  });
+  if (!changedNodes.length) return;
 
-  for (const node of nodes) {
+  for (const node of changedNodes) {
     const id = node.getAttr("layerId") as string;
     const lay = page.layers.find(function (l) {
       return l.id === id;
@@ -158,15 +185,16 @@ export function commitNodesTransform(
       anchor === "bottom-center" ||
       (anchor === undefined && Math.abs(sx - 1) < 0.001 && Math.abs(sy - 1) >= 0.001);
     const sideAnchor = horizontalAnchor || verticalAnchor;
-    // Side anchors resize a single axis; corners retain uniform scaling.
+    // Side anchors resize a single axis; corners use Konva's dominant drag axis.
     const k = pureRotate
       ? 1
       : sideAnchor
         ? horizontalAnchor
           ? Math.abs(sx)
           : Math.abs(sy)
-        : (Math.abs(sx) + Math.abs(sy)) / 2;
-
+        : Math.abs(sx) >= Math.abs(sy)
+          ? Math.abs(sx)
+          : Math.abs(sy);
     const rect = node.findOne<Konva.Rect>(".layer-text-box");
     const resizeTarget =
       rect ?? node.findOne<Konva.Image>(".layer-image-content");
@@ -180,13 +208,34 @@ export function commitNodesTransform(
     lay.bbox.x = p.x;
     lay.bbox.y = p.y;
     if (resizeTarget && lay.type !== "image") {
-      if (!pureRotate) delete lay.wrapWidth;
-      if (editing || sideAnchor) {
-        // Editing and side handles reshape the box without scaling the type.
+      const isTextLayer = lay.type === "text-free" || lay.type === "text-dialogue";
+      const preserveLayout = shouldPreserveTextLayout(
+        pureRotate,
+        isTextLayer,
+        sideAnchor,
+        editing,
+        altKey,
+      );
+      if (!pureRotate) {
+        if (editing && !sideAnchor) {
+          const text = lay.translation || lay.source || "";
+          const width = lay.wrapWidth ?? getTextWrapWidth(oldW, oldH, text, lay.autoFit ?? lay.typography.fontSize === null);
+          lay.wrapWidth = width * k;
+        } else {
+          delete lay.wrapWidth;
+        }
+      }
+      if (preserveLayout && !editing) {
+        const glyphs = node.findOne<Konva.Text>('.layer-text-glyphs');
+        const rendered = glyphs?.text();
+        if (rendered !== undefined) lay.layoutLines = rendered.split("\n");
+      }
+      if (sideAnchor) {
+        // Side handles reshape the box without scaling the type.
         lay.bbox.w = Math.max(8, Math.round((resizeTarget.width() * sx) / sr));
         lay.bbox.h = Math.max(8, Math.round((resizeTarget.height() * sy) / sr));
       } else {
-        // Corner handles scale the box uniformly to preserve the layout.
+        // Corner handles scale original bounds uniformly, independent of bbox distortion.
         lay.bbox.w = Math.max(8, Math.round(oldW * k));
         lay.bbox.h = Math.max(8, Math.round(oldH * k));
       }
@@ -194,6 +243,12 @@ export function commitNodesTransform(
       // Images keep Konva's per-axis scale (side handles change one side).
       lay.bbox.w = Math.max(8, Math.round((resizeTarget.width() * sx) / sr));
       lay.bbox.h = Math.max(8, Math.round((resizeTarget.height() * sy) / sr));
+    }
+    const isTextLayer =
+      lay.type === "text-free" || lay.type === "text-dialogue";
+    const altSideResize = sideAnchor && altKey;
+    if (isTextLayer && sideAnchor && !altSideResize) {
+      delete lay.layoutLines;
     }
     lay.bbox.rotation = rot;
     lay.typography.rotation = rot;
@@ -213,16 +268,11 @@ export function commitNodesTransform(
       });
     }
 
-    // Outside edit mode only: scale type with the box (Photoshop free-transform).
-    const isTextLayer =
-      lay.type === "text-free" || lay.type === "text-dialogue";
-    if (!pureRotate && !editing && !sideAnchor && isTextLayer && k !== 1) {
+    // Corner handles scale type along with the box.
+    if (!pureRotate && !sideAnchor && isTextLayer && k !== 1) {
       if (lay.typography.fontSize !== null) {
         // 1-decimal keeps small drags from rounding the layout away.
-        lay.typography.fontSize = Math.max(
-          4,
-          Math.round(lay.typography.fontSize * k * 10) / 10,
-        );
+        lay.typography.fontSize = scaleTextSize(lay.typography.fontSize, k);
       }
       if (lay.typography.strokeWidth > 0) {
         lay.typography.strokeWidth = Math.max(
@@ -235,7 +285,7 @@ export function commitNodesTransform(
           s.fontSize != null
             ? {
                 ...s,
-                fontSize: Math.max(4, Math.round(s.fontSize * k * 10) / 10),
+                fontSize: scaleTextSize(s.fontSize, k),
               }
             : s,
         );
@@ -252,5 +302,5 @@ export function commitNodesTransform(
 
 /** Commit a transform back to the layer model */
 export function onNodeTransformEnd(node: Konva.Group): void {
-  commitNodesTransform([node]);
+  commitNodesTransform([node], transformAnchors.get(node), transformAlt.get(node));
 }

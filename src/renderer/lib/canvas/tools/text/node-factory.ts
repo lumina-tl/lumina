@@ -199,7 +199,7 @@ export function makeNode(layer: PageLayer, text: string): Konva.Group {
   const maxW =
     layer.wrapWidth ??
     getTextWrapWidth(layer.bbox.w, layer.bbox.h, text, wasAutoFit);
-  const wrappedLines = wordWrap(text, imgFontSize, typo, maxW);
+  const wrappedLines = layer.layoutLines ?? wordWrap(text, imgFontSize, typo, maxW);
   const wrappedText = wrappedLines.join("\n");
 
   // Group + Rect + Text — mirrors the detection-group pattern so the
