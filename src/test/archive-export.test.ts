@@ -26,6 +26,7 @@ vi.mock("../main/library/pdf", () => ({ pdfWrite: vi.fn() }));
 
 const { dialog } = await import("electron");
 const { exportImages } = await import("../main/library/export");
+const { listImages } = await import("../main/library/imports");
 
 async function tempPath(name: string): Promise<string> {
   const dir = await mkdtemp(path.join(os.tmpdir(), "lumina-test-"));
@@ -73,6 +74,39 @@ describe("comic archive import", () => {
 
   it("rejects unsupported archive extensions", async () => {
     await expect(extractArchive("wrong.7z")).rejects.toThrow("Unsupported archive format");
+  });
+
+  it("ignores macOS __MACOSX metadata and AppleDouble files and normalizes Windows paths", async () => {
+    const archivePath = await tempPath("macos.cbz");
+    const zip = new JSZip();
+    zip.file("__MACOSX/._01.png", "appledouble");
+    zip.file("__MACOSX/chapter1/02.jpg", "metadata");
+    zip.file("chapter1/._03.webp", "appledouble");
+    zip.file("chapter1\\01.png", "one");
+    zip.file("chapter1/02.jpg", "two");
+    await writeFile(archivePath, await zip.generateAsync({ type: "nodebuffer" }));
+
+    const paths = await extractArchive(archivePath);
+
+    expect(await Promise.all(paths.map((p) => readFile(p, "utf8")))).toEqual(["one", "two"]);
+    expect(paths.map((p) => path.basename(p))).toEqual([
+      "00001-01.png",
+      "00002-02.jpg",
+    ]);
+  });
+
+  it("ignores macOS __MACOSX folders and AppleDouble files during folder import", async () => {
+    const rootDir = await tempPath("folder-import");
+    await mkdir(path.join(rootDir, "__MACOSX"), { recursive: true });
+    await mkdir(path.join(rootDir, "ch1"), { recursive: true });
+    await writeFile(path.join(rootDir, "__MACOSX", "._1.png"), "appledouble");
+    await writeFile(path.join(rootDir, "ch1", "._2.jpg"), "appledouble");
+    await writeFile(path.join(rootDir, "ch1", "10.png"), "ten");
+    await writeFile(path.join(rootDir, "ch1", "2.jpg"), "two");
+
+    const paths = await listImages(rootDir);
+
+    expect(paths.map((p) => path.basename(p))).toEqual(["2.jpg", "10.png"]);
   });
 });
 

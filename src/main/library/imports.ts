@@ -13,13 +13,14 @@ const PAGE_IMPORT_FILTERS = [
   { name: "Images and comic archives", extensions: [...IMAGE_EXTENSIONS, "zip", "cbz", "rar"] },
 ];
 
-async function listImages(folder: string): Promise<string[]> {
+export async function listImages(folder: string): Promise<string[]> {
   const folders = [folder];
   const files: string[] = [];
   while (folders.length > 0) {
     const current = folders.pop() as string;
     const entries = await readdir(current, { withFileTypes: true });
     for (const entry of entries) {
+      if (entry.name === "__MACOSX" || entry.name.startsWith("._")) continue;
       const entryPath = path.join(current, entry.name);
       if (entry.isDirectory()) {
         folders.push(entryPath);
