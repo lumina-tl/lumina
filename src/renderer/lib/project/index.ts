@@ -23,6 +23,7 @@ import {
   setPsdSaveMode,
   getPsdSavePath,
   setPsdSavePath,
+  withProjectExtension,
 } from "./dirty";
 import type {
   Page,
@@ -37,12 +38,6 @@ function _basename(p: string): string {
 function _dirname(p: string): string {
   const separator = Math.max(p.lastIndexOf("/"), p.lastIndexOf("\\"));
   return separator > 0 ? p.slice(0, separator) : p;
-}
-
-function _withExtension(filePath: string, extension: "lmi" | "psd"): string {
-  return /\.[^./\\]+$/.test(filePath)
-    ? filePath.replace(/\.[^./\\]+$/, `.${extension}`)
-    : `${filePath}.${extension}`;
 }
 
 async function chooseSaveTarget(
@@ -121,11 +116,11 @@ async function chooseSaveTarget(
   }
   const dlg = await window.lumina.showSaveDialog({
     format: extension,
-    defaultPath: _withExtension(previousFile, extension),
+    defaultPath: withProjectExtension(previousFile, extension),
   });
   if (dlg.canceled || !dlg.filePath) return null;
   return {
-    path: _withExtension(dlg.filePath, extension),
+    path: withProjectExtension(dlg.filePath, extension),
     mode,
   };
 }
@@ -364,10 +359,10 @@ export const project = {
           defaultPath: "project.lmi",
         });
         if (target.canceled || !target.filePath) return false;
-        savePath = _withExtension(target.filePath, "lmi");
+        savePath = withProjectExtension(target.filePath, "lmi");
       }
 
-      savePath = _withExtension(savePath, "lmi");
+      savePath = withProjectExtension(savePath, "lmi");
       const thumbnail = await captureViewportThumbnail();
       const res = await window.lumina.saveProject(
         buildPayload(savePath, thumbnail),
