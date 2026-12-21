@@ -433,7 +433,7 @@ export function syncFormatBarFromSelection(): void {
   const layer = ids.length === 1
     ? page?.layers.find((l) => l.id === ids[0])
     : undefined;
-  if (!layer || !layer.visible || layer.locked ||
+  if (page?._selectedFromDetection || !layer || !layer.visible || layer.locked ||
       (layer.type !== "text-free" && layer.type !== "text-dialogue") ||
       (state.activeTool !== "select" && state.activeTool !== "text")) {
     hideFormatBar();

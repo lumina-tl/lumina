@@ -395,6 +395,7 @@ export const history = {
       snap._selectedLayerIds ||
       (snap._selectedLayerId ? [snap._selectedLayerId] : []);
     const filteredLayerIds = rawLayerIds.filter((id) => validLayerIds.has(id));
+    page._selectedFromDetection = false;
     page._selectedLayerIds = filteredLayerIds;
     page._selectedLayerId =
       filteredLayerIds.length > 0

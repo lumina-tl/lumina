@@ -3,7 +3,8 @@ import { state } from "../../state";
 import { canvas } from "../index";
 import { sidebar } from "../../sidebar";
 import { history } from "../../history";
-import { dialogueLayerForTextIdx } from "./selection";
+import { dialogueLayerForTextIdx, layerIdForTextIdx, textIdxForLayerId } from "./selection";
+import { syncFormatBarFromSelection } from "../tools/text/format-bar";
 
 // Deletion splices the array and re-renders: badge numbers (T1, B2, ...) are
 // derived from array index, so they renumber automatically.
@@ -15,27 +16,62 @@ canvas.deleteTextDetection = function (idx: number): void {
   page._pipelineOcrDone = false;
   page._pipelineTranslationDone = false;
   page._pipelineInpaintDone = false;
+  // Resolve before splice; detection indices shift after removal.
+  const layer = dialogueLayerForTextIdx(page, idx);
+  const selectedFromDetection = page._selectedFromDetection === true;
   page.textDetections.splice(idx, 1);
   // Mirror deletion into the unified layer model
-  const layer = dialogueLayerForTextIdx(page, idx);
   if (layer) {
     const lIdx = page.layers.indexOf(layer);
     if (lIdx >= 0) page.layers.splice(lIdx, 1);
-    if (page._selectedLayerId === layer.id) page._selectedLayerId = null;
     if (page._expandedLayerId === layer.id) page._expandedLayerId = null;
     if (page._selectedLayerIds) {
       page._selectedLayerIds = page._selectedLayerIds.filter((x) => x !== layer.id);
     }
   }
-  if (page._selectedTextIdx === idx) {
+  if (layer && page._selectedLayerId === layer.id) page._selectedLayerId = null;
+  if (page._selectedLayerId === null && page._selectedLayerIds?.length) {
+    page._selectedLayerId = page._selectedLayerIds[page._selectedLayerIds.length - 1];
+  }
+  if (page._selectedLayerIds?.length === 0) page._selectedLayerId = null;
+  if (selectedFromDetection) page._selectedFromDetection = (page._selectedLayerIds?.length ?? 0) > 0;
+  if (page._selectedTextIndices !== undefined) {
+    page._selectedTextIndices = page._selectedTextIndices
+      .filter((x) => x !== idx)
+      .map((x) => (x > idx ? x - 1 : x))
+      .filter((x) => x >= 0 && x < page.textDetections.length);
+    if (page._selectedTextIndices.length === 0) {
+      page._selectedTextIdx = null;
+    } else if (
+      page._selectedTextIdx === idx ||
+      page._selectedTextIdx === null ||
+      page._selectedTextIdx === undefined ||
+      page._selectedTextIdx < 0 ||
+      page._selectedTextIdx >= page.textDetections.length ||
+      !page._selectedTextIndices.includes(page._selectedTextIdx > idx ? page._selectedTextIdx - 1 : page._selectedTextIdx)
+    ) {
+      page._selectedTextIdx = page._selectedTextIndices[page._selectedTextIndices.length - 1];
+    } else if (page._selectedTextIdx > idx) {
+      page._selectedTextIdx--;
+    }
+  } else if (page._selectedTextIdx === idx) {
     page._selectedTextIdx = null;
   } else if (page._selectedTextIdx !== null && page._selectedTextIdx > idx) {
     page._selectedTextIdx--;
   }
-  if (page._selectedTextIndices) {
-    page._selectedTextIndices = page._selectedTextIndices.filter((x) => x !== idx).map((x) => (x > idx ? x - 1 : x));
+  if (selectedFromDetection && page._selectedLayerIds?.length) {
+    const survivingIndices = page._selectedLayerIds
+      .map((id) => textIdxForLayerId(page, id))
+      .filter((selectedIdx): selectedIdx is number => selectedIdx !== null);
+    if (survivingIndices.length) {
+      page._selectedTextIndices = survivingIndices;
+      if (!survivingIndices.includes(page._selectedTextIdx ?? -1)) {
+        page._selectedTextIdx = survivingIndices[survivingIndices.length - 1];
+      }
+    }
   }
   canvas.render();
+  syncFormatBarFromSelection();
   sidebar.render();
   history.snapshot();
 };
@@ -52,22 +88,49 @@ canvas.deleteMultipleTextDetections = function (indices: number[]): void {
     .filter((i) => i >= 0 && i < page.textDetections.length)
     .sort((a, b) => b - a);
 
+  const deleted = new Set(unique);
+  const oldSelectedTextIndices = page._selectedTextIndices ??
+    (page._selectedTextIdx === null || page._selectedTextIdx === undefined
+      ? []
+      : [page._selectedTextIdx]);
+  const selectedFromDetection = page._selectedFromDetection === true;
+  const deletedLayerIds = new Set<string>();
+
   unique.forEach((idx) => {
-    page.textDetections.splice(idx, 1);
     const layer = dialogueLayerForTextIdx(page, idx);
+    page.textDetections.splice(idx, 1);
     if (layer) {
+      deletedLayerIds.add(layer.id);
       const lIdx = page.layers.indexOf(layer);
       if (lIdx >= 0) page.layers.splice(lIdx, 1);
     }
   });
 
-  page._selectedTextIdx = null;
-  page._selectedTextIndices = [];
-  page._selectedLayerId = null;
-  page._selectedLayerIds = [];
-  page._expandedLayerId = null;
+  const selectedIndices = oldSelectedTextIndices
+    .filter((idx) => !deleted.has(idx))
+    .map((idx) => idx - Array.from(deleted).filter((removed) => removed < idx).length)
+    .filter((idx) => idx >= 0 && idx < page.textDetections.length);
+  if (selectedIndices.length) {
+    page._selectedTextIndices = selectedIndices;
+    page._selectedTextIdx = selectedIndices[selectedIndices.length - 1];
+    page._selectedLayerIds = selectedIndices
+      .map((idx) => layerIdForTextIdx(page, idx))
+      .filter((id): id is string => id !== null && page.layers.some((layer) => layer.id === id));
+    page._selectedLayerId = page._selectedLayerIds[page._selectedLayerIds.length - 1] ?? null;
+    page._selectedFromDetection = selectedFromDetection;
+  } else {
+    page._selectedTextIdx = null;
+    page._selectedTextIndices = [];
+    page._selectedLayerId = null;
+    page._selectedLayerIds = [];
+    page._selectedFromDetection = false;
+  }
+  if (page._expandedLayerId && deletedLayerIds.has(page._expandedLayerId)) {
+    page._expandedLayerId = null;
+  }
 
   canvas.render();
+  syncFormatBarFromSelection();
   sidebar.render();
   history.snapshot();
 };
