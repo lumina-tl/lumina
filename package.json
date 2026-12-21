@@ -16,6 +16,7 @@
     "build:main": "esbuild src/main/main.ts --bundle --platform=node --format=esm --external:electron --external:electron-updater --external:@xhayper/discord-rpc --external:node-unrar-js --outfile=dist/main/main.js",
     "build:preload": "esbuild src/preload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist/preload/preload.cjs",
     "build:renderer": "esbuild src/renderer/renderer.ts --bundle --outfile=dist/renderer/bundle.js --format=iife --target=es2022 --loader:.html=text --loader:.md=text && node scripts/copy-renderer-assets.mjs",
+    "build:styles": "node scripts/build-styles.mjs",
     "runtime:cuda:win": "node scripts/build-cuda-runtime.mjs --platform=win32",
     "runtime:cuda:linux": "node scripts/build-cuda-runtime.mjs --platform=linux",
     "bundle:dml": "node scripts/bundle.mjs --variant=dml",
