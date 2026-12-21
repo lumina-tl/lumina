@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { defaultTypography, type Page, type PageLayer } from "../renderer/types";
 
+let scaleRatio = 1;
 const mockCanvas = {
-  getScaleRatio: () => 1,
+  getScaleRatio: vi.fn(() => scaleRatio),
   render: vi.fn(),
 };
 const mockState = {
@@ -18,7 +19,7 @@ vi.mock("../renderer/lib/sidebar", () => ({ sidebar: { render: vi.fn() } }));
 vi.mock("../renderer/lib/canvas/tools/text/box-fit", () => ({ fitBoxToText: vi.fn() }));
 vi.mock("../renderer/lib/state", () => ({ state: mockState }));
 vi.mock("../renderer/lib/canvas/tools/text/shared", () => ({
-  imgToStage: (x: number, y: number) => ({ x, y }),
+  imgToStage: (x: number, y: number) => ({ x: x * scaleRatio, y: y * scaleRatio }),
   getEditingLayerId: () => null,
 }));
 vi.mock("../renderer/lib/sidebar/type-section/index", () => ({ typeSection: { apply: vi.fn() } }));
@@ -28,7 +29,7 @@ vi.mock("../renderer/lib/canvas/tools/text/spans", () => ({ getStyleAtSelection:
 vi.mock("../renderer/lib/utils/font-loader", () => ({ fontDisplayName: (name: string) => name }));
 vi.mock("../renderer/lib/i18n", () => ({ t: (key: string) => key }));
 
-const { hideFormatBar, showFormatBar, syncFormatBarFromSelection } =
+const { hideFormatBar, showFormatBar, syncFormatBarFromSelection, updateFormatBarPosition } =
   await import("../renderer/lib/canvas/tools/text/format-bar");
 
 type FakeElement = {
@@ -36,7 +37,8 @@ type FakeElement = {
   classList: { add: (...names: string[]) => void; remove: (...names: string[]) => void; toggle: (name: string, force?: boolean) => void };
   children: FakeElement[];
   appendChild: (child: FakeElement) => void;
-  addEventListener: ReturnType<typeof vi.fn>;
+  addEventListener: (type: string, listener: (event: unknown) => void) => void;
+  listeners: Map<string, (event: unknown) => void>;
   setAttribute: ReturnType<typeof vi.fn>;
   getAttribute: () => null;
   querySelectorAll: () => never[];
@@ -61,7 +63,8 @@ function fakeElement(): FakeElement {
     },
     children: [] as ReturnType<typeof fakeElement>[],
     appendChild(child: ReturnType<typeof fakeElement>) { this.children.push(child); },
-    addEventListener: vi.fn(),
+    listeners: new Map(),
+    addEventListener(type: string, listener: (event: unknown) => void) { this.listeners.set(type, listener); },
     setAttribute: vi.fn(),
     getAttribute: () => null,
     querySelectorAll: () => [],
@@ -116,6 +119,7 @@ function setPage(layers: PageLayer[], selectedId = layers[0]?.id): Page {
 let container: FakeElement;
 let createdElements: FakeElement[];
 let bar: FakeElement | null = null;
+let windowListeners: Map<string, (event: unknown) => void>;
 
 beforeEach(() => {
   hideFormatBar();
@@ -130,8 +134,14 @@ beforeEach(() => {
       return element;
     },
   });
-  vi.stubGlobal("window", { innerWidth: 800, innerHeight: 600, setTimeout, clearTimeout });
+  windowListeners = new Map<string, (event: unknown) => void>();
+  vi.stubGlobal("window", {
+    innerWidth: 800, innerHeight: 600, setTimeout, clearTimeout,
+    addEventListener: (type: string, listener: (event: unknown) => void) => windowListeners.set(type, listener),
+    removeEventListener: (type: string) => windowListeners.delete(type),
+  });
   mockState.activeTool = "select";
+  scaleRatio = 1;
 });
 
 describe("format bar selection visibility", () => {
@@ -168,5 +178,131 @@ describe("format bar selection visibility", () => {
     showFormatBar("dialogue", { editing: true });
     syncFormatBarFromSelection();
     expect(bar?.style.display ?? "none").toBe("flex");
+  });
+
+  it("positions bar below text with breathing room by default", () => {
+    setPage([makeLayer("dialogue", "text-dialogue")]);
+    showFormatBar("dialogue");
+    updateFormatBarPosition();
+    expect(bar?.style.top).toBe("102px");
+    expect(bar?.style.transform).toBe("scale(1)");
+  });
+
+  it("uses zoom-adjusted gap and preserves flipped placement", () => {
+    setPage([makeLayer("dialogue", "text-dialogue")]);
+    scaleRatio = 1.5;
+    showFormatBar("dialogue");
+    expect(bar?.style.top).toBe("153px");
+    bar?.children[1].listeners.get("click")?.({});
+    expect(bar?.style.top).toBe("153px");
+  });
+
+  it("clamps visual toolbar footprint at min and max scale", () => {
+    setPage([makeLayer("dialogue", "text-dialogue")]);
+    scaleRatio = 0.25;
+    showFormatBar("dialogue");
+    expect(bar?.style.transform).toBe("scale(0.65)");
+    scaleRatio = 2;
+    updateFormatBarPosition();
+    expect(bar?.style.transform).toBe("scale(1.25)");
+  });
+
+  it("clamps visual toolbar footprint to viewport edges at maximum scale", () => {
+    container.clientWidth = 400;
+    container.clientHeight = 100;
+    scaleRatio = 2;
+    setPage([makeLayer("dialogue", "text-dialogue")]);
+    showFormatBar("dialogue");
+    const scale = 1.25;
+    const left = Number.parseFloat(bar?.style.left ?? "0");
+    const top = Number.parseFloat(bar?.style.top ?? "0");
+    expect(left).toBeGreaterThanOrEqual(8);
+    expect(left + (bar?.offsetWidth ?? 280) * scale).toBeLessThanOrEqual(container.clientWidth - 8);
+    expect(top).toBeGreaterThanOrEqual(8);
+    expect(top + (bar?.offsetHeight ?? 32) * scale).toBeLessThanOrEqual(container.clientHeight - 8);
+  });
+
+  it("falls back above when bar has room above and no room below", () => {
+    container.clientHeight = 200;
+    const layer = makeLayer("dialogue", "text-dialogue");
+    layer.bbox.y = 120;
+    setPage([layer]);
+    showFormatBar("dialogue");
+    const top = Number.parseFloat(bar?.style.top ?? "0");
+    const footprint = (bar?.offsetHeight ?? 32) * 1;
+    expect(top).toBeLessThan(layer.bbox.y);
+    expect(top).toBeGreaterThanOrEqual(8);
+    expect(top + footprint).toBeLessThanOrEqual(layer.bbox.y - 32);
+  });
+
+  it.each([
+    [0.25, 0.65],
+    [2, 1.25],
+  ])("clamps dragged visual edges at raw scale ratio %s", (ratio, scale) => {
+    const layer = makeLayer("dialogue", "text-dialogue");
+    setPage([layer]);
+    scaleRatio = ratio;
+    showFormatBar("dialogue");
+    const initialLeft = Number.parseFloat(bar?.style.left ?? "0");
+    const initialTop = Number.parseFloat(bar?.style.top ?? "0");
+    bar?.children[0].listeners.get("mousedown")?.({
+      preventDefault: vi.fn(), stopPropagation: vi.fn(), clientX: 10, clientY: 10,
+    });
+    windowListeners.get("mousemove")?.({ clientX: 10_000, clientY: 10_000 });
+
+    const left = Number.parseFloat(bar?.style.left ?? "0");
+    const top = Number.parseFloat(bar?.style.top ?? "0");
+    expect(left).toBeGreaterThanOrEqual(initialLeft);
+    expect(top).toBeGreaterThanOrEqual(initialTop);
+    expect(left + (bar?.offsetWidth ?? 280) * scale).toBeLessThanOrEqual(container.clientWidth - 8);
+    expect(top + (bar?.offsetHeight ?? 32) * scale).toBeLessThanOrEqual(container.clientHeight - 8);
+    expect(bar?.style.transform).toBe(`scale(${scale})`);
+  });
+
+  it("starts drag from CSS coordinates when offsets differ", () => {
+    const layer = makeLayer("dialogue", "text-dialogue");
+    setPage([layer]);
+    showFormatBar("dialogue");
+    if (!bar) throw new Error("format bar not created");
+    bar.style.left = "120px";
+    bar.style.top = "140px";
+    bar.offsetLeft = 20;
+    bar.offsetTop = 30;
+
+    bar.children[0].listeners.get("mousedown")?.({
+      preventDefault: vi.fn(), stopPropagation: vi.fn(), clientX: 10, clientY: 10,
+    });
+    windowListeners.get("mousemove")?.({ clientX: 15, clientY: 17 });
+
+    expect(bar.style.left).toBe("125px");
+    expect(bar.style.top).toBe("147px");
+  });
+
+  it("preserves custom drag placement across zoom and position updates", () => {
+    const layer = makeLayer("dialogue", "text-dialogue");
+    setPage([layer]);
+    showFormatBar("dialogue");
+    const handle = bar?.children[0];
+    handle?.listeners.get("mousedown")?.({
+      preventDefault: vi.fn(), stopPropagation: vi.fn(), clientX: 10, clientY: 10,
+    });
+    windowListeners.get("mousemove")?.({ clientX: 30, clientY: 25 });
+    windowListeners.get("mouseup")?.({});
+    const originalLeft = Number.parseFloat(bar?.style.left ?? "0");
+    const originalTop = Number.parseFloat(bar?.style.top ?? "0");
+    const originalDx = originalLeft - layer.bbox.x * scaleRatio;
+    const originalDy = originalTop - layer.bbox.y * scaleRatio;
+    expect(originalLeft).toBeGreaterThan(0);
+    expect(originalTop).toBeGreaterThan(0);
+
+    scaleRatio = 2;
+    updateFormatBarPosition();
+    const updatedLeft = Number.parseFloat(bar?.style.left ?? "0");
+    const updatedTop = Number.parseFloat(bar?.style.top ?? "0");
+    expect(updatedLeft - layer.bbox.x * scaleRatio).toBe(originalDx * scaleRatio);
+    expect(updatedTop - layer.bbox.y * scaleRatio).toBe(originalDy * scaleRatio);
+    updateFormatBarPosition();
+    expect(bar?.style.left).toBe(`${updatedLeft}px`);
+    expect(bar?.style.top).toBe(`${updatedTop}px`);
   });
 });
