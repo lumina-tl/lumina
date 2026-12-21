@@ -216,6 +216,8 @@ export interface PageLayer {
   autoFit?: boolean;
   /** Wrap width preserved after fitting the box to text (image-space px) */
   wrapWidth?: number;
+  /** Explicit rendered line breaks preserved by proportional transforms. */
+  layoutLines?: string[];
   /** Character-level style overrides (multi-color, multi-font) */
   spans?: TextStyleSpan[];
   mirror?: "horizontal" | "vertical";

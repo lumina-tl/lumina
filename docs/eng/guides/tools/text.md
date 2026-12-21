@@ -9,6 +9,8 @@ Use **Text** (`T`) to add independent free text to the active page. This is diff
 3. Select the text layer to move or transform it. Re-enter text editing to change its content.
 4. Use the layer editor to set typography and styling. Character-level rich text supports multiple fonts and colors, weight, and italic styling.
 
+Drag a corner handle to scale the box and text together, including while editing. Drag a side handle to resize the box and reflow text without scaling its font.
+
 Check the text on the canvas after changing size, style, or rotation, and before exporting. For font selection and formatting controls, see [Type inspector](../sidebar/type/index.md).
 
 Dialogue text associated with OCR is not created with this tool; edit it through its dialogue layer. See [Text layers](../layers/text.md) for the distinction and [Keyboard shortcuts](../shortcuts/index.md) for defaults.

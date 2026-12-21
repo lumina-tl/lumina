@@ -394,6 +394,8 @@ export function startEdit(layerId: string): void {
   };
 
   ta.addEventListener("input", function () {
+    delete lay.layoutLines;
+    delete lay.wrapWidth;
     notifyTyping();
     saveEditorSelection();
     const curLen = getEditorText(ta).length;
@@ -440,7 +442,7 @@ export function startEdit(layerId: string): void {
   setEditingLayerId(layerId);
   syncEditorBox();
   showFormatBar(layerId, { editing: true });
-  // Recreate transformer with edit-mode keepRatio (reshape, not scale).
+  // Recreate transformer for the selected layer.
   syncTransformerSelection();
   ta.focus();
   setCaretOffset(ta, 0, initial.length);
@@ -476,6 +478,34 @@ export function refreshEditingState(): void {
     updateFormatBar(lay);
   }
   syncEditorBox();
+}
+
+export function previewEditorTransform(node: Konva.Group, anchor: string): void {
+  const ta = getEditor();
+  if (!ta) return;
+  const side = ["middle-left", "middle-right", "top-center", "bottom-center"].includes(anchor);
+  const sx = Math.abs(node.scaleX());
+  const sy = Math.abs(node.scaleY());
+  ta.style.left = `${node.x()}px`;
+  ta.style.top = `${node.y()}px`;
+  ta.style.transformOrigin = "0 0";
+  const rotation = node.rotation();
+  if (side) {
+    const page = state.getActivePage();
+    const lay = page?.layers.find((layer) => layer.id === getEditingLayerId());
+    if (!lay) return;
+    const sr = canvas.getScaleRatio();
+    ta.style.width = `${Math.max(8, lay.bbox.w * sr * sx)}px`;
+    ta.style.height = `${Math.max(8, lay.bbox.h * sr * sy)}px`;
+    const content = ta.firstElementChild;
+    if (content instanceof HTMLElement) {
+      const text = getEditorText(ta);
+      content.style.width = `${getTextWrapWidth(lay.bbox.w * sx, lay.bbox.h * sy, text, lay.autoFit ?? lay.typography.fontSize === null) * sr}px`;
+    }
+    ta.style.transform = `rotate(${rotation}deg)`;
+  } else {
+    ta.style.transform = `rotate(${rotation}deg) scale(${sx}, ${sy})`;
+  }
 }
 
 /** Re-position/resize the editor textarea to the layer's current box —
