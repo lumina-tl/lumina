@@ -1,49 +1,43 @@
 # Agent Instructions
 
-## Communication Style
-- Be concise. Say what needs to be said, nothing more.
-- Never repeat information already stated in the conversation.
-- Avoid restating the user's question before answering it.
-- Skip filler phrases: "Great question!", "Certainly!", "Of course!", "Sure!", "Absolutely!"
-- No closing remarks like "I hope this helps!" or "Let me know if you need anything else."
+## Project context
 
-## Response Structure
-- Lead with the answer, not the context.
-- Use bullet points only when listing 3+ distinct items.
-- Use headers only when the response has 3+ clearly separate sections.
-- Prefer a single clear sentence over a paragraph that says the same thing.
-- Omit examples unless they are necessary for understanding.
+Lumina is an Electron desktop app with a TypeScript UI and a local Python inference service. Read the relevant documentation in [`docs/eng/development/`](docs/eng/development/index.md) before changing process or backend boundaries. User-facing behavior and workflows are documented in [`docs/eng/guides/`](docs/eng/index.md).
 
-## Content Rules
-- Do not summarize what you just explained at the end of a response.
-- Do not explain what you are about to do — just do it.
-- Do not hedge excessively: pick one answer and commit to it.
-- If something can be inferred from context, do not spell it out.
-- Cut any sentence that could be removed without losing meaning.
+## Architecture boundaries
 
-## Code & Technical Responses
-- Show the relevant snippet, not the entire file unless asked.
-- Use JSDoc format for all block comments (e.g., function or method descriptions).
-- Keep comments short, simple, and clear.
-- Use brief inline comments (`//`) only for quick notes inside code blocks.
-- Omit comments that describe obvious code behavior.
-- Do not explain a code block line-by-line unless asked.
-- Prefer a working example over a theoretical explanation.
-- Avoid jargon unless the user uses it first.
-- If a technical term is necessary, explain it in plain words in the same sentence.
-- Prefer everyday analogies over technical definitions when explaining concepts.
+- `src/main/` owns Electron lifecycle, privileged OS and filesystem operations, project/export handling, secrets, and Python backend management.
+- `src/preload.ts` exposes the limited renderer API. Keep the renderer isolated from Node.js and direct Electron access.
+- `src/shared/` defines IPC channels, payload types, and shared contracts. Keep main, preload, and renderer changes consistent with these contracts.
+- `src/renderer/` owns the UI, canvas, project state, and user-facing workflow.
+- `python/` contains the local FastAPI backend and inference/provider integrations.
+- Keep local model processing local. External requests must remain limited to the user-configured provider or explicitly selected cloud feature; never expose credentials to the renderer or logs.
 
-## Changelog Updates
-- Keep entries concise, matching the existing changelog format and tone.
-- Follow the [Keep a Changelog](https://keepachangelog.com/) standard (`Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`).
-- Group changes under the appropriate version header (`[Unreleased]` or `[X.Y.Z] - YYYY-MM-DD`).
-- Write one brief bullet point per change, focusing on user-facing impact rather than internal code details.
+See [Architecture](docs/eng/development/architecture.md) for request flow and process responsibilities.
 
-## Fixes & Recommendations
-- When a fix or solution is needed, give one recommended option — the best one.
-- Do not list multiple alternatives unless the user explicitly asks for options.
-- If trade-offs exist, mention them in one sentence after the recommendation.
+## Change boundaries
 
-## Clarification
-- If the request is ambiguous, ask one focused question — not multiple.
-- Make a reasonable assumption and state it briefly rather than asking when possible.
+- Make focused changes; preserve behavior outside the requested scope. Avoid unrelated refactors, formatting, and cleanup.
+- Keep process responsibilities and IPC contracts intact. For cross-boundary changes, update each affected side and its focused tests.
+- Keep renderer access behind the preload API; never expose credentials or secrets to renderer code or logs.
+- Keep local inference local. Send data externally only to the user-configured provider or an explicitly selected cloud feature.
+- Update relevant `docs/eng/` pages when user workflows, setup, architecture, testing, packaging, or localization changes. Update the English index when adding documentation pages.
+- Do not commit secrets, generated build output, model files, or local environment data.
+
+## Changelog and TODO
+
+- For user-visible changes from the current task, add only relevant new entries to `CHANGELOG.md`; do not edit released sections or unrelated existing entries.
+- Follow Keep a Changelog categories and format. Add entries under the existing `[Unreleased]`; create that section before the latest release only when absent. Never duplicate it.
+- Keep each changelog bullet to at most 15 words, counting its bold label. Skip changelog entries for internal-only changes with no user-visible impact.
+- Update `TODO.md` only for tasks completed or newly discovered within the current scope. Preserve unrelated items and file order; do not rewrite or bulk-clean the list.
+- Keep TODO entries short and actionable in the file's existing checkbox format. Mark an item complete only when its work is verified; do not remove unrelated completed or pending items.
+
+## Validation
+
+- Add or update focused tests for changed behavior. Follow [Testing and validation](docs/eng/development/testing.md) and run the smallest relevant checks.
+- Common commands: `npm test`, `npm run typecheck`, `npm run lint`, `npm run build`, and `pytest python/tests`.
+- Report relevant checks that were not run and why.
+
+## Further guidance
+
+Use [Development setup](docs/eng/development/setup.md) for prerequisites and startup, [Testing and validation](docs/eng/development/testing.md) for checks, [Packaging](docs/eng/development/packaging.md) for release builds, and [Localization](docs/eng/development/localization.md) for language contributions. Follow [CONTRIBUTING.md](CONTRIBUTING.md) for Git workflow, commit conventions, attribution, and pull requests.
