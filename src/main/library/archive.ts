@@ -9,8 +9,26 @@ const require = createRequire(import.meta.url);
 
 const IMAGE_EXTENSIONS = ["png", "jpg", "jpeg", "webp", "bmp"];
 
+function normalizeArchivePath(name: string): string {
+  return name.replace(/\\/g, "/");
+}
+
+function archiveBaseName(name: string): string {
+  return path.posix.basename(normalizeArchivePath(name));
+}
+
+function isMacOsMetadata(name: string): boolean {
+  const segments = normalizeArchivePath(name).split("/").filter(Boolean);
+  if (segments.includes("__MACOSX")) return true;
+  const base = segments[segments.length - 1] ?? "";
+  return base.startsWith("._");
+}
+
 function isImageFile(name: string): boolean {
-  return IMAGE_EXTENSIONS.includes(path.extname(name).slice(1).toLowerCase());
+  if (isMacOsMetadata(name)) return false;
+  return IMAGE_EXTENSIONS.includes(
+    path.posix.extname(archiveBaseName(name)).slice(1).toLowerCase(),
+  );
 }
 
 export async function extractArchive(archivePath: string): Promise<string[]> {
@@ -22,9 +40,15 @@ export async function extractArchive(archivePath: string): Promise<string[]> {
     const zip = await JSZip.loadAsync(await readFile(archivePath));
     const entries = Object.values(zip.files)
       .filter((entry) => !entry.dir && isImageFile(entry.name))
-      .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
+      .sort((a, b) =>
+        normalizeArchivePath(a.name).localeCompare(
+          normalizeArchivePath(b.name),
+          undefined,
+          { numeric: true, sensitivity: "base" },
+        ),
+      );
     for (const entry of entries) {
-      images.push({ name: path.basename(entry.name), data: await entry.async("uint8array") });
+      images.push({ name: archiveBaseName(entry.name), data: await entry.async("uint8array") });
     }
   } else if (extension === ".rar") {
     const data = await readFile(archivePath);
@@ -34,7 +58,13 @@ export async function extractArchive(archivePath: string): Promise<string[]> {
     });
     const entries = [...extractor.getFileList().fileHeaders]
       .filter((entry) => !entry.flags.directory && isImageFile(entry.name))
-      .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
+      .sort((a, b) =>
+        normalizeArchivePath(a.name).localeCompare(
+          normalizeArchivePath(b.name),
+          undefined,
+          { numeric: true, sensitivity: "base" },
+        ),
+      );
     if (entries.some((entry) => entry.flags.encrypted)) {
       throw new Error("Password-protected RAR archives are not supported.");
     }
@@ -44,7 +74,7 @@ export async function extractArchive(archivePath: string): Promise<string[]> {
     );
     for (const entry of entries) {
       const content = extractedByName.get(entry.name);
-      if (content) images.push({ name: path.basename(entry.name), data: content });
+      if (content) images.push({ name: archiveBaseName(entry.name), data: content });
     }
   } else {
     throw new Error("Unsupported archive format.");
@@ -54,7 +84,7 @@ export async function extractArchive(archivePath: string): Promise<string[]> {
   await mkdir(outputDir, { recursive: true });
   const paths: string[] = [];
   for (const [index, image] of images.entries()) {
-    const output = path.join(outputDir, `${String(index + 1).padStart(5, "0")}-${path.basename(image.name)}`);
+    const output = path.join(outputDir, `${String(index + 1).padStart(5, "0")}-${archiveBaseName(image.name)}`);
     await writeFile(output, image.data);
     paths.push(output);
   }

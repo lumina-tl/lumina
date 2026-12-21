@@ -212,32 +212,57 @@ export function createFontPicker(options: FontPickerOptions) {
       };
 
       let listInitialized = false;
-      /** Build font rows once, then filter existing rows while typing. */
+      const syncSelectOptions = function (current: string): void {
+        sel.innerHTML = "";
+        sel.appendChild(defOpt);
+        (state.fontList || []).forEach(function (f) {
+          const opt = document.createElement("option");
+          opt.value = internalFontName(f.family);
+          opt.textContent = f.family;
+          sel.appendChild(opt);
+        });
+        sel.value = current;
+      };
+      /** Build font rows once per open, then filter existing rows while typing. */
       const renderList = function (): void {
         const q = search.value.toLowerCase();
         const current = sel.value;
         if (listInitialized) {
+          list.querySelectorAll<HTMLElement>(".font-picker-head").forEach((headEl) => {
+            headEl.hidden = q !== "";
+          });
           list.querySelectorAll<HTMLButtonElement>(".font-picker-item").forEach((button) => {
-            const matches = button.dataset.value === "" ||
-              button.querySelector(".font-picker-name")?.textContent?.toLowerCase().includes(q);
+            const isRecent = button.dataset.section === "recent";
+            const matches =
+              button.dataset.value === "" ||
+              (!(q !== "" && isRecent) &&
+                Boolean(
+                  button
+                    .querySelector(".font-picker-name")
+                    ?.textContent?.toLowerCase()
+                    .includes(q),
+                ));
             button.hidden = !matches;
             button.classList.toggle("selected", button.dataset.value === current);
           });
           return;
         }
         listInitialized = true;
+        syncSelectOptions(current);
         list.innerHTML = "";
 
         const item = function (
           value: string,
           label: string,
           family?: string,
+          section?: "recent",
         ): void {
           const b = document.createElement("button");
           b.type = "button";
           b.className =
             "font-picker-item" + (value === current ? " selected" : "");
           b.dataset.value = value;
+          if (section) b.dataset.section = section;
           const sample = document.createElement("span");
           sample.className = "font-picker-sample";
           sample.textContent = "Ag";
@@ -293,7 +318,7 @@ export function createFontPicker(options: FontPickerOptions) {
             list.appendChild(head);
             recents.forEach(function (r) {
               const fam = byInternal.get(r) as string;
-              item(r, fam, fam);
+              item(r, fam, fam, "recent");
             });
           }
           if (fonts.length > 0) {
@@ -316,6 +341,7 @@ export function createFontPicker(options: FontPickerOptions) {
 
       const open = function (): void {
         search.value = "";
+        listInitialized = false;
         renderList();
         panel.hidden = false;
         const pr = panel.getBoundingClientRect();
@@ -396,7 +422,7 @@ export function createFontPicker(options: FontPickerOptions) {
         if (e.key !== "Enter") return;
         const items = Array.from(
           list.querySelectorAll<HTMLButtonElement>(".font-picker-item"),
-        );
+        ).filter((b) => !b.hidden);
         const first =
           items.find(function (b) {
             return b.dataset.value !== "";

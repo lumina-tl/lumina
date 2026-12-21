@@ -37,7 +37,8 @@ function applyDetectionResult(page: Page, result: DetectResult): void {
   page._pipelineTranslationDone = false;
   page._pipelineInpaintDone = false;
 
-  // Rebuild dialogue layers for current detections, retaining non-dialogue layers.
+  // Drop stale dialogue layers before rebuilding them for the new detections.
+  page.layers = page.layers.filter((layer) => layer.type !== "text-dialogue");
   ensureDialogueLayers(page);
   page._selectedLayerId = null;
   page._expandedLayerId = null;
