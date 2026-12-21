@@ -1,0 +1,26 @@
+/* ── Page Strip (Bottom Gallery Dock) ── */
+#page-strip {
+  height: 72px;
+  background: rgba(18, 18, 22, 0.85);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0;
+  display: flex;
+  align-items: center;
+  position: relative;
+  z-index: 15;
+}
+
+#page-strip.hidden {
+  display: none !important;
+}
+
+#page-strip-items {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  height: 100%;
+}
+

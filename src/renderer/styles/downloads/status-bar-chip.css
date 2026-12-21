@@ -1,0 +1,45 @@
+/* ── Status Bar Download Chip (Minimized State) ── */
+.status-dl-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 8px;
+  border-radius: 4px;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  color: #38bdf8;
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 0.62rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  user-select: none;
+}
+.status-dl-chip:hover {
+  background: rgba(56, 189, 248, 0.22);
+  border-color: rgba(56, 189, 248, 0.45);
+  color: #fff;
+}
+.status-dl-chip.hidden {
+  display: none !important;
+}
+.status-dl-icon {
+  width: 11px;
+  height: 11px;
+  flex-shrink: 0;
+  animation: spin 1s linear infinite;
+}
+.status-dl-label {
+  color: var(--color-text-primary);
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.status-dl-pct {
+  font-weight: 700;
+  color: #38bdf8;
+}
+.status-dl-speed {
+  color: var(--color-text-muted);
+}
+

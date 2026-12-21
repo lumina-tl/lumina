@@ -1,0 +1,23 @@
+/* ── Type section (koharu-style typography inspector) ── */
+.type-section {
+  max-height: 240px;
+  background: rgba(14, 14, 16, 0.4);
+  overflow-x: hidden;
+}
+.type-section * {
+  box-sizing: border-box;
+}
+.type-section #type-body {
+  min-width: 0;
+}
+.type-section #type-body > div {
+  min-width: 0;
+}
+.type-section .type-field-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The type section follows the sidebar width — controls stretch/fill their
+   grid tracks so resizing never leaves a gap on the right. */
+

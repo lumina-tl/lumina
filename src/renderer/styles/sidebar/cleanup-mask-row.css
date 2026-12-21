@@ -1,0 +1,35 @@
+/* ── Cleanup mask row: Add mask button ── */
+.mask-add-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: 6px;
+  padding: 5px 8px;
+  border: 1px dashed #3a3a3a;
+  border-radius: 6px;
+  background: transparent;
+  color: #b0b0b4;
+  font-size: 0.7rem;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    color 0.15s,
+    background 0.15s;
+}
+.mask-add-btn:hover {
+  border-color: #e94560;
+  color: #e94560;
+  background: rgba(233, 69, 96, 0.08);
+}
+.mask-add-btn svg {
+  width: 12px;
+  height: 12px;
+}
+.cleanup-actions {
+  display: flex;
+  gap: 4px;
+  margin-top: 2px;
+}
+

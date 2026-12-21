@@ -1,0 +1,24 @@
+/* ── Light background adaptive mode (over white manga pages) ── */
+.canvas-scrollbar.theme-light {
+  background: rgba(0, 0, 0, 0.04);
+}
+.canvas-scrollbar.theme-light:hover,
+.canvas-scrollbar.theme-light.highlighted {
+  opacity: 0.9;
+  background: rgba(0, 0, 0, 0.08);
+}
+.canvas-scrollbar.theme-light .canvas-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.32);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.5);
+}
+.canvas-scrollbar.theme-light .canvas-scrollbar-thumb:hover,
+.canvas-scrollbar.theme-light.highlighted .canvas-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.52);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.7);
+}
+.canvas-scrollbar.theme-light .canvas-scrollbar-thumb:active,
+.canvas-scrollbar.theme-light .canvas-scrollbar-thumb.dragging {
+  background: rgba(0, 0, 0, 0.75);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.85);
+}
+

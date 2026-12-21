@@ -1,0 +1,248 @@
+/* ── Text tool floating format bar ── */
+.text-format-bar {
+  position: absolute;
+  z-index: 60;
+  display: none;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 6px;
+  background: rgba(22, 22, 26, 0.96);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+  pointer-events: auto;
+  user-select: none;
+  transition: opacity 0.2s ease;
+}
+.text-format-bar.text-format-dim {
+  opacity: 0.25;
+}
+.text-format-bar.text-format-dim:hover {
+  opacity: 1 !important;
+}
+.text-format-bar.text-format-typing {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+.text-format-drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  padding: 2px 2px;
+  color: #71717a;
+  border-radius: 4px;
+  transition:
+    color 0.15s ease,
+    background 0.15s ease;
+}
+.text-format-drag-handle:hover {
+  color: #e4e4e7;
+  background: rgba(255, 255, 255, 0.08);
+}
+.text-format-drag-handle:active {
+  cursor: grabbing;
+}
+.text-format-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 24px;
+  height: 24px;
+  padding: 2px 5px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: #c4c4cc;
+  font-size: 0.72rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+.text-format-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+.text-format-btn.active {
+  background: rgba(233, 69, 96, 0.25);
+  color: #ff7b92;
+}
+.text-format-font-btn {
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.68rem;
+  padding: 2px 6px;
+}
+.text-format-color-wrap {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.3);
+  cursor: pointer;
+  flex-shrink: 0;
+  margin: 0 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.text-format-color-wrap input[type="color"] {
+  position: absolute;
+  top: -6px;
+  left: -6px;
+  width: 30px;
+  height: 30px;
+  opacity: 0;
+  cursor: pointer;
+}
+.text-format-divider {
+  width: 1px;
+  height: 14px;
+  background: rgba(255, 255, 255, 0.14);
+  margin: 0 2px;
+  flex-shrink: 0;
+}
+
+/* Workbench: description fills all remaining space, footer pinned bottom */
+.model-desc {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 16px 18px;
+  background: var(--color-surface-1);
+  border: 1px solid #2a2a2a;
+  border-radius: 8px;
+  overflow-y: auto;
+}
+.model-desc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.model-desc-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.model-desc-name {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #d4d4d4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.model-desc-text {
+  flex: 1;
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.7;
+  color: #9c9c9c;
+  white-space: pre-line;
+}
+.model-desc-gpu {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid #2d3a2d;
+  border-radius: 6px;
+  background: rgba(76, 175, 80, 0.08);
+  font-size: 0.72rem;
+}
+.model-desc-gpu-label {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: #2d5a2d;
+  color: #7fe08a;
+  font-size: 0.62rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.model-desc-gpu-value {
+  color: #9c9c9c;
+}
+/* GPU badge tone: ok = GPU EP active (green), cpu = CPU (neutral),
+   warn = model wants an EP this build can't run (orange) */
+.model-desc-gpu.ok {
+  border-color: #2d3a2d;
+  background: rgba(76, 175, 80, 0.08);
+}
+.model-desc-gpu.ok .model-desc-gpu-value {
+  color: #7fe08a;
+}
+.model-desc-gpu.cpu {
+  border-color: #2f2f2f;
+  background: rgba(120, 120, 120, 0.06);
+}
+.model-desc-gpu.cpu .model-desc-gpu-label {
+  background: #3a3a3a;
+  color: #9c9c9c;
+}
+.model-desc-gpu.cpu .model-desc-gpu-value {
+  color: #9c9c9c;
+}
+.model-desc-gpu.warn {
+  border-color: #6b4a2d;
+  background: rgba(255, 152, 0, 0.1);
+}
+.model-desc-gpu.warn .model-desc-gpu-label {
+  background: #6b4a2d;
+  color: #f0a35e;
+}
+.model-desc-gpu.warn .model-desc-gpu-value {
+  color: #f0a35e;
+}
+.model-desc-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid #2a2a2a;
+}
+.model-desc-meta {
+  font-size: 0.68rem;
+  color: #6a6a6a;
+}
+.model-desc-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.model-desc .model-dl {
+  padding: 5px 16px;
+}
+.model-desc .model-delete {
+  padding: 5px 14px;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: #ff5c75;
+  background: rgba(233, 69, 96, 0.12);
+  border: 1px solid rgba(233, 69, 96, 0.3);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.model-desc .model-delete:hover:not(:disabled) {
+  background: rgba(233, 69, 96, 0.22);
+  border-color: rgba(233, 69, 96, 0.5);
+  color: #fff;
+}
+.model-desc .model-delete:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+

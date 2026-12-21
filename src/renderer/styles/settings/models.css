@@ -1,0 +1,234 @@
+/* ── Settings: Models tab ── */
+/* GPU acceleration card: device name, EP, on/off toggle, status badge */
+.model-gpu {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: var(--color-surface-1);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 8px;
+}
+.model-gpu-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.model-gpu-name {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.model-gpu-ep {
+  font-size: 0.65rem;
+  color: #969696;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.model-gpu-badge {
+  flex-shrink: 0;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  color: #969696;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.model-gpu-badge.on {
+  color: #4ade80;
+  background: rgba(74, 222, 128, 0.08);
+  border-color: rgba(74, 222, 128, 0.25);
+}
+.model-gpu-hint {
+  flex-basis: 100%;
+  font-size: 0.65rem;
+  color: #e0a35e;
+  line-height: 1.35;
+  margin: 0;
+}
+/* Models directory location card */
+.model-loc {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: var(--color-surface-1);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 8px;
+}
+.model-loc-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.model-loc-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+.model-loc-value {
+  font-size: 0.65rem;
+  color: #969696;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.model-loc-value.env {
+  color: #e0a35e;
+}
+.model-loc-open {
+  flex-shrink: 0;
+}
+/* Segmented tab bar switching between task categories */
+.model-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--color-surface-1);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 8px;
+}
+.model-tab {
+  flex: 1;
+  padding: 6px 8px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #969696;
+  background: transparent;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.model-tab:hover {
+  color: #d4d4d4;
+  background: rgba(255, 255, 255, 0.04);
+}
+.model-tab.active {
+  color: var(--color-text-primary);
+  background: var(--color-surface-3);
+}
+.model-panel.hidden {
+  display: none;
+}
+/* Sidebar + workspace: model nav list (left), description fills the rest */
+.model-panel {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.model-grid {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
+}
+.model-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  overflow-y: auto;
+}
+.model-row {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 7px 10px 7px 13px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.model-row::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 0;
+  border-radius: 2px;
+  background: #e94560;
+  transition: height 0.15s;
+}
+.model-row:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+.model-row.active {
+  background: rgba(233, 69, 96, 0.1);
+}
+.model-row.active::before {
+  height: 60%;
+}
+.model-name {
+  min-width: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #d4d4d4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color 0.15s;
+}
+.model-row.active .model-name {
+  color: #fff;
+}
+.model-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 0.65rem;
+  color: #6a6a6a;
+}
+.model-badge {
+  font-size: 0.6rem;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.model-badge.ready {
+  background: rgba(76, 175, 80, 0.15);
+  color: #81c784;
+}
+.model-badge.missing {
+  background: rgba(255, 152, 0, 0.15);
+  color: #ffb74d;
+}
+.model-badge.model-rec {
+  background: rgba(122, 162, 247, 0.15);
+  color: #7aa2f7;
+}
+.model-badge.model-dev {
+  background: rgba(187, 134, 252, 0.15);
+  color: #bb86fc;
+}
+.model-badge.model-selected {
+  background: rgba(77, 208, 225, 0.15);
+  color: #4dd0e1;
+}
+.model-dl {
+  flex-shrink: 0;
+  padding: 3px 10px;
+  font-size: 0.7rem;
+}
+

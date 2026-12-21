@@ -1,0 +1,150 @@
+/* ── Font picker (floating panel) ── */
+.font-picker {
+  position: relative;
+}
+.font-picker-trigger {
+  text-align: left;
+  position: relative;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-right: 22px;
+}
+.font-picker-trigger::after {
+  content: "";
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  border-left: 3.5px solid transparent;
+  border-right: 3.5px solid transparent;
+  border-top: 4.5px solid #82828a;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.font-picker-panel {
+  position: fixed;
+  z-index: 90;
+  width: 300px;
+  min-width: 230px;
+  max-width: 440px;
+  height: 340px;
+  min-height: 200px;
+  display: flex;
+  flex-direction: column;
+  background: rgba(18, 18, 22, 0.96);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+  resize: both;
+}
+.font-picker-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: rgba(255, 255, 255, 0.02);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  cursor: move;
+  user-select: none;
+  flex-shrink: 0;
+}
+.font-picker-panel-title {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #a0a0a8;
+}
+.font-picker-close {
+  border: 0;
+  background: transparent;
+  color: #82828a;
+  font-size: 0.75rem;
+  line-height: 1;
+  padding: 4px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.font-picker-close:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.1);
+}
+.font-picker-search {
+  flex-shrink: 0;
+  width: 100%;
+  padding: 8px 12px;
+  background: rgba(0, 0, 0, 0.35);
+  border: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  color: #e2e2e8;
+  font-size: 0.78rem;
+  outline: none;
+  transition: background 0.15s ease;
+}
+.font-picker-search:focus {
+  background: rgba(0, 0, 0, 0.55);
+}
+.font-picker-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 0;
+}
+.font-picker-head {
+  position: sticky;
+  top: 0;
+  padding: 6px 12px 4px;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #82828a;
+  background: rgba(18, 18, 22, 0.95);
+  backdrop-filter: blur(8px);
+  z-index: 1;
+}
+.font-picker-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 1px 6px;
+  padding: 5px 10px;
+  text-align: left;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+.font-picker-sample {
+  flex-shrink: 0;
+  width: 28px;
+  text-align: center;
+  font-size: 0.95rem;
+  line-height: 1;
+  color: #ff7b92;
+}
+.font-picker-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.76rem;
+  color: #d4d4d8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.font-picker-item:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+.font-picker-item.selected {
+  background: rgba(233, 69, 96, 0.18);
+}
+.font-picker-item.selected .font-picker-name {
+  color: #ff7b92;
+  font-weight: 500;
+}
+
