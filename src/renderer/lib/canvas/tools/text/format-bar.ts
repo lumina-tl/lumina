@@ -21,6 +21,10 @@ let _customOffset: { dx: number; dy: number } | null = null;
 let _flipBottom = false;
 let _typingTimer: number | null = null;
 
+function _getToolbarScale(): number {
+  return Math.max(0.65, Math.min(1.25, canvas.getScaleRatio()));
+}
+
 export function notifyTyping(): void {
   if (!_bar || _bar.style.display === "none") return;
   _bar.classList.add("text-format-typing");
@@ -112,10 +116,13 @@ export function showFormatBar(layerId: string, opts?: { editing?: boolean }): vo
     if (!container) return;
     const startX = e.clientX;
     const startY = e.clientY;
-    const initialLeft = bar.offsetLeft;
-    const initialTop = bar.offsetTop;
-    const barW = bar.offsetWidth || 280;
-    const barH = bar.offsetHeight || 32;
+    const scale = _getToolbarScale();
+    const styleLeft = Number.parseFloat(bar.style.left);
+    const styleTop = Number.parseFloat(bar.style.top);
+    const initialLeft = Number.isFinite(styleLeft) ? styleLeft : bar.offsetLeft;
+    const initialTop = Number.isFinite(styleTop) ? styleTop : bar.offsetTop;
+    const barW = (bar.offsetWidth || 280) * scale;
+    const barH = (bar.offsetHeight || 32) * scale;
     const maxLeft = Math.max(8, container.clientWidth - barW - 8);
     const maxTop = Math.max(8, container.clientHeight - barH - 8);
 
@@ -136,7 +143,12 @@ export function showFormatBar(layerId: string, opts?: { editing?: boolean }): vo
       const targetLay = pActive?.layers.find((l) => l.id === id);
       if (targetLay) {
         const p = imgToStage(targetLay.bbox.x, targetLay.bbox.y);
-        _customOffset = { dx: curLeft - p.x, dy: curTop - p.y };
+        const rawScale = canvas.getScaleRatio();
+        const coordinateScale = Number.isFinite(rawScale) && rawScale !== 0 ? rawScale : 1;
+        _customOffset = {
+          dx: (curLeft - p.x) / coordinateScale,
+          dy: (curTop - p.y) / coordinateScale,
+        };
       }
     };
 
@@ -320,8 +332,8 @@ export function showFormatBar(layerId: string, opts?: { editing?: boolean }): vo
   if (_editingMode) bar.appendChild(doneBtn);
 
   createIcons({ root: bar });
-  updateFormatBarPosition();
   bar.style.display = "flex";
+  updateFormatBarPosition();
 }
 
 function _refreshSizeDisplay(size: number): void {
@@ -382,13 +394,22 @@ export function updateFormatBarPosition(): void {
   const lay = page.layers.find((l) => l.id === id);
   if (!lay) return;
 
-  const sr = canvas.getScaleRatio();
+  const rawScale = canvas.getScaleRatio();
+  const sr = Number.isFinite(rawScale) && rawScale !== 0 ? rawScale : 1;
   const p = imgToStage(lay.bbox.x, lay.bbox.y);
   const lw = Math.max(8, lay.bbox.w * sr);
   const lh = Math.max(8, lay.bbox.h * sr);
 
-  const barW = _bar.offsetWidth || 280;
-  const barH = _bar.offsetHeight || 32;
+  const scale = _getToolbarScale();
+  _bar.style.transform = `scale(${scale})`;
+  _bar.style.transformOrigin = "top left";
+  const layoutW = _bar.offsetWidth || 280;
+  const layoutH = _bar.offsetHeight || 32;
+  const barW = layoutW * scale;
+  const barH = layoutH * scale;
+  const gap = 32 * sr;
+  const layerTop = p.y;
+  const layerBottom = p.y + lh;
 
   const container = document.getElementById("canvas-container");
   const maxLeft = Math.max(
@@ -404,16 +425,16 @@ export function updateFormatBarPosition(): void {
   let top: number;
 
   if (_customOffset) {
-    left = p.x + _customOffset.dx;
-    top = p.y + _customOffset.dy;
+    left = p.x + _customOffset.dx * sr;
+    top = p.y + _customOffset.dy * sr;
   } else {
-    left = p.x + lw / 2 - barW / 2;
+    left = p.x + lw / 2 - layoutW / 2;
     if (_flipBottom) {
-      top = p.y + lh + 8;
-      if (top > maxTop) top = p.y - barH - 8;
+      top = layerTop - barH - gap;
+      if (top < 8) top = layerBottom + gap;
     } else {
-      top = p.y - barH - 8;
-      if (top < 8) top = p.y + lh + 8;
+      top = layerBottom + gap;
+      if (top > maxTop) top = layerTop - barH - gap;
     }
   }
 

@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Text format bar.** Scale controls with canvas zoom and keep them spaced beside selected text.
 - **Image export filenames.** Preserve source names for single-page exports; number multi-page exports.
 - **Settings organization.** Clarify settings categories and show auto-save options only when enabled.
 - **Page reordering.** Support undo and redo after drag-and-drop reordering.
