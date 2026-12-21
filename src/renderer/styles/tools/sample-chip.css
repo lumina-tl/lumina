@@ -1,0 +1,36 @@
+/* ── Sample feedback chip (eyedropper) ──
+ * Small swatch + hex label that pops at the sampled point, then fades out. */
+.pc-sample-chip {
+  position: absolute;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 6px;
+  background: #1e1e1e;
+  border: 1px solid #4a4a4a;
+  border-radius: 5px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+  font-family: var(--font-mono, ui-monospace, Consolas, monospace);
+  font-size: 0.62rem;
+  color: #d4d4d4;
+  pointer-events: none;
+  transition:
+    opacity 0.25s,
+    transform 0.25s;
+  transform-origin: bottom center;
+}
+.pc-sample-chip.pc-chip-out {
+  opacity: 0;
+}
+.pc-sample-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  flex-shrink: 0;
+}
+.pc-sample-hex {
+  font-variant-numeric: tabular-nums;
+}
+

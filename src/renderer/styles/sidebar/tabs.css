@@ -1,0 +1,56 @@
+/* ── Sidebar tabs (Layers | Masks) ── */
+.sidebar-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  flex-shrink: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(0, 0, 0, 0.15);
+}
+.sidebar-tab {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.5);
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.sidebar-tab:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.05);
+}
+.sidebar-tab.active {
+  color: #fff;
+  background: rgba(233, 69, 96, 0.12);
+  border-color: rgba(233, 69, 96, 0.35);
+}
+.sidebar-tab svg {
+  width: 13px;
+  height: 13px;
+}
+.sidebar-tab-count {
+  font-size: 0.6rem;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.4);
+  background: rgba(255, 255, 255, 0.06);
+  padding: 0.5px 5px;
+  border-radius: 9999px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.sidebar-tab.active .sidebar-tab-count {
+  color: #ff7b92;
+  background: rgba(233, 69, 96, 0.25);
+}
+

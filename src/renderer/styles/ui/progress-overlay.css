@@ -1,0 +1,193 @@
+/* ── Progress / download overlay ── */
+.overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.75);
+  z-index: 50;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(4px);
+}
+.overlay.show {
+  display: flex;
+}
+
+.inpaint-variant-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(5px);
+}
+
+.inpaint-variant-overlay.show {
+  display: flex;
+}
+
+.inpaint-variant-dialog {
+  width: min(940px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  background: #16161e;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+}
+
+.inpaint-variant-dialog h2 {
+  margin: 0 0 6px;
+  color: #f0f0f5;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.inpaint-variant-dialog > p {
+  margin: 0 0 16px;
+  color: #aaaab5;
+  font-size: 0.78rem;
+}
+
+.inpaint-variant-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.inpaint-variant-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 9px;
+  padding: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 9px;
+  background: #202027;
+}
+
+.inpaint-variant-card canvas {
+  width: 100%;
+  height: auto;
+  border-radius: 5px;
+}
+
+.inpaint-variant-card h3 {
+  margin: 0;
+  color: #f0f0f5;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.inpaint-variant-check {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #aaaab5;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.inpaint-variant-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.inpaint-variant-choice {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 18px 0;
+}
+
+.inpaint-variant-source-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.inpaint-variant-brush {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #aaaab5;
+  font-size: 0.75rem;
+}
+
+.inpaint-variant-brush input {
+  width: min(220px, 45vw);
+}
+
+.inpaint-variant-manual {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.inpaint-variant-canvas-stage {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.inpaint-variant-manual-canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 56vh;
+  width: auto;
+  height: auto;
+  margin: 0 auto;
+  cursor: none;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 6px;
+}
+
+.inpaint-manual-brush-cursor {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .inpaint-variant-cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+.download-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.85);
+  z-index: 100;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  backdrop-filter: blur(6px);
+}
+.download-overlay.show {
+  display: flex;
+}
+
+.spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid #333;
+  border-top-color: #e94560;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+

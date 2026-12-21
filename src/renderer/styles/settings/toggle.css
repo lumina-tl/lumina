@@ -1,0 +1,50 @@
+/* ── Toggle switch (settings) ── */
+.toggle {
+  position: relative;
+  display: inline-block;
+  width: 32px;
+  height: 18px;
+  flex-shrink: 0;
+}
+.toggle input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.toggle .track {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 999px;
+  transition: all 0.18s ease;
+  cursor: pointer;
+}
+.toggle .track::after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: 14px;
+  height: 14px;
+  background: #fff;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  transition: transform 0.18s ease;
+}
+.toggle input:checked + .track {
+  background: #e94560;
+}
+.toggle input:checked + .track::after {
+  transform: translateX(14px);
+}
+.toggle input:disabled + .track {
+  opacity: 0.4;
+  cursor: default;
+}
+/* Type section controls: fill their grid track and may shrink below
+   intrinsic width (native selects default ~170px and overflow). */
+.type-section .field-select {
+  width: 100%;
+  min-width: 0;
+}
+

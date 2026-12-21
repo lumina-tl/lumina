@@ -1,0 +1,47 @@
+/* ── Sidebar fields ── */
+.field {
+  margin-bottom: 6px;
+}
+.field-label {
+  font-size: 0.68rem;
+  color: #6a6a6a;
+  margin-bottom: 2px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.field input[type="text"],
+.field textarea,
+.field select {
+  width: 100%;
+  padding: 4px 6px;
+  background: #0e0e10;
+  border: 1px solid #333;
+  border-radius: 3px;
+  color: #d4d4d4;
+  font-size: 0.78rem;
+  outline: none;
+  font-family: inherit;
+  transition: border-color 0.15s;
+}
+.field input:focus,
+.field textarea:focus,
+.field select:focus {
+  border-color: #e94560;
+}
+.field textarea {
+  resize: vertical;
+  min-height: 48px;
+}
+.field-readonly {
+  color: #6a6a6a;
+  font-style: italic;
+}
+.field-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.field-row .field {
+  flex: 1;
+}
+

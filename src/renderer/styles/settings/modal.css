@@ -1,0 +1,111 @@
+/* ── Settings modal (two-column: nav sidebar + workbench pane) ── */
+.settings-nav {
+  width: 184px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 8px;
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(10, 10, 14, 0.45);
+}
+.settings-tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.55);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.15s ease;
+}
+.settings-tab:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.05);
+}
+.settings-tab.active {
+  color: #fff;
+  background: rgba(233, 69, 96, 0.12);
+  border-color: rgba(233, 69, 96, 0.35);
+}
+.settings-tab svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: rgba(255, 255, 255, 0.45);
+  transition: color 0.15s ease;
+}
+.settings-tab:hover svg {
+  color: #fff;
+}
+.settings-tab.active svg {
+  color: #ff7b92;
+}
+.settings-pane {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: transparent;
+}
+.settings-pane.hidden {
+  display: none;
+}
+/* Floating window: drag via titlebar, resize via corner grip */
+.settings-modal {
+  position: absolute;
+  min-width: 580px;
+  min-height: 420px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 24px);
+  background: rgba(18, 18, 22, 0.95);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 12px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
+}
+.settings-titlebar {
+  cursor: move;
+  user-select: none;
+  background: rgba(255, 255, 255, 0.02);
+}
+.settings-titlebar button {
+  cursor: pointer;
+}
+.settings-resize-grip {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 3px;
+  color: #5a5a5a;
+  cursor: nwse-resize;
+  z-index: 5;
+  transition: color 0.15s ease;
+}
+.settings-resize-grip:hover {
+  color: var(--color-lumina);
+}
+body.dragging-settings,
+body.dragging-settings * {
+  cursor: move !important;
+  user-select: none !important;
+}
+body.resizing-settings,
+body.resizing-settings * {
+  cursor: nwse-resize !important;
+  user-select: none !important;
+}
+

@@ -1,0 +1,109 @@
+/* ── Context menu ── */
+#context-menu {
+  position: fixed;
+  z-index: 200;
+  min-width: 175px;
+  background: rgba(20, 20, 26, 0.94);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  padding: 5px;
+  box-shadow:
+    0 16px 36px rgba(0, 0, 0, 0.65),
+    0 0 1px rgba(255, 255, 255, 0.18);
+  display: none;
+  flex-direction: column;
+  animation: ctx-pop 0.12s cubic-bezier(0.16, 1, 0.3, 1);
+}
+#context-menu.show {
+  display: flex;
+}
+@keyframes ctx-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.ctx-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  padding: 6px 10px;
+  font-size: 0.73rem;
+  font-weight: 500;
+  color: #e4e4e7;
+  border-radius: 6px;
+  white-space: nowrap;
+  transition: all 0.12s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.ctx-item:not(:disabled):hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  transform: translateX(1px);
+}
+.ctx-danger {
+  color: #f87171;
+}
+.ctx-danger:not(:disabled):hover {
+  background: rgba(239, 68, 68, 0.16) !important;
+  color: #fca5a5 !important;
+}
+.ctx-check {
+  width: 14px;
+  flex: none;
+  color: #4ade80;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+.ctx-caret {
+  width: 15px;
+  height: 15px;
+  margin-left: auto;
+  flex: none;
+  color: #71717a;
+  stroke-width: 1.75;
+}
+.ctx-item.ctx-disabled {
+  opacity: 0.4;
+}
+.ctx-item.ctx-disabled:hover {
+  background: transparent;
+  color: #e4e4e7;
+  cursor: default;
+  transform: none;
+}
+.ctx-sep {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.07);
+  margin: 4px 2px;
+}
+
+/* Fly-out submenu — its own popup next to the hovered parent row */
+.ctx-sub {
+  position: fixed;
+  z-index: 200;
+  min-width: 175px;
+  background: rgba(20, 20, 26, 0.94);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  padding: 5px;
+  box-shadow:
+    0 16px 36px rgba(0, 0, 0, 0.65),
+    0 0 1px rgba(255, 255, 255, 0.18);
+  display: none;
+  flex-direction: column;
+  animation: ctx-pop 0.12s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.ctx-sub.show {
+  display: flex;
+}
+

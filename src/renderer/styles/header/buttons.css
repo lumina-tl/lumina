@@ -1,0 +1,35 @@
+/* ── Header buttons ── */
+.btn {
+  padding: 3px 10px;
+  border: 1px solid #333;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  cursor: pointer;
+  background: #1e1e1e;
+  color: #969696;
+  transition:
+    background 0.1s,
+    border-color 0.1s;
+}
+.btn:hover {
+  background: #2a2a2a;
+  border-color: #444;
+}
+.btn.primary {
+  background: #e94560;
+  border-color: #e94560;
+  color: #fff;
+}
+.btn.primary:hover {
+  background: #c73a52;
+}
+.btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+.btn.active {
+  background: #333;
+  border-color: #e94560;
+  color: #e94560;
+}
+

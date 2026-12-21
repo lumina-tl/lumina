@@ -1,0 +1,5 @@
+/* ── Canvas container isolation for blend modes ── */
+#canvas-container {
+  isolation: isolate;
+}
+

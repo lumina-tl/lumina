@@ -1,0 +1,63 @@
+/* ── Shortcut settings ── */
+.shortcut-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+}
+.shortcut-name {
+  flex: 1;
+  font-size: 0.78rem;
+  color: #d4d4d4;
+}
+.shortcut-key {
+  min-width: 110px;
+  padding: 4px 10px;
+  background: #0e0e10;
+  border: 1px solid #333;
+  border-radius: 4px;
+  color: #969696;
+  font-size: 0.72rem;
+  font-family: monospace;
+  cursor: pointer;
+  text-align: center;
+  transition:
+    border-color 0.15s,
+    color 0.15s;
+}
+.shortcut-key:hover {
+  border-color: #555;
+  color: #d4d4d4;
+}
+.shortcut-key.listening {
+  border-color: #e94560;
+  color: #e94560;
+  animation: pulse-border 1s ease infinite;
+}
+@keyframes pulse-border {
+  0%,
+  100% {
+    border-color: #e94560;
+  }
+  50% {
+    border-color: rgba(233, 69, 96, 0.3);
+  }
+}
+.shortcut-reset {
+  padding: 4px;
+  background: transparent;
+  border: none;
+  color: #6a6a6a;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  transition: color 0.15s;
+}
+.shortcut-reset:hover {
+  color: #d4d4d4;
+}
+.shortcut-reset svg {
+  width: 13px;
+  height: 13px;
+}
+

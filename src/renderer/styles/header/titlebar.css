@@ -1,0 +1,12 @@
+/* ── Title-bar drag region (hidden native bar) ── */
+.drag-region {
+  -webkit-app-region: drag;
+  padding-right: 140px;
+  border-top-left-radius: 0 !important;
+  border-top-right-radius: 0 !important;
+}
+.drag-region > *,
+.drag-region > * > * {
+  -webkit-app-region: no-drag;
+}
+
