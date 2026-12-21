@@ -34,6 +34,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Smart guides.** Prevent snapping to linked counterparts, unrendered dialogue layers, and hidden detection boxes.
+- **PSD shape export.** Avoid double-translating and clipping stroked shape layers.
+- **Project saving.** Preserve pipeline completion flags and dotted filenames in saved projects.
+- **System font scanning.** Discover fonts in nested directories and symlinked folders.
 - **Font picker.** Keep filtered rows and resized panel dimensions up to date.
 - **Manual detection pipeline.** Preserve OCR and translations when adding detections before pipeline runs.
 - **Text edit layout.** Match wrapping and line spacing between canvas and text editor.

@@ -33,65 +33,35 @@ function readMeta(
   return { weight, italic };
 }
 
-function readFamily(filePath: string): string | null {
-  try {
-    const buf = fs.readFileSync(filePath);
-    let dirOffset = 12;
-    if (buf.slice(0, 4).toString() === "ttcf") {
-      dirOffset = buf.readUInt32BE(12) + 12;
-    }
-    const numTables = buf.readUInt16BE(dirOffset - 8);
-    for (let i = 0; i < numTables; i++) {
-      const off = dirOffset + i * 16;
-      if (buf.slice(off, off + 4).toString() !== "name") continue;
-      const nameOff = buf.readUInt32BE(off + 8);
-      const count = buf.readUInt16BE(nameOff + 2);
-      const strOff = nameOff + buf.readUInt16BE(nameOff + 4);
-      for (let j = 0; j < count; j++) {
-        const rec = nameOff + 6 + j * 12;
-        if (buf.readUInt16BE(rec + 6) !== 1) continue;
-        const len = buf.readUInt16BE(rec + 8);
-        const o = buf.readUInt16BE(rec + 10);
-        const platform = buf.readUInt16BE(rec);
-        return platform === 3 || platform === 0
-          ? buf
-              .slice(strOff + o, strOff + o + len)
-              .swap16()
-              .toString("utf16le")
-          : buf.slice(strOff + o, strOff + o + len).toString("latin1");
-      }
-      break;
-    }
-  } catch {
-    /* unreadable — fallback filename */
-  }
-  return null;
-}
-
-/** Read PostScript name (nameID 6) from font file. */
-function readPostScriptName(
+/** Read a record from the OpenType `name` table (e.g. 1 = Family, 6 = PostScript). */
+function readNameRecord(
   buf: Buffer,
   numTables: number,
   dirOffset: number,
+  nameId: number,
 ): string | null {
   for (let i = 0; i < numTables; i++) {
     const off = dirOffset + i * 16;
-    if (buf.slice(off, off + 4).toString() !== "name") continue;
+    if (off + 12 > buf.length) break;
+    if (buf.subarray(off, off + 4).toString() !== "name") continue;
     const nameOff = buf.readUInt32BE(off + 8);
+    if (nameOff + 6 > buf.length) return null;
     const count = buf.readUInt16BE(nameOff + 2);
     const strOff = nameOff + buf.readUInt16BE(nameOff + 4);
     for (let j = 0; j < count; j++) {
       const rec = nameOff + 6 + j * 12;
-      if (buf.readUInt16BE(rec + 6) !== 6) continue; // nameID 6 = PostScript name
+      if (rec + 12 > buf.length) break;
+      if (buf.readUInt16BE(rec + 6) !== nameId) continue;
       const len = buf.readUInt16BE(rec + 8);
       const o = buf.readUInt16BE(rec + 10);
+      if (strOff + o + len > buf.length) continue;
       const platform = buf.readUInt16BE(rec);
-      return platform === 3 || platform === 0
-        ? buf
-            .slice(strOff + o, strOff + o + len)
-            .swap16()
-            .toString("utf16le")
-        : buf.slice(strOff + o, strOff + o + len).toString("latin1");
+      const raw = buf.subarray(strOff + o, strOff + o + len);
+      if (platform === 3 || platform === 0) {
+        if (len % 2 !== 0) continue;
+        return Buffer.from(raw).swap16().toString("utf16le");
+      }
+      return raw.toString("latin1");
     }
     break;
   }
@@ -131,7 +101,7 @@ function fontDirs(): string[] {
   return dirs;
 }
 
-export function scanFonts(): FontInfo[] {
+export function scanFonts(dirs: string[] = fontDirs()): FontInfo[] {
   const fonts: FontInfo[] = [];
   const seen = new Set<string>();
   const validExts = new Set([".ttf", ".otf"]);
@@ -139,29 +109,45 @@ export function scanFonts(): FontInfo[] {
     try {
       const buf = fs.readFileSync(filePath);
       let dirOffset = 12;
-      if (buf.slice(0, 4).toString() === "ttcf") {
+      if (buf.subarray(0, 4).toString() === "ttcf") {
         dirOffset = buf.readUInt32BE(12) + 12;
       }
       const numTables = buf.readUInt16BE(dirOffset - 8);
-      const family = readFamily(filePath) || fallback;
+      const family = readNameRecord(buf, numTables, dirOffset, 1) || fallback;
       const meta = readMeta(buf, numTables, dirOffset);
-      const psName = readPostScriptName(buf, numTables, dirOffset) || "";
+      const psName = readNameRecord(buf, numTables, dirOffset, 6) || "";
       const key = `${family}|${meta.weight}|${meta.italic}`;
       if (!seen.has(key)) {
         seen.add(key);
         fonts.push({ family, path: filePath, ...meta, postScriptName: psName });
       }
     } catch {
-      fonts.push({
-        family: fallback,
-        path: filePath,
-        weight: 400,
-        italic: false,
-        postScriptName: "",
-      });
+      const key = `${fallback}|400|false`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        fonts.push({
+          family: fallback,
+          path: filePath,
+          weight: 400,
+          italic: false,
+          postScriptName: "",
+        });
+      }
     }
   };
-  for (const dir of fontDirs()) {
+  const visitedDirs = new Set<string>();
+  const stack = [...dirs];
+  while (stack.length > 0) {
+    const dir = stack.pop()!;
+    let realDir: string;
+    try {
+      realDir = fs.realpathSync(dir);
+    } catch {
+      continue;
+    }
+    if (visitedDirs.has(realDir)) continue;
+    visitedDirs.add(realDir);
+
     let entries: import("fs").Dirent[];
     try {
       entries = fs.readdirSync(dir, { withFileTypes: true });
@@ -169,29 +155,23 @@ export function scanFonts(): FontInfo[] {
       continue;
     }
     for (const entry of entries) {
-      if (entry.isFile()) {
-        if (!validExts.has(path.extname(entry.name).toLowerCase())) continue;
-        pushFile(
-          path.join(dir, entry.name),
-          entry.name.replace(/\.[^.]+$/, ""),
-        );
-      } else if (entry.isDirectory()) {
-        let sub: import("fs").Dirent[];
+      const fullPath = path.join(dir, entry.name);
+      let isDir = entry.isDirectory();
+      let isFile = entry.isFile();
+      if (!isDir && !isFile && entry.isSymbolicLink()) {
         try {
-          sub = fs.readdirSync(path.join(dir, entry.name), {
-            withFileTypes: true,
-          });
+          const stat = fs.statSync(fullPath);
+          isDir = stat.isDirectory();
+          isFile = stat.isFile();
         } catch {
           continue;
         }
-        for (const s of sub) {
-          if (!s.isFile()) continue;
-          if (!validExts.has(path.extname(s.name).toLowerCase())) continue;
-          pushFile(
-            path.join(dir, entry.name, s.name),
-            s.name.replace(/\.[^.]+$/, ""),
-          );
-        }
+      }
+      if (isDir) {
+        stack.push(fullPath);
+      } else if (isFile) {
+        if (!validExts.has(path.extname(entry.name).toLowerCase())) continue;
+        pushFile(fullPath, entry.name.replace(/\.[^.]+$/, ""));
       }
     }
   }

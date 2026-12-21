@@ -1,7 +1,28 @@
 import { describe, expect, it } from "vitest";
-import { findSnap, type Rect } from "../renderer/lib/canvas/smart-guides";
+import { collectCandidates, findSnap, type Rect } from "../renderer/lib/canvas/smart-guides";
+import { defaultTypography, type Page } from "../renderer/types";
 
 const rect = (x: number, y: number, w: number, h: number): Rect => ({ x, y, w, h });
+
+function makePage(overrides: Partial<Page> = {}): Page {
+  return {
+    filePath: "/tmp/page.png",
+    fileName: "page.png",
+    image: null,
+    naturalWidth: 800,
+    naturalHeight: 1200,
+    textDetections: [],
+    layers: [],
+    inpaintMasks: [],
+    cleanupMask: null,
+    backgroundVisible: true,
+    _selectedTextIdx: null,
+    _selectedLayerId: null,
+    _expandedLayerId: null,
+    _selectedMaskId: null,
+    ...overrides,
+  };
+}
 
 describe("findSnap", () => {
   it("snaps aligned edges and centers", () => {
@@ -28,5 +49,99 @@ describe("findSnap", () => {
     expect(result.guideX).toBe(0);
     expect(result.spanX).toEqual({ y1: 20, y2: 30 });
     expect(result.spanY).toBeNull();
+  });
+});
+
+describe("collectCandidates", () => {
+  it("excludes linked dialogue layer when dragging a detection and vice versa", () => {
+    const page = makePage({
+      showDetBoxes: true,
+      textDetections: [
+        { id: "text-0", bbox: rect(100, 100, 80, 40), confidence: 0.9, status: "auto", inpainted: true },
+        { id: "text-1", bbox: rect(300, 200, 80, 40), confidence: 0.9, status: "auto", inpainted: true },
+      ],
+      layers: [
+        {
+          id: "layer-dialogue-text-0",
+          detectionId: "text-0",
+          type: "text-dialogue",
+          bbox: rect(100, 100, 80, 40),
+          source: "A",
+          translation: "A",
+          typography: defaultTypography(),
+          visible: true,
+          opacity: 1,
+        },
+        {
+          id: "layer-dialogue-text-1",
+          detectionId: "text-1",
+          type: "text-dialogue",
+          bbox: rect(300, 200, 80, 40),
+          source: "B",
+          translation: "B",
+          typography: defaultTypography(),
+          visible: true,
+          opacity: 1,
+        },
+      ],
+    });
+
+    const whenDraggingDet0 = collectCandidates(page, { detectionIndices: new Set([0]) });
+    expect(whenDraggingDet0.some((r) => !r.fullPage && r.x === 100 && r.y === 100)).toBe(false);
+    expect(whenDraggingDet0.some((r) => !r.fullPage && r.x === 300 && r.y === 200)).toBe(true);
+
+    const whenDraggingLayer0 = collectCandidates(page, { layerIds: new Set(["layer-dialogue-text-0"]) });
+    expect(whenDraggingLayer0.some((r) => !r.fullPage && r.x === 100 && r.y === 100)).toBe(false);
+    expect(whenDraggingLayer0.some((r) => !r.fullPage && r.x === 300 && r.y === 200)).toBe(true);
+  });
+
+  it("ignores unrendered dialogue layers and hidden detection overlays", () => {
+    const page = makePage({
+      showDetBoxes: false,
+      textDetections: [
+        { id: "text-0", bbox: rect(50, 50, 60, 30), confidence: 0.9, status: "auto", inpainted: false },
+        { id: "text-1", bbox: rect(200, 200, 60, 30), confidence: 0.9, status: "auto", inpainted: true },
+      ],
+      layers: [
+        {
+          id: "layer-dialogue-text-0",
+          detectionId: "text-0",
+          type: "text-dialogue",
+          bbox: rect(50, 50, 60, 30),
+          source: "Not inpainted yet",
+          translation: "",
+          typography: defaultTypography(),
+          visible: true,
+          opacity: 1,
+        },
+        {
+          id: "layer-dialogue-text-1",
+          detectionId: "text-1",
+          type: "text-dialogue",
+          bbox: rect(200, 200, 60, 30),
+          source: "",
+          translation: "",
+          typography: defaultTypography(),
+          visible: true,
+          opacity: 1,
+        },
+        {
+          id: "layer-free-1",
+          type: "text-free",
+          bbox: rect(400, 400, 90, 40),
+          source: "",
+          translation: "Visible caption",
+          typography: defaultTypography(),
+          visible: true,
+          opacity: 1,
+        },
+      ],
+    });
+
+    const candidates = collectCandidates(page);
+    expect(candidates).toEqual([
+      rect(400, 400, 90, 40),
+      { x: 0, y: 0, w: 800, h: 1200, fullPage: true },
+    ]);
   });
 });

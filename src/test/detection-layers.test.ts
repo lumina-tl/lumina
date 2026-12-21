@@ -57,6 +57,9 @@ vi.mock("../renderer/lib/canvas/detection/groups", () => ({
 vi.mock("../renderer/lib/canvas/tools/text/transformer", () => ({
   syncTransformerSelection: vi.fn(),
 }));
+vi.mock("../renderer/lib/canvas/tools/text/format-bar", () => ({
+  syncFormatBarFromSelection: vi.fn(),
+}));
 vi.mock("../renderer/lib/canvas/tools/text/vertical-reflow", () => ({
   reflowVerticalLayerBbox: vi.fn(),
 }));
