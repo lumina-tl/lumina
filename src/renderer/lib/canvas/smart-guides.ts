@@ -42,17 +42,58 @@ export function findSnap(movingRects: Rect[], candidateRects: SnapCandidate[], t
   };
 }
 
+function linkedDetectionIndex(
+  page: Page,
+  layer: Page["layers"][number],
+): number | null {
+  if (layer.type !== "text-dialogue") return null;
+  if (layer.detectionId) {
+    const idx = page.textDetections.findIndex((det) => det.id === layer.detectionId);
+    return idx >= 0 ? idx : null;
+  }
+  const dialogues = page.layers.filter((item) => item.type === "text-dialogue");
+  const legacyIdx = dialogues.indexOf(layer);
+  return legacyIdx >= 0 && legacyIdx < page.textDetections.length ? legacyIdx : null;
+}
+
+function isRenderedLayer(page: Page, layer: Page["layers"][number]): boolean {
+  if (!layer.visible) return false;
+  if (layer.type === "image" || layer.type === "shape") return true;
+  if (layer.type === "text-dialogue") {
+    const detIdx = linkedDetectionIndex(page, layer);
+    const detection = detIdx === null ? null : page.textDetections[detIdx];
+    if (!detection?.inpainted) return false;
+  } else if (layer.type !== "text-free") {
+    return false;
+  }
+  return Boolean(layer.translation || layer.source);
+}
+
 export function collectCandidates(
   page: Page | null,
   exclusions: { layerIds?: Set<string>; detectionIndices?: Set<number> } = {},
 ): SnapCandidate[] {
   if (!page) return [];
+  const excludedLayerIds = new Set(exclusions.layerIds);
+  const excludedDetectionIndices = new Set(exclusions.detectionIndices);
+
+  for (const layer of page.layers) {
+    const detIdx = linkedDetectionIndex(page, layer);
+    if (detIdx === null) continue;
+    if (excludedLayerIds.has(layer.id)) excludedDetectionIndices.add(detIdx);
+    else if (excludedDetectionIndices.has(detIdx)) excludedLayerIds.add(layer.id);
+  }
+
   const rects: SnapCandidate[] = page.layers
-    .filter((layer) => layer.visible && !exclusions.layerIds?.has(layer.id))
+    .filter((layer) => !excludedLayerIds.has(layer.id) && isRenderedLayer(page, layer))
     .map((layer) => layer.bbox);
-  page.textDetections.forEach((detection, index) => {
-    if (detection.visible !== false && !exclusions.detectionIndices?.has(index)) rects.push(detection.bbox);
-  });
+  if (page.showDetBoxes !== false) {
+    page.textDetections.forEach((detection, index) => {
+      if (detection.visible !== false && !excludedDetectionIndices.has(index)) {
+        rects.push(detection.bbox);
+      }
+    });
+  }
   rects.push({ x: 0, y: 0, w: page.naturalWidth, h: page.naturalHeight, fullPage: true });
   return rects.filter((rect) => [rect.x, rect.y, rect.w, rect.h].every(Number.isFinite));
 }
