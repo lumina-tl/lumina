@@ -9,7 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Smart guides.** Snap moving objects to nearby objects and page edges with alignment guides.
 - **Fit box to text.** Fit text layer boxes with one click.
+- **Text format bar.** Access formatting controls when selecting a text object.
 - **Perspective transform (preview).** Transform layers with corner handles.
 - **Clone Stamp tool.** Sample and paint image details onto the Cleanup layer.
 - **Rename layers.** Assign custom names to text, image, and shape layers.

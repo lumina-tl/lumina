@@ -3,6 +3,7 @@ import Konva from "konva";
 import { state } from "../state";
 import { log } from "../logger";
 import { contextMenu } from "../ui/context-menu";
+import { consumeRotateClick } from "./rotate-click-guard";
 export interface CanvasAPI {
   render(): void;
   /** rAF-coalesced render — prefer during high-frequency interactions */
@@ -284,6 +285,7 @@ canvas._initDeselectClick = function (): void {
   if (!stage) return;
   _deselectBound = true;
   stage.on("click tap", function (e) {
+    if (consumeRotateClick()) return;
     const t = state.activeTool;
     if (t === "brush" || t === "clone-stamp" || t === "eraser" || t === "bucket" || t === "eyedropper")
       return;

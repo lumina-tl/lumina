@@ -3,6 +3,7 @@ import type Konva from "konva";
 import { state } from "../../../state";
 import { canvas } from "../../index";
 import { isSpacePressed } from "../../viewport";
+import { markRotateEnd, markRotateStart } from "../../rotate-click-guard";
 import { commitNodesTransform, getTransformers } from "./transformer";
 
 const ROTATE_ZONE_PX = 24;
@@ -127,6 +128,7 @@ export function bindRotateZone(): void {
   const onWindowUp = () => {
     if (!_drag?.active) return;
     const { node, startRot } = _drag;
+    markRotateEnd();
     _drag = null;
     window.removeEventListener("mousemove", onWindowMove);
     window.removeEventListener("mouseup", onWindowUp);
@@ -156,6 +158,7 @@ export function bindRotateZone(): void {
     const startPointerAngle =
       Math.atan2(pos.y - center.y, pos.x - center.x) * (180 / Math.PI);
 
+    markRotateStart();
     _drag = {
       active: true,
       tr,
