@@ -304,6 +304,7 @@ export interface Page {
   _selectedTextIdx: number | null;
   _selectedTextIndices?: number[];
   _selectedFromDetection?: boolean;
+  _selectedFromSidebar?: boolean;
   /** Selected layer id in the unified layer model */
   _selectedLayerId: string | null;
   _selectedLayerIds?: string[];

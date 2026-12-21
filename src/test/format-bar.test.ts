@@ -108,6 +108,7 @@ function setPage(layers: PageLayer[], selectedId = layers[0]?.id): Page {
     _selectedLayerId: selectedId ?? null,
     _selectedLayerIds: selectedId ? [selectedId] : [],
     _selectedFromDetection: false,
+    _selectedFromSidebar: false,
     _expandedLayerId: null,
     _selectedMaskId: null,
   } as Page;
@@ -155,6 +156,20 @@ describe("format bar selection visibility", () => {
 
   it("shows bar for one selected text layer among text layers", () => {
     setPage([makeLayer("dialogue", "text-dialogue"), makeLayer("free", "text-free")], "dialogue");
+    syncFormatBarFromSelection();
+    expect(bar?.style.display ?? "none").toBe("flex");
+  });
+
+  it("hides bar for layer-list selection", () => {
+    const page = setPage([makeLayer("dialogue", "text-dialogue")]);
+    page._selectedFromSidebar = true;
+    syncFormatBarFromSelection();
+    expect(bar?.style.display ?? "none").toBe("none");
+  });
+
+  it("shows bar for canvas object selection", () => {
+    const page = setPage([makeLayer("dialogue", "text-dialogue")]);
+    page._selectedFromSidebar = false;
     syncFormatBarFromSelection();
     expect(bar?.style.display ?? "none").toBe("flex");
   });
