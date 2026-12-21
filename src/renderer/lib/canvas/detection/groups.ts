@@ -12,6 +12,8 @@ import * as i18n from "../../i18n";
 import type { BBox, TextDetection } from "../../../types";
 import { groupRegistry } from "./group-registry";
 import { applyTextSelection } from "./selection";
+import { collectCandidates, findSnap, hideSmartGuides, showSmartGuides, SMART_GUIDE_THRESHOLD } from "../smart-guides";
+import { stageToImg } from "../tools/text/shared";
 
 // ── Transformer accessors (called from render.ts) ──
 
@@ -31,7 +33,8 @@ const BADGE_W = 28;
 
 let _detMultiDragStarts: Map<Konva.Group, { x: number; y: number }> | null =
   null;
-let _detDragLeaderStart: { x: number; y: number } | null = null;
+let _detDragPointerStart: { x: number; y: number } | null = null;
+let _detSingleDragStart: { x: number; y: number } | null = null;
 
 /** "Re-OCR" context-menu items — run OCR on a detection with chosen model. */
 function _ocrReRunItems(idx: number): MenuItem[] {
@@ -408,6 +411,9 @@ canvas._createTextGroup = function (
   wireSelect(group);
   wireSelect(badge);
   group.on("dragstart", function () {
+    const pointer = group.getStage()?.getPointerPosition();
+    _detDragPointerStart = pointer ? { x: pointer.x, y: pointer.y } : null;
+    _detSingleDragStart = { x: group.x(), y: group.y() };
     const page = state.getActivePage();
     const isAlreadySelected =
       page?._selectedTextIndices?.includes(idx) ??
@@ -426,47 +432,70 @@ canvas._createTextGroup = function (
       selectedGroups.forEach((g) => {
         _detMultiDragStarts!.set(g, { x: g.x(), y: g.y() });
       });
-      _detDragLeaderStart = { x: group.x(), y: group.y() };
     } else {
       _detMultiDragStarts = null;
-      _detDragLeaderStart = null;
     }
   });
   group.on("dragmove", function () {
-    if (_detMultiDragStarts && _detDragLeaderStart) {
-      const dx = group.x() - _detDragLeaderStart.x;
-      const dy = group.y() - _detDragLeaderStart.y;
-      _detMultiDragStarts.forEach((pos, other) => {
-        if (other !== group) {
-          other.position({ x: pos.x + dx, y: pos.y + dy });
-          _syncBadgePos(other);
-          const oIdx = groupRegistry.textGroups().indexOf(other);
-          if (oIdx >= 0) _syncTextBboxFromGroup(oIdx);
-        }
+    const pointer = group.getStage()?.getPointerPosition();
+    const starts = _detMultiDragStarts;
+    const pointerStart = _detDragPointerStart;
+    const singleStart = _detSingleDragStart;
+    const rawDelta = pointer && pointerStart
+      ? { x: pointer.x - pointerStart.x, y: pointer.y - pointerStart.y }
+      : { x: group.x() - (singleStart?.x ?? group.x()), y: group.y() - (singleStart?.y ?? group.y()) };
+    const moving = starts ? [...starts.keys()] : [group];
+    const startFor = (g: Konva.Group) => starts?.get(g) ?? singleStart ?? { x: g.x(), y: g.y() };
+    const page = state.getActivePage();
+    if (page) {
+      const excluded = new Set(moving.map((g) => groupRegistry.textGroups().indexOf(g)));
+      const sr = canvas.getScaleRatio() || 1;
+      const movingRects = moving.map((g) => {
+        const rect = detBoxRect(g);
+        const start = startFor(g);
+        const pos = stageToImg(start.x + rawDelta.x, start.y + rawDelta.y);
+        return {
+          x: pos.x,
+          y: pos.y,
+          w: (rect?.width() ?? g.width()) / sr,
+          h: (rect?.height() ?? g.height()) / sr,
+        };
       });
-      groupRegistry.textTransformers().forEach((tr) => tr.forceUpdate());
-    }
-    _syncBadgePos(group);
-    _syncTextBboxFromGroup(idx);
-  });
-  group.on("dragend", function () {
-    if (_detMultiDragStarts) {
-      _detMultiDragStarts.forEach((pos, g) => {
+      const snap = findSnap(movingRects, collectCandidates(page, { detectionIndices: excluded }), SMART_GUIDE_THRESHOLD / sr);
+      moving.forEach((g) => {
+        const start = startFor(g);
+        g.position({ x: start.x + rawDelta.x + snap.dx * sr, y: start.y + rawDelta.y + snap.dy * sr });
         _syncBadgePos(g);
         const gIdx = groupRegistry.textGroups().indexOf(g);
         if (gIdx >= 0) _syncTextBboxFromGroup(gIdx);
       });
-      _detMultiDragStarts = null;
-      _detDragLeaderStart = null;
       groupRegistry.textTransformers().forEach((tr) => tr.forceUpdate());
-      const page = state.getActivePage();
-      applyTextSelection(page?._selectedTextIdx ?? null);
-      history.snapshot();
-    } else {
-      _syncBadgePos(group);
-      _syncTextBboxFromGroup(idx);
-      applyTextSelection(idx);
-      history.snapshot();
+      showSmartGuides(snap);
+    }
+  });
+  group.on("dragend", function () {
+    hideSmartGuides();
+    try {
+      if (_detMultiDragStarts) {
+        _detMultiDragStarts.forEach((pos, g) => {
+          _syncBadgePos(g);
+          const gIdx = groupRegistry.textGroups().indexOf(g);
+          if (gIdx >= 0) _syncTextBboxFromGroup(gIdx);
+        });
+        groupRegistry.textTransformers().forEach((tr) => tr.forceUpdate());
+        const page = state.getActivePage();
+        applyTextSelection(page?._selectedTextIdx ?? null);
+        history.snapshot();
+      } else {
+        _syncBadgePos(group);
+        _syncTextBboxFromGroup(idx);
+        applyTextSelection(idx);
+        history.snapshot();
+      }
+    } finally {
+      _detMultiDragStarts = null;
+      _detDragPointerStart = null;
+      _detSingleDragStart = null;
     }
   });
 

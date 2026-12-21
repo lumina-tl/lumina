@@ -127,7 +127,7 @@
 - [x] eslint
 - [x] bring back detection list
 - [x] Auto-Fit Text Box
-- [ ] guide line
+- [x] guide line
 - [ ] refactor css file
 - [ ] healing brush tool
 - [ ] image properties panel

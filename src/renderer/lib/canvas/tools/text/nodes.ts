@@ -3,6 +3,7 @@ import Konva from "konva";
 import { state } from "../../../state";
 import { log } from "../../../logger";
 import { canvas } from "../../index";
+import { collectCandidates, findSnap, hideSmartGuides, showSmartGuides, SMART_GUIDE_THRESHOLD } from "../../smart-guides";
 import { sidebar } from "../../../sidebar";
 import { history } from "../../../history";
 import { tools } from "../../../ui/tools";
@@ -18,7 +19,8 @@ import {
 // check in the click handler is immune to that.
 const _lastClickAt: Record<string, number> = {};
 let _multiDragStarts: Map<Konva.Node, { x: number; y: number }> | null = null;
-let _dragLeaderStart: { x: number; y: number } | null = null;
+let _dragPointerStart: { x: number; y: number } | null = null;
+let _singleDragStart: { x: number; y: number } | null = null;
 import { makeNode, makeImageLayerNode, makeShapeLayerNode } from "./node-factory";
 import { startShapePathEdit } from "../pen/direct-select";
 import {
@@ -235,6 +237,9 @@ export function renderLayerTextNodes(): void {
         canvas.getLayer()?.draw();
       });
       node.on("dragstart", function () {
+        const pointer = node.getStage()?.getPointerPosition();
+        _dragPointerStart = pointer ? { x: pointer.x, y: pointer.y } : null;
+        _singleDragStart = { x: node.x(), y: node.y() };
         const page = state.getActivePage();
         const selIds =
           page?._selectedLayerIds && page._selectedLayerIds.length > 0
@@ -267,37 +272,78 @@ export function renderLayerTextNodes(): void {
           selectedNodes.forEach((n) => {
             _multiDragStarts!.set(n, { x: n.x(), y: n.y() });
           });
-          _dragLeaderStart = { x: node.x(), y: node.y() };
         } else {
           _multiDragStarts = null;
-          _dragLeaderStart = null;
         }
       });
       node.on("dragmove", function () {
-        if (_multiDragStarts && _dragLeaderStart) {
-          const dx = node.x() - _dragLeaderStart.x;
-          const dy = node.y() - _dragLeaderStart.y;
-          _multiDragStarts.forEach((pos, other) => {
-            if (other !== node) {
-              other.position({ x: pos.x + dx, y: pos.y + dy });
-            }
+        const pointer = node.getStage()?.getPointerPosition();
+        const pointerStart = _dragPointerStart;
+        const singleStart = _singleDragStart;
+        const rawDelta = pointer && pointerStart
+          ? { x: pointer.x - pointerStart.x, y: pointer.y - pointerStart.y }
+          : { x: node.x() - (singleStart?.x ?? node.x()), y: node.y() - (singleStart?.y ?? node.y()) };
+        const starts = _multiDragStarts;
+        const moving = starts ? [...starts.keys()] : [node];
+        const startFor = (n: Konva.Node) => starts?.get(n) ?? singleStart ?? { x: n.x(), y: n.y() };
+        const currentPage = state.getActivePage();
+        if (currentPage) {
+          const movingNodes = moving;
+          const selectedIds = movingNodes.map((n) => (n as Konva.Node).getAttr("layerId") as string);
+          const sr = canvas.getScaleRatio();
+          const movingRects = movingNodes.map((n) => {
+            const start = startFor(n);
+            const img = stageToImg(start.x + rawDelta.x, start.y + rawDelta.y);
+            return { x: img.x, y: img.y, w: (n.width() * Math.abs(n.scaleX())) / sr, h: (n.height() * Math.abs(n.scaleY())) / sr };
+          });
+          const snap = findSnap(movingRects, collectCandidates(currentPage, { layerIds: new Set(selectedIds) }), SMART_GUIDE_THRESHOLD / (sr || 1));
+          movingNodes.forEach((n) => {
+            const start = startFor(n);
+            n.position({ x: start.x + rawDelta.x + snap.dx * sr, y: start.y + rawDelta.y + snap.dy * sr });
           });
           getTransformers().forEach((tr) => tr.forceUpdate());
+          showSmartGuides(snap);
         }
       });
       node.on("dragend", function () {
-        // Dragging moves the whole group; node.x()/y() is its local top-left
-        // (already rotated with the group) — commit directly. Using the AABB
-        // would shift the box for non-cardinal rotations.
-        if (_multiDragStarts) {
-          const activeSelIds = page?._selectedLayerIds || [lay.id];
-          const selectedNodes = activeSelIds
-            .map((id) => layerTextNodes.find((n) => n.getAttr("layerId") === id))
-            .filter((n): n is Konva.Group => !!n);
-          selectedNodes.forEach((n) => {
-            const img = stageToImg(n.x(), n.y());
+        hideSmartGuides();
+        try {
+          // Dragging moves the whole group; node.x()/y() is its local top-left
+          // (already rotated with the group) — commit directly. Using the AABB
+          // would shift the box for non-cardinal rotations.
+          if (page && _multiDragStarts) {
+            const activeSelIds = page._selectedLayerIds || [lay.id];
+            const selectedNodes = activeSelIds
+              .map((id) => layerTextNodes.find((n) => n.getAttr("layerId") === id))
+              .filter((n): n is Konva.Group => !!n);
+            selectedNodes.forEach((n) => {
+              const img = stageToImg(n.x(), n.y());
+              const target = page.layers.find(function (l) {
+                return l.id === (n.getAttr("layerId") as string);
+              });
+              if (target) {
+                const dx = img.x - target.bbox.x;
+                const dy = img.y - target.bbox.y;
+                if (target.type === "shape" && target.pathNodes && (dx || dy)) {
+                  target.pathNodes.forEach((pt) => {
+                    pt.x += dx;
+                    pt.y += dy;
+                    if (pt.inX !== undefined) pt.inX += dx;
+                    if (pt.inY !== undefined) pt.inY += dy;
+                    if (pt.outX !== undefined) pt.outX += dx;
+                    if (pt.outY !== undefined) pt.outY += dy;
+                  });
+                }
+                target.bbox.x = img.x;
+                target.bbox.y = img.y;
+              }
+            });
+            getTransformers().forEach((tr) => tr.forceUpdate());
+            history.snapshot();
+          } else if (page) {
+            const img = stageToImg(node.x(), node.y());
             const target = page.layers.find(function (l) {
-              return l.id === (n.getAttr("layerId") as string);
+              return l.id === (node.getAttr("layerId") as string);
             });
             if (target) {
               const dx = img.x - target.bbox.x;
@@ -314,37 +360,16 @@ export function renderLayerTextNodes(): void {
               }
               target.bbox.x = img.x;
               target.bbox.y = img.y;
+              history.snapshot();
             }
-          });
-          _multiDragStarts = null;
-          _dragLeaderStart = null;
-          getTransformers().forEach((tr) => tr.forceUpdate());
-          history.snapshot();
-        } else {
-          const img = stageToImg(node.x(), node.y());
-          const target = page.layers.find(function (l) {
-            return l.id === (node.getAttr("layerId") as string);
-          });
-          if (target) {
-            const dx = img.x - target.bbox.x;
-            const dy = img.y - target.bbox.y;
-            if (target.type === "shape" && target.pathNodes && (dx || dy)) {
-              target.pathNodes.forEach((pt) => {
-                pt.x += dx;
-                pt.y += dy;
-                if (pt.inX !== undefined) pt.inX += dx;
-                if (pt.inY !== undefined) pt.inY += dy;
-                if (pt.outX !== undefined) pt.outX += dx;
-                if (pt.outY !== undefined) pt.outY += dy;
-              });
-            }
-            target.bbox.x = img.x;
-            target.bbox.y = img.y;
-            history.snapshot();
           }
+          sidebar.render();
+          syncFormatBarFromSelection();
+        } finally {
+          _multiDragStarts = null;
+          _dragPointerStart = null;
+          _singleDragStart = null;
         }
-        sidebar.render();
-        syncFormatBarFromSelection();
       });
       node.on("transformend", function () {
         // Multi-node transform is handled on the Transformer instance;
