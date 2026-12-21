@@ -159,27 +159,9 @@ jobs:
             fi
           } > .nightly-notes.md
 
-      - name: Update nightly release
+      - name: Publish nightly release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view nightly --repo "${{ github.repository }}" >/dev/null 2>&1; then
-            OLD_ASSETS=$(gh release view nightly --repo "${{ github.repository }}" --json assets --jq '.assets[].name')
-            for asset in $OLD_ASSETS; do
-              gh release delete-asset nightly "$asset" --repo "${{ github.repository }}" --yes || true
-            done
-            gh release edit nightly \
-              --repo "${{ github.repository }}" \
-              --prerelease \
-              --title "Lumina Nightly" \
-              --notes-file .nightly-notes.md
-            gh release upload nightly dist-release/* \
-              --repo "${{ github.repository }}" \
-              --clobber
-          else
-            gh release create nightly dist-release/* \
-              --repo "${{ github.repository }}" \
-              --prerelease \
-              --title "Lumina Nightly" \
-              --notes-file .nightly-notes.md
-          fi
+          gh release delete nightly --repo "${{ github.repository }}" --cleanup-tag --yes || true
+          gh release create nightly dist-release/* --repo "${{ github.repository }}" --prerelease --title "Lumina Nightly" --notes-file .nightly-notes.md
