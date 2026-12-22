@@ -86,6 +86,7 @@ export function toDetection(): void {
         return d.id === firstNewId;
       })
     : null;
+  page._selectedFromDetection = true;
   page._selectedLayerId =
     page._selectedTextIdx === null
       ? null

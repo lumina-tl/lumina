@@ -6,6 +6,7 @@ import { sidebar } from "../../sidebar";
 import { history } from "../../history";
 import { tools } from "../../ui/tools";
 import { textIdxForLayerId, applyTextSelection, ensureDialogueLayers } from "../detection/selection";
+import { syncFormatBarFromSelection } from "../tools/text/format-bar";
 import { reflowVerticalLayerBbox } from "../tools/text/vertical-reflow";
 import {
   getEditingShapeId,
@@ -202,10 +203,12 @@ function _findLayer(
 
 canvas.selectLayer = function (
   id,
-  opts?: { toggle?: boolean; range?: boolean },
+  opts?: { toggle?: boolean; range?: boolean; origin?: "canvas" | "sidebar" },
 ): void {
   const page = state.getActivePage();
   if (!page) return;
+  page._selectedFromDetection = false;
+  page._selectedFromSidebar = opts?.origin === "sidebar";
 
   if (id === null) {
     page._selectedLayerId = null;
@@ -216,6 +219,7 @@ canvas.selectLayer = function (
     if (isEditingShapePath()) stopShapePathEdit();
     canvas.render();
     applyTextSelection(null);
+    syncFormatBarFromSelection();
     if (sidebar && sidebar.render) sidebar.render();
     return;
   }
@@ -267,6 +271,7 @@ canvas.selectLayer = function (
 
   canvas.render();
   applyTextSelection(page._selectedTextIdx);
+  syncFormatBarFromSelection();
   if (sidebar && sidebar.render) sidebar.render();
 };
 
@@ -277,6 +282,8 @@ canvas.selectMultipleLayers = function (ids: string[]): void {
   const validIds = Array.from(new Set(ids)).filter((id) =>
     page.layers.some((l) => l.id === id),
   );
+  page._selectedFromDetection = false;
+  page._selectedFromSidebar = false;
   page._selectedLayerIds = validIds;
   page._selectedLayerId =
     validIds.length > 0 ? validIds[validIds.length - 1] : null;
@@ -295,6 +302,7 @@ canvas.selectMultipleLayers = function (ids: string[]): void {
 
   canvas.render();
   applyTextSelection(page._selectedTextIdx);
+  syncFormatBarFromSelection();
   if (sidebar && sidebar.render) sidebar.render();
 };
 
@@ -415,14 +423,24 @@ canvas.deleteLayer = function (id): void {
     else if (page._selectedTextIdx !== null && page._selectedTextIdx > detIdx)
       page._selectedTextIdx--;
   }
-  if (page._selectedLayerId === id) {
-    page._selectedLayerId = null;
+  const oldFromDetection = page._selectedFromDetection;
+  const oldSelectedLayerId = page._selectedLayerId;
+  const selectedLayerIds = page._selectedLayerIds
+    ? page._selectedLayerIds.filter((selectedId) => selectedId !== id)
+    : oldSelectedLayerId
+      ? [oldSelectedLayerId].filter((selectedId) => selectedId !== id)
+      : [];
+  page._selectedLayerIds = selectedLayerIds;
+  if (oldSelectedLayerId === id) {
+    page._selectedLayerId = selectedLayerIds[selectedLayerIds.length - 1] ?? null;
     page._expandedLayerId = null;
+  } else if (!oldSelectedLayerId) {
+    page._selectedLayerId = selectedLayerIds[selectedLayerIds.length - 1] ?? null;
   }
-  if (page._selectedLayerIds) {
-    page._selectedLayerIds = page._selectedLayerIds.filter((x) => x !== id);
-  }
+  if (selectedLayerIds.length === 0) page._selectedFromDetection = false;
+  else page._selectedFromDetection = oldFromDetection;
   canvas.render();
+  syncFormatBarFromSelection();
   sidebar.render();
   history.snapshot();
 };
@@ -459,6 +477,7 @@ canvas.deleteMultipleLayers = function (ids): void {
 
   page._selectedLayerId = null;
   page._selectedLayerIds = [];
+  page._selectedFromDetection = false;
   page._expandedLayerId = null;
   page._selectedTextIdx = null;
   page._selectedTextIndices = [];

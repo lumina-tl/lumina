@@ -1,0 +1,185 @@
+/* ── Floating Draggable Pipeline Bar ── */
+.pipeline-bar {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%) scale(1);
+  z-index: 30;
+  user-select: none;
+  opacity: 1;
+  transition:
+    opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform, opacity;
+}
+.pipeline-bar.minimized-state {
+  opacity: 0 !important;
+  transform: translateX(-50%) translateY(-10px) scale(0.92) !important;
+  pointer-events: none !important;
+}
+.pipeline-bar.custom-pos {
+  transform: scale(1);
+}
+.pipeline-bar.custom-pos.minimized-state {
+  opacity: 0 !important;
+  transform: translateY(-10px) scale(0.92) !important;
+  pointer-events: none !important;
+}
+.pipeline-bar.hidden {
+  display: none !important;
+}
+.pipeline-bar.dimmed {
+  opacity: 0.15;
+  pointer-events: none;
+}
+.pipeline-bar.dimmed:hover {
+  opacity: 1;
+  pointer-events: auto;
+}
+.pipeline-bar.dragging {
+  cursor: grabbing !important;
+  opacity: 0.85;
+  transition: none !important;
+}
+.pipeline-bar-pill {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 6px;
+  background: rgba(30, 30, 30, 0.88);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 9999px;
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(0, 0, 0, 0.2);
+}
+.pipeline-drag-handle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 26px;
+  cursor: grab;
+  color: #6a6a6a;
+  border-radius: 4px;
+  transition:
+    color 0.15s,
+    background 0.15s;
+}
+.pipeline-drag-handle:hover {
+  color: #d4d4d4;
+  background: rgba(255, 255, 255, 0.05);
+}
+.pipeline-drag-handle:active {
+  cursor: grabbing;
+}
+.pipeline-group {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.03);
+  overflow: visible;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.pipeline-group:hover {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+.pipeline-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 8px;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: #d4d4d4;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition:
+    color 0.15s,
+    background 0.15s;
+}
+.pipeline-btn:hover:not(:disabled) {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.05);
+}
+.pipeline-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.pipeline-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 26px;
+  border: none;
+  border-left: 1px solid rgba(255, 255, 255, 0.06);
+  background: transparent;
+  color: #8a8a8a;
+  cursor: pointer;
+  border-top-right-radius: 5px;
+  border-bottom-right-radius: 5px;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.pipeline-chevron:hover,
+.pipeline-chevron.active {
+  color: #fff;
+  background: rgba(233, 69, 96, 0.25);
+}
+.pipeline-sep {
+  width: 1px;
+  height: 16px;
+  background: rgba(255, 255, 255, 0.1);
+  margin: 0 3px;
+}
+.pipeline-btn-all {
+  background: #e94560;
+  color: #fff;
+  font-weight: 600;
+  border-radius: 0;
+  padding: 0 10px;
+}
+.pipeline-btn-all:hover:not(:disabled) {
+  background: #ff5c75;
+}
+/* Split button: round only the group, not inner buttons */
+.pipeline-preset-group {
+  border-radius: 6px;
+}
+.pipeline-preset-group .pipeline-chevron {
+  border-radius: 0 5px 5px 0;
+}
+.pipeline-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #969696;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.pipeline-icon-btn:hover:not(:disabled) {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+}
+.pipeline-icon-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+

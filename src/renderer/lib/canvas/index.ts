@@ -35,7 +35,7 @@ export interface CanvasAPI {
   setTextDetectionText(idx: number, text: string): void;
   selectLayer(
     id: string | null,
-    opts?: { toggle?: boolean; range?: boolean },
+    opts?: { toggle?: boolean; range?: boolean; origin?: "canvas" | "sidebar" },
   ): void;
   selectMultipleLayers(ids: string[]): void;
   /** Expand/collapse the inline editor for a text layer (double-click in sidebar) */

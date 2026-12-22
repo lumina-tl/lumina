@@ -1,0 +1,186 @@
+/* ── Changelog & Developer Notes Modal ── */
+.changelog-card {
+  width: 760px;
+  max-width: 92vw;
+  max-height: 84vh;
+  padding: 22px;
+  gap: 14px;
+}
+.changelog-tabs-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(0, 0, 0, 0.35);
+  padding: 3px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+.changelog-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.6);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.changelog-tab-btn:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.05);
+}
+.changelog-tab-btn.active {
+  color: #fff;
+  background: rgba(233, 69, 96, 0.15);
+  border-color: rgba(233, 69, 96, 0.35);
+  font-weight: 600;
+}
+.changelog-tab-btn svg {
+  width: 14px;
+  height: 14px;
+  opacity: 0.8;
+  color: rgba(255, 255, 255, 0.5);
+  transition: color 0.15s ease;
+}
+.changelog-tab-btn:hover svg {
+  color: #fff;
+}
+.changelog-tab-btn.active svg {
+  color: #ff7b92;
+  opacity: 1;
+}
+.changelog-tab-badge {
+  font-size: 0.62rem;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  line-height: 1.2;
+}
+.changelog-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.changelog-pane.hidden {
+  display: none !important;
+}
+.changelog-dev-card {
+  gap: 10px;
+}
+.changelog-dev-body {
+  font-size: 0.74rem;
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.changelog-dev-body p {
+  margin: 0;
+}
+.changelog-dev-footer {
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+}
+.changelog-notice-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  padding: 4px 11px;
+  border-radius: 6px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  transition: all 0.15s ease;
+}
+.changelog-notice-action:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.2);
+}
+.changelog-group {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 8px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.changelog-group-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.changelog-type-badge {
+  font-size: 0.62rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.changelog-type-badge.badge-added {
+  background: rgba(52, 211, 153, 0.15);
+  color: #34d399;
+  border: 1px solid rgba(52, 211, 153, 0.3);
+}
+.changelog-type-badge.badge-fixed {
+  background: rgba(96, 165, 250, 0.15);
+  color: #60a5fa;
+  border: 1px solid rgba(96, 165, 250, 0.3);
+}
+.changelog-type-badge.badge-changed {
+  background: rgba(251, 191, 36, 0.15);
+  color: #fbbf24;
+  border: 1px solid rgba(251, 191, 36, 0.3);
+}
+.changelog-type-badge.badge-removed {
+  background: rgba(248, 113, 113, 0.15);
+  color: #f87171;
+  border: 1px solid rgba(248, 113, 113, 0.3);
+}
+.changelog-type-badge.badge-other {
+  background: rgba(161, 161, 170, 0.15);
+  color: #a1a1aa;
+  border: 1px solid rgba(161, 161, 170, 0.3);
+}
+.changelog-list {
+  list-style-type: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.74rem;
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
+.changelog-list li {
+  position: relative;
+  padding-left: 14px;
+}
+.changelog-list li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 7px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #6b7280;
+}
+.changelog-list li strong {
+  color: var(--color-text-primary);
+}
+

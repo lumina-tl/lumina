@@ -216,6 +216,8 @@ export interface PageLayer {
   autoFit?: boolean;
   /** Wrap width preserved after fitting the box to text (image-space px) */
   wrapWidth?: number;
+  /** Explicit rendered line breaks preserved by proportional transforms. */
+  layoutLines?: string[];
   /** Character-level style overrides (multi-color, multi-font) */
   spans?: TextStyleSpan[];
   mirror?: "horizontal" | "vertical";
@@ -303,6 +305,8 @@ export interface Page {
   backgroundVisible: boolean;
   _selectedTextIdx: number | null;
   _selectedTextIndices?: number[];
+  _selectedFromDetection?: boolean;
+  _selectedFromSidebar?: boolean;
   /** Selected layer id in the unified layer model */
   _selectedLayerId: string | null;
   _selectedLayerIds?: string[];

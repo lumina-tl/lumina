@@ -1,0 +1,102 @@
+/* ── Menu Bar (Header) ── */
+.menu-wrap {
+  position: relative;
+  display: inline-flex;
+}
+.menu-trigger {
+  padding: 2px 8px;
+  font-size: 0.75rem;
+  border: none;
+  background: transparent;
+  color: #969696;
+  border-radius: 4px;
+  cursor: pointer;
+  transition:
+    background 0.1s,
+    color 0.1s;
+}
+.menu-trigger:hover,
+.menu-trigger.active {
+  background: #2a2a2a;
+  color: #d4d4d4;
+}
+.menu-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 100;
+  min-width: 200px;
+  background: rgba(20, 20, 26, 0.94);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  padding: 5px;
+  box-shadow:
+    0 16px 36px rgba(0, 0, 0, 0.65),
+    0 0 1px rgba(255, 255, 255, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  animation: ctx-pop 0.12s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.menu-dropdown.hidden {
+  display: none;
+}
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 10px;
+  font-size: 0.73rem;
+  font-weight: 500;
+  color: #e4e4e7;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.12s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.menu-item:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+.menu-item:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.menu-item-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  color: #a1a1aa;
+  flex-shrink: 0;
+}
+.menu-item:hover:not(:disabled) .menu-item-icon {
+  color: #ffffff;
+}
+.menu-item-label {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+}
+.menu-item-shortcut {
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: #71717a;
+  margin-left: 12px;
+  padding: 2px 5px;
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+.menu-sep {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.07);
+  margin: 4px 2px;
+}
+

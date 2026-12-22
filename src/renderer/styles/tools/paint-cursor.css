@@ -1,0 +1,99 @@
+/* ── Paint cursor (Photoshop-style: crosshair + tool icon + brush circle) ──
+ * Container is absolutely positioned at the pointer; children render the
+ * crosshair lines, the brush-size circle, and the tool icon. The OS cursor
+ * is hidden while a paint tool is active (paintool sets cursor:none). */
+#paint-cursor {
+  position: absolute;
+  pointer-events: none;
+  display: none;
+}
+.pc-reticle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 50;
+  pointer-events: none;
+  mix-blend-mode: difference;
+}
+.pc-cross-h,
+.pc-cross-v {
+  position: absolute;
+  left: 0;
+  top: 0;
+  background: #ffffff;
+}
+.pc-cross-h {
+  width: 16px;
+  height: 1.5px;
+  transform: translate(-50%, -50%);
+}
+.pc-cross-v {
+  width: 1.5px;
+  height: 16px;
+  transform: translate(-50%, -50%);
+}
+.pc-ibeam {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: none;
+  pointer-events: none;
+}
+.pc-ibeam-v,
+.pc-ibeam-top,
+.pc-ibeam-mid,
+.pc-ibeam-bot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  background: #ffffff;
+  transform: translate(-50%, -50%);
+}
+.pc-ibeam-v {
+  width: 1.5px;
+  height: 18px;
+}
+.pc-ibeam-top {
+  width: 7px;
+  height: 1.5px;
+  transform: translate(-50%, calc(-50% - 9px));
+}
+.pc-ibeam-bot {
+  width: 7px;
+  height: 1.5px;
+  transform: translate(-50%, calc(-50% + 9px));
+}
+.pc-ibeam-mid {
+  width: 5px;
+  height: 1.5px;
+}
+.pc-circle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  border: 1.5px solid #ffffff;
+  border-radius: 50%;
+}
+.pc-circle.pc-eraser {
+  border-style: dashed;
+}
+.pc-icon {
+  position: absolute;
+  z-index: 50;
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #1e1e1e;
+  border: 1px solid #4a4a4a;
+  border-radius: 4px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+.pc-icon svg {
+  width: 14px;
+  height: 14px;
+  color: #e94560;
+}
+

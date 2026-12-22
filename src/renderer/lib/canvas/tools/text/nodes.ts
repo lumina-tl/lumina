@@ -241,6 +241,10 @@ export function renderLayerTextNodes(): void {
         _dragPointerStart = pointer ? { x: pointer.x, y: pointer.y } : null;
         _singleDragStart = { x: node.x(), y: node.y() };
         const page = state.getActivePage();
+        if (page) {
+          page._selectedFromDetection = false;
+          page._selectedFromSidebar = false;
+        }
         const selIds =
           page?._selectedLayerIds && page._selectedLayerIds.length > 0
             ? page._selectedLayerIds
@@ -251,6 +255,8 @@ export function renderLayerTextNodes(): void {
           // Select without canvas.selectLayer() so canvas.render() doesn't
           // destroy this Konva.Group mid-drag.
           if (page) {
+            page._selectedFromDetection = false;
+            page._selectedFromSidebar = false;
             page._selectedLayerIds = [lay.id];
             page._selectedLayerId = lay.id;
             page._expandedLayerId = null;

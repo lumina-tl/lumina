@@ -1,0 +1,187 @@
+/* ── Page Strip Thumbnails ── */
+.page-thumb {
+  width: 44px;
+  height: 56px;
+  border-radius: 7px;
+  border: 1.5px solid rgba(255, 255, 255, 0.09);
+  overflow: hidden;
+  cursor: pointer;
+  flex-shrink: 0;
+  position: relative;
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease, opacity 0.18s ease;
+  transform: translateX(var(--page-reorder-x, 0px));
+  background: rgba(10, 10, 14, 0.6);
+  user-select: none;
+}
+
+.page-thumb:hover {
+  border-color: rgba(255, 255, 255, 0.28);
+  transform: translateX(var(--page-reorder-x, 0px)) translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+
+.page-thumb.active {
+  border-color: #e94560;
+  box-shadow:
+    0 0 0 1px #e94560,
+    0 4px 14px rgba(233, 69, 96, 0.35);
+  transform: translateX(var(--page-reorder-x, 0px)) translateY(-2px);
+}
+
+.page-thumb.drag-over {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.5);
+  transform: translateX(var(--page-reorder-x, 0px)) scale(1.05);
+}
+
+.page-thumb.dragging {
+  opacity: 0.3;
+  transform: translateX(var(--page-reorder-x, 0px)) scale(0.92);
+  filter: grayscale(0.7);
+}
+
+.page-thumb.drop-before,
+.page-thumb.drop-after {
+  border-color: #ff7b92;
+  box-shadow: 0 0 0 2px rgba(233, 69, 96, 0.72), 0 0 16px rgba(233, 69, 96, 0.3);
+  background: rgba(233, 69, 96, 0.12);
+}
+
+.page-thumb.drop-before::before,
+.page-thumb.drop-after::after {
+  content: "";
+  position: absolute;
+  z-index: 5;
+  top: -4px;
+  bottom: -4px;
+  width: 4px;
+  border-radius: 3px;
+  background: #ff7b92;
+  box-shadow: 0 0 10px rgba(233, 69, 96, 0.8);
+  pointer-events: none;
+}
+
+.page-thumb.drop-before::before { left: -5px; }
+.page-thumb.drop-after::after { right: -5px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .page-thumb { transition: none; }
+}
+
+.page-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+/* Page number chip */
+.page-thumb .page-num {
+  position: absolute;
+  bottom: 2px;
+  left: 2px;
+  font-size: 8.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.85);
+  background: rgba(10, 10, 14, 0.8);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  padding: 0.5px 4px;
+  border-radius: 3.5px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  line-height: 1.15;
+  pointer-events: none;
+  letter-spacing: 0.02em;
+}
+
+.page-thumb.active .page-num {
+  background: rgba(233, 69, 96, 0.9);
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+/* Text layer count / status badge */
+.page-thumb .page-badge {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  min-width: 13px;
+  height: 13px;
+  padding: 0 3px;
+  border-radius: 3.5px;
+  background: rgba(59, 130, 246, 0.85);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #fff;
+  font-size: 7.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  line-height: 1;
+}
+
+/* Delete button */
+.page-thumb .page-del-btn {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: rgba(239, 68, 68, 0.85);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transform: scale(0.75);
+  transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+  cursor: pointer;
+  z-index: 5;
+}
+
+.page-thumb:hover .page-del-btn {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.page-thumb .page-del-btn:hover {
+  background: #ef4444;
+  transform: scale(1.1);
+  box-shadow: 0 2px 8px rgba(239, 68, 68, 0.5);
+}
+
+/* Add page button */
+.page-thumb-add {
+  width: 44px;
+  height: 56px;
+  border-radius: 7px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.02);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  flex-shrink: 0;
+  color: rgba(255, 255, 255, 0.45);
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  user-select: none;
+}
+
+.page-thumb-add:hover {
+  border-color: #e94560;
+  border-style: solid;
+  color: #e94560;
+  background: rgba(233, 69, 96, 0.08);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(233, 69, 96, 0.2);
+}
+

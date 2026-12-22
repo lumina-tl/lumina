@@ -1,0 +1,134 @@
+/* ── Header Dynamic Island (Status Capsule) ── */
+.dynamic-island {
+  position: absolute;
+  left: 50%;
+  top: 2px;
+  transform: translateX(-50%) translateY(-4px);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  max-width: 580px;
+  height: 28px;
+  padding: 0 12px;
+  background: rgba(20, 20, 24, 0.98);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 9999px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+  color: #d4d4d8;
+  font-size: 0.78rem;
+  white-space: nowrap;
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease,
+    top 0.18s ease,
+    border-color 0.15s,
+    background-color 0.15s,
+    box-shadow 0.15s;
+  -webkit-app-region: no-drag;
+}
+/* When tool options bar is active in header, float dynamic island just below header to avoid overlapping */
+#paint-options:not(.hidden) ~ #dynamic-island,
+#pen-options:not(.hidden) ~ #dynamic-island {
+  top: 38px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+}
+.dynamic-island.active {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0);
+}
+.dynamic-island.type-running {
+  border-color: rgba(56, 189, 248, 0.45);
+  box-shadow: 0 4px 20px rgba(56, 189, 248, 0.18);
+}
+.dynamic-island.type-success {
+  border-color: rgba(78, 201, 176, 0.45);
+  box-shadow: 0 4px 20px rgba(78, 201, 176, 0.18);
+}
+.dynamic-island.type-warn {
+  border-color: rgba(245, 158, 11, 0.45);
+  box-shadow: 0 4px 20px rgba(245, 158, 11, 0.18);
+}
+.dynamic-island.type-error {
+  border-color: rgba(233, 69, 96, 0.6);
+  background: rgba(35, 16, 20, 0.98);
+  box-shadow: 0 4px 24px rgba(233, 69, 96, 0.3);
+  max-width: 680px;
+}
+.dynamic-island-content {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.dynamic-island-icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+.dynamic-island.type-running .dynamic-island-icon {
+  color: #38bdf8;
+  animation: spin 1s linear infinite;
+}
+.dynamic-island.type-success .dynamic-island-icon {
+  color: #4ec9b0;
+}
+.dynamic-island.type-warn .dynamic-island-icon {
+  color: #fbbf24;
+}
+.dynamic-island.type-error .dynamic-island-icon {
+  color: #f43f5e;
+}
+.dynamic-island.type-info .dynamic-island-icon {
+  color: #a1a1aa;
+}
+.dynamic-island-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 440px;
+  font-weight: 500;
+  user-select: text;
+}
+.dynamic-island-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 8px;
+  flex-shrink: 0;
+}
+.dynamic-island-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.08);
+  color: #e4e4e7;
+  font-size: 0.68rem;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.dynamic-island-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+}
+.dynamic-island-btn svg {
+  width: 12px;
+  height: 12px;
+}
+.dynamic-island-btn.close-btn {
+  width: 20px;
+  padding: 0;
+  justify-content: center;
+}
+

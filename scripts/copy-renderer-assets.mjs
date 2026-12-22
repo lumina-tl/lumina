@@ -6,6 +6,7 @@
  * so index.html must live next to the esbuild bundle.
  */
 import { cpSync, mkdirSync } from "fs";
+import { buildStyles } from "./build-styles.mjs";
 import path from "path";
 import { fileURLToPath } from "url";
 
@@ -15,6 +16,6 @@ const DST = path.join(ROOT, "dist", "renderer");
 
 mkdirSync(DST, { recursive: true });
 cpSync(path.join(SRC, "index.html"), path.join(DST, "index.html"));
-cpSync(path.join(SRC, "styles"), path.join(DST, "styles"), { recursive: true });
+buildStyles();
 cpSync(path.join(SRC, "i18n"), path.join(DST, "i18n"), { recursive: true });
 console.log(`Copied renderer assets -> ${DST}`);

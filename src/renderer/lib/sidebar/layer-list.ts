@@ -406,12 +406,17 @@ export function wireEvents(): void {
       const layer = page.layers.find((item) => item.id === id);
       if (!layer) return;
       const selectedIds = page._selectedLayerIds?.length
-        ? page._selectedLayerIds
+        ? [...page._selectedLayerIds]
         : page._selectedLayerId
           ? [page._selectedLayerId]
           : [];
-      if (!selectedIds.includes(id)) canvas.selectLayer(id);
-      const ids = selectedIds.includes(id) ? selectedIds : [id];
+      const isSelected = selectedIds.includes(id);
+      if (!isSelected) {
+        canvas.selectLayer(id, { origin: "sidebar" });
+      } else {
+        page._selectedFromSidebar = true;
+      }
+      const ids = isSelected ? selectedIds : [id];
       const selectedLayers = ids
         .map((selectedId) => page.layers.find((item) => item.id === selectedId))
         .filter((item): item is PageLayer => !!item);
@@ -483,7 +488,7 @@ export function wireEvents(): void {
         // Already selected + expanded → collapse editor
         canvas.expandLayer(null);
       } else {
-        canvas.selectLayer(id, { toggle: isToggle, range: isRange });
+        canvas.selectLayer(id, { toggle: isToggle, range: isRange, origin: "sidebar" });
       }
     });
 
@@ -500,8 +505,8 @@ export function wireEvents(): void {
         (layer.type !== "text-dialogue" && layer.type !== "text-free")
       )
         return;
-      // Ensure selected first, then expand.
-      if (page && page._selectedLayerId !== id) canvas.selectLayer(id);
+      // Ensure sidebar origin before expanding, even when row already selected.
+      canvas.selectLayer(id, { origin: "sidebar" });
       canvas.expandLayer(id);
     });
   });
