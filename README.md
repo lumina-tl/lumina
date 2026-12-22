@@ -4,6 +4,12 @@ Lumina is a free, open-source desktop app for translating manga, manhwa, and man
 
 Browse the [English documentation](docs/eng/index.md), or, if you prefer a web-based version, visit the [Documentation website](https://lumina.navierr.dev).
 
+<a id="announcement"></a>
+> [!NOTE]
+> After v0.8.0, I’ll focus on fixing bugs and improving the UX, especially for typesetting. I’ll use Lumina regularly and fix issues as I come across them.
+>
+> Updates will continue and may include new features, but bugs and UX come first. If you find a bug or UX issue, please [open an issue](https://github.com/lumina-tl/lumina/issues). I’ll push fixes as they’re ready, so Nightly users can get them sooner. See the [update guide](docs/eng/update/index.md) for details.
+
 ![Lumina main interface](showcase/screenshot.png)
 
 ## Features

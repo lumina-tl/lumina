@@ -139,6 +139,10 @@ function renderNotice(notice: DeveloperNotice, lang: string): string {
     : "";
 
   const paragraphs = _esc(message)
+    .replace(
+      /\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g,
+      '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>',
+    )
     .split(/\n\n+/)
     .map((p) => `<p>${p.replace(/\n/g, "<br>")}</p>`)
     .join("");

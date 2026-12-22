@@ -5,12 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.8.0] - 21-12-2026
 
 ### Added
 
 - **Image properties.** Adjust image transforms, blending, color, and curves non-destructively.
-
 - **Image rendering.** Support non-destructive adjustments, blend modes, and independent flips.
 - **Smart guides.** Snap moving objects to nearby objects and page edges with alignment guides.
 - **Fit box to text.** Fit text layer boxes with one click.
