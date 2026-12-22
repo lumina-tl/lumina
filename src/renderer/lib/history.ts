@@ -218,6 +218,7 @@ export function hydrateLayerImages(page: Page): void {
         l.imageMissing = false;
         if (state.getActivePage() === page) {
           canvas.render();
+          sidebar.render();
         }
       };
       img.onerror = function () {

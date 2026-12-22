@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Layers panel.** Show thumbnails for shape, image, and background layers.
 - **Generative Fill.** Add new results as image layers instead of masks.
 - **Text format bar.** Hide or restore the bar through the View menu; preference persists.
 - **Text format bar.** Scale controls with canvas zoom and keep them spaced beside selected text.

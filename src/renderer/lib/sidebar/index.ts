@@ -4,7 +4,7 @@ import { state } from "../state";
 import * as i18n from "../i18n";
 import { createIcons } from "../ui/icons";
 import type { Page } from "../../types";
-import { layerListHTML, wireEvents } from "./layer-list";
+import { layerListHTML, renderLayerThumbnails, wireEvents } from "./layer-list";
 import { maskListHTML, wireMaskEvents } from "./mask-list";
 import { typeSection } from "./type-section/index";
 import { shapeSection } from "./shape-section";
@@ -259,6 +259,7 @@ export const sidebar = {
       wireMaskEvents();
     } else {
       content.innerHTML = layerListHTML(page);
+      renderLayerThumbnails(content, page);
       wireEvents();
     }
 

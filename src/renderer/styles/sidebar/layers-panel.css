@@ -179,6 +179,29 @@
   flex-shrink: 0;
   color: rgba(255, 255, 255, 0.4);
 }
+.layer-thumbnail {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 4px;
+  background-color: #29292e;
+  background-image: conic-gradient(#36363c 25%, transparent 0 50%, #36363c 0 75%, transparent 0);
+  background-size: 8px 8px;
+}
+.layer-thumbnail-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.layer-thumbnail.has-preview .layer-icon {
+  display: none;
+}
 .layer-row.selected .layer-icon {
   color: #e94560;
 }

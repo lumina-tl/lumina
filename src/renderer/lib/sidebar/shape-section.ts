@@ -2,6 +2,12 @@
 import { state } from "../state";
 import { canvas } from "../canvas/index";
 import { history } from "../history";
+import { renderLayerThumbnails } from "./layer-list";
+
+function refreshShapePreview(): void {
+  const host = document.getElementById("sidebar-scroll");
+  if (host) renderLayerThumbnails(host, state.getActivePage());
+}
 import {
   getPenPrefs,
   updatePenPrefs,
@@ -178,6 +184,7 @@ export const shapeSection = {
             if (lay) {
               lay.shapeStyle!.fill = checked ? clr.value : null;
               canvas.render();
+              refreshShapePreview();
               history.snapshot();
             } else {
               updatePenPrefs({ fillOn: checked });
@@ -187,6 +194,7 @@ export const shapeSection = {
             if (lay) {
               lay.shapeStyle!.fill = val;
               canvas.render();
+              refreshShapePreview();
               if (commit) history.snapshot();
             } else {
               updatePenPrefs({ fill: val });
@@ -209,6 +217,7 @@ export const shapeSection = {
             if (lay) {
               lay.shapeStyle!.stroke = checked ? clr.value : null;
               canvas.render();
+              refreshShapePreview();
               history.snapshot();
             } else {
               updatePenPrefs({ strokeOn: checked });
@@ -218,6 +227,7 @@ export const shapeSection = {
             if (lay) {
               lay.shapeStyle!.stroke = val;
               canvas.render();
+              refreshShapePreview();
               if (commit) history.snapshot();
             } else {
               updatePenPrefs({ stroke: val });
@@ -234,6 +244,7 @@ export const shapeSection = {
       if (lay) {
         lay.shapeStyle!.strokeWidth = v;
         canvas.render();
+        refreshShapePreview();
         if (commit) history.snapshot();
       } else {
         updatePenPrefs({ strokeWidth: v });
@@ -270,6 +281,7 @@ export const shapeSection = {
         if (lay) {
           lay.shapeStyle!.strokeDash = v;
           canvas.render();
+          refreshShapePreview();
           history.snapshot();
         } else {
           updatePenPrefs({ strokeDash: v });
@@ -288,6 +300,7 @@ export const shapeSection = {
         if (lay) {
           lay.shapeStyle!.lineCap = v;
           canvas.render();
+          refreshShapePreview();
           history.snapshot();
         } else {
           updatePenPrefs({ lineCap: v });
@@ -306,6 +319,7 @@ export const shapeSection = {
         if (lay) {
           lay.shapeStyle!.lineJoin = v;
           canvas.render();
+          refreshShapePreview();
           history.snapshot();
         } else {
           updatePenPrefs({ lineJoin: v });

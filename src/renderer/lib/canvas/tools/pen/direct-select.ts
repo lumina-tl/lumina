@@ -3,6 +3,7 @@ import Konva from "konva";
 import { state } from "../../../state";
 import { canvas } from "../../index";
 import { history } from "../../../history";
+import { sidebar } from "../../../sidebar";
 import { imgToStage, stageToImg } from "../select/shared";
 import { layerTextNodes } from "../text/shared";
 import { computePathBBox, nodesToSvgPath } from "./path-math";
@@ -190,6 +191,7 @@ function commitShapeGeometry(lay: PageLayer): void {
   lay.bbox = computePathBBox(lay.pathNodes, lay.pathClosed !== false);
   history.snapshot();
   canvas.render();
+  sidebar.render();
   renderDirectSelectOverlay();
 }
 

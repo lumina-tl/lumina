@@ -1,0 +1,75 @@
+import { describe, expect, it, vi } from "vitest";
+import { defaultTypography, type Page, type PageLayer } from "../renderer/types";
+
+vi.mock("../renderer/lib/i18n", () => ({ t: (key: string) => key }));
+vi.mock("../renderer/lib/canvas/index", () => ({ canvas: {} }));
+vi.mock("../renderer/lib/state", () => ({ state: {} }));
+vi.mock("../renderer/lib/pipeline/translate", () => ({ translate: {} }));
+vi.mock("../renderer/lib/history", () => ({ history: {} }));
+vi.mock("../renderer/lib/project/dirty", () => ({ markDirty: vi.fn() }));
+vi.mock("../renderer/lib/ui", () => ({ ui: {} }));
+vi.mock("../renderer/lib/ui/context-menu", () => ({ contextMenu: {} }));
+vi.mock("../renderer/lib/sidebar/index", () => ({ sidebar: {} }));
+
+import { layerListHTML, renderLayerThumbnails } from "../renderer/lib/sidebar/layer-list";
+
+function layer(id: string, type: PageLayer["type"]): PageLayer {
+  return { id, type, bbox: { x: 0, y: 0, w: 100, h: 50 }, typography: defaultTypography(), visible: true, opacity: 1 };
+}
+
+function makeSlot(id?: string) {
+  const added = vi.fn();
+  return { dataset: { thumbnail: id ? "layer" : "background" }, closest: () => id ? { dataset: { layerId: id } } : null, querySelector: () => null, appendChild: vi.fn(), classList: { add: added, remove: vi.fn() }, added };
+}
+
+describe("layer thumbnails", () => {
+  it("reserves previews for shapes, images and background, but not text", () => {
+    const page = { layers: [layer("shape", "shape"), layer("image", "image"), layer("text", "text-free")], inpaintMasks: [], fileName: "page.png" } as unknown as Page;
+    const html = layerListHTML(page);
+    expect(html.match(/data-thumbnail="layer"/g)).toHaveLength(2);
+    expect(html.match(/data-thumbnail="background"/g)).toHaveLength(1);
+    expect(html).toContain('data-lucide="type"');
+  });
+
+  it("contains image and background content and leaves missing images as fallback", () => {
+    const drawImage = vi.fn();
+    const contexts: Array<{ canvas: { width: number; height: number }; drawImage: typeof drawImage }> = [];
+    vi.stubGlobal("document", { createElement: () => {
+      const canvas = { width: 0, height: 0, className: "", getContext: () => {
+        const ctx = { canvas, drawImage };
+        contexts.push(ctx);
+        return ctx;
+      } };
+      return canvas;
+    } });
+    const image = layer("image", "image");
+    image.imageCanvas = { width: 100, height: 50 } as HTMLCanvasElement;
+    const missing = layer("missing", "image");
+    missing.imageMissing = true;
+    const page = { layers: [image, missing], image: { naturalWidth: 50, naturalHeight: 100 } } as unknown as Page;
+    const slots = [makeSlot("image"), makeSlot("missing"), makeSlot()];
+    renderLayerThumbnails({ querySelectorAll: () => slots } as unknown as HTMLElement, page);
+    expect(drawImage).toHaveBeenNthCalledWith(1, image.imageCanvas, 0, 16, 64, 32);
+    expect(drawImage).toHaveBeenNthCalledWith(2, page.image, 16, 0, 32, 64);
+    expect(slots[0].added).toHaveBeenCalledWith("has-preview");
+    expect(slots[1].added).not.toHaveBeenCalled();
+    expect(slots[2].added).toHaveBeenCalledWith("has-preview");
+  });
+
+  it("draws shape geometry and falls back when path rendering fails", () => {
+    const fill = vi.fn();
+    vi.stubGlobal("Path2D", class {});
+    vi.stubGlobal("document", { createElement: () => ({ width: 0, height: 0, getContext: () => ({ translate: vi.fn(), scale: vi.fn(), fill }) }) });
+    const shape = layer("shape", "shape");
+    shape.pathNodes = [{ x: 0, y: 0 }, { x: 100, y: 50 }];
+    shape.shapeStyle = { fill: "#ff0000", stroke: "", strokeWidth: 0 };
+    const slot = makeSlot("shape");
+    renderLayerThumbnails({ querySelectorAll: () => [slot] } as unknown as HTMLElement, { layers: [shape] } as Page);
+    expect(fill).toHaveBeenCalledOnce();
+    expect(slot.added).toHaveBeenCalledWith("has-preview");
+    vi.stubGlobal("Path2D", class { constructor() { throw new Error("invalid"); } });
+    const fallback = makeSlot("shape");
+    renderLayerThumbnails({ querySelectorAll: () => [fallback] } as unknown as HTMLElement, { layers: [shape] } as Page);
+    expect(fallback.added).not.toHaveBeenCalled();
+  });
+});

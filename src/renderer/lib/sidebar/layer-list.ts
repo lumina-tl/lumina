@@ -10,6 +10,7 @@ import { contextMenu, type MenuItem } from "../ui/context-menu";
 import { sidebar } from "./index";
 import type { Page, PageLayer } from "../../types";
 import { esc } from "./_esc";
+import { getStrokeDashArray, nodesToSvgPath } from "../canvas/tools/pen/path-math";
 
 const KIND_KEYS: Record<PageLayer["type"], string> = {
   "text-dialogue": "layers.kindDialogue",
@@ -229,6 +230,65 @@ export function layerListHTML(page: Page | null): string {
   return html;
 }
 
+const THUMB_SIZE = 32;
+
+export function renderLayerThumbnails(host: HTMLElement, page: Page | null): void {
+  if (!page) return;
+  host.querySelectorAll<HTMLElement>(".layer-thumbnail").forEach((slot) => {
+    const id = slot.closest<HTMLElement>("[data-layer-id]")?.dataset.layerId;
+    const layer = id ? page.layers.find((item) => item.id === id) : undefined;
+    try {
+      slot.querySelector(".layer-thumbnail-image")?.remove();
+      slot.classList.remove("has-preview");
+      const preview = document.createElement("canvas");
+      preview.width = THUMB_SIZE * 2;
+      preview.height = THUMB_SIZE * 2;
+      const ctx = preview.getContext("2d");
+      if (!ctx) return;
+      if (slot.dataset.thumbnail === "background") {
+        if (!page.image?.naturalWidth || !page.image.naturalHeight) return;
+        drawContained(ctx, page.image, page.image.naturalWidth, page.image.naturalHeight);
+      } else if (layer?.type === "image") {
+        if (layer.imageMissing || !layer.imageCanvas?.width || !layer.imageCanvas.height) return;
+        drawContained(ctx, layer.imageCanvas, layer.imageCanvas.width, layer.imageCanvas.height);
+      } else if (layer?.type === "shape") {
+        const path = nodesToSvgPath(layer.pathNodes || [], layer.pathClosed !== false, layer.bbox.x, layer.bbox.y);
+        if (!path) return;
+        const style = layer.shapeStyle;
+        const stroke = style?.stroke ? (style.strokeWidth ?? 2) : 0;
+        const pad = stroke / 2;
+        const width = Math.max(1, layer.bbox.w + stroke);
+        const height = Math.max(1, layer.bbox.h + stroke);
+        const scale = Math.min(preview.width / width, preview.height / height);
+        ctx.translate((preview.width - width * scale) / 2 + pad * scale, (preview.height - height * scale) / 2 + pad * scale);
+        ctx.scale(scale, scale);
+        const shape = new Path2D(path);
+        if (style?.fill) { ctx.fillStyle = style.fill; ctx.fill(shape); }
+        if (style?.stroke) {
+          ctx.strokeStyle = style.stroke;
+          ctx.lineWidth = stroke;
+          ctx.lineCap = style.lineCap ?? "round";
+          ctx.lineJoin = style.lineJoin ?? "round";
+          ctx.setLineDash(getStrokeDashArray(style.strokeDash, stroke, ctx.lineCap));
+          ctx.stroke(shape);
+        }
+      } else return;
+      preview.className = "layer-thumbnail-image";
+      slot.appendChild(preview);
+      slot.classList.add("has-preview");
+    } catch {
+      // Keep the layer icon when a preview cannot be drawn.
+    }
+  });
+}
+
+function drawContained(ctx: CanvasRenderingContext2D, source: CanvasImageSource, width: number, height: number): void {
+  const scale = Math.min(ctx.canvas.width / width, ctx.canvas.height / height);
+  const w = width * scale;
+  const h = height * scale;
+  ctx.drawImage(source, (ctx.canvas.width - w) / 2, (ctx.canvas.height - h) / 2, w, h);
+}
+
 /** Virtual rows act on whole groups, not single layers — no select/move/delete. */
 function virtualRowHTML(
   kind: "dialogues" | "mask" | "background",
@@ -241,6 +301,7 @@ function virtualRowHTML(
     kind +
     '">' +
     '<div class="layer-row-main">' +
+    (kind === "background" ? '<span class="layer-thumbnail" data-thumbnail="background" aria-hidden="true">' : "") +
     '<i data-lucide="' +
     (kind === "dialogues"
       ? "message-square"
@@ -248,6 +309,7 @@ function virtualRowHTML(
         ? "eraser"
         : "image") +
     '" class="layer-icon"></i>' +
+    (kind === "background" ? "</span>" : "") +
     '<div class="layer-name-wrap">' +
     '<span class="layer-name">' +
     esc(name) +
@@ -288,6 +350,7 @@ function layerRowHTML(page: Page, layer: PageLayer, idx: number): string {
     '<span class="layer-index">' +
     (idx + 1) +
     "</span>" +
+    (layer.type === "image" || layer.type === "shape" ? '<span class="layer-thumbnail" data-thumbnail="layer" aria-hidden="true">' : "") +
     '<i data-lucide="' +
     (layer.type === "image"
       ? "layers"
@@ -295,6 +358,7 @@ function layerRowHTML(page: Page, layer: PageLayer, idx: number): string {
         ? "pen-tool"
         : "type") +
     '" class="layer-icon"></i>' +
+    (layer.type === "image" || layer.type === "shape" ? "</span>" : "") +
     '<div class="layer-name-wrap">' +
     '<span class="layer-name">' +
     name +
