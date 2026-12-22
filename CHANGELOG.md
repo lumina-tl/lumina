@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Generative Fill.** Add new results as image layers instead of masks.
 - **Text format bar.** Hide or restore the bar through the View menu; preference persists.
 - **Text format bar.** Scale controls with canvas zoom and keep them spaced beside selected text.
 - **Image export filenames.** Preserve source names for single-page exports; number multi-page exports.

@@ -1,6 +1,6 @@
 # Generative Fill
 
-Generative Fill creates new image content inside a selected area, using a text prompt. The generated result is clipped to the selection and added as a separate mask, so the surrounding page remains untouched and the result can be reviewed or regenerated.
+Generative Fill creates new image content inside a selected area, using a text prompt. Each generated result is clipped to its selection and added as a separate image layer, leaving the surrounding page untouched.
 
 Choose a processing mode in **Settings → Generative Fill**:
 

@@ -13,7 +13,8 @@ import { showContextBar, hideContextBar } from "../canvas/tools/select/context-b
 import { clearSelections, isHoleShape, selections, selectionAABB, activeSelection, imgToStage, type SelectionShape } from "../canvas/tools/select/shared";
 import { refreshOverlay } from "../canvas/tools/select/render";
 import { createIcons } from "../ui/icons";
-import type { InpaintMask, Page } from "../../types";
+import { defaultTypography } from "../../types";
+import type { InpaintMask, Page, PageLayer } from "../../types";
 
 let maskIdSequence = 0;
 let running = false;
@@ -328,7 +329,7 @@ function applySelectionAlpha(
   image: HTMLImageElement,
   bbox: { x: number; y: number; w: number; h: number },
   shapes: SelectionShape[],
-): Promise<{ image: HTMLImageElement; path: string }> {
+): Promise<{ image: HTMLImageElement; canvas: HTMLCanvasElement; path: string }> {
   const output = document.createElement("canvas");
   output.width = image.naturalWidth;
   output.height = image.naturalHeight;
@@ -362,7 +363,7 @@ function applySelectionAlpha(
           name: `patch-${Date.now()}-${maskIdSequence}`,
         });
         const masked = await loadImage(saved.path);
-        resolve({ image: masked, path: saved.path });
+        resolve({ image: masked, canvas: output, path: saved.path });
       } catch (error) {
         reject(error);
       }
@@ -383,11 +384,16 @@ async function compositeImagePath(page: Page): Promise<string> {
   return saved.path;
 }
 
-async function createMasks(
+interface GeneratedPatch {
+  mask: InpaintMask;
+  imageCanvas: HTMLCanvasElement;
+}
+
+async function createPatches(
   page: Page,
   entries: Array<{ bbox: { x: number; y: number; w: number; h: number }; shapes: SelectionShape[] }>,
   prompt: string,
-): Promise<InpaintMask[]> {
+): Promise<GeneratedPatch[]> {
   const imagePath = await compositeImagePath(page);
   const requestedBoxes = entries.map(({ bbox }) => ({
     x: Math.max(0, Math.floor(bbox.x)),
@@ -418,30 +424,49 @@ async function createMasks(
     const source = await loadImage(patch.imagePath);
     const masked = await applySelectionAlpha(source, patch.bbox, entry.shapes);
     return {
-      id: `generative-fill-${Date.now()}-${maskIdSequence++}`,
-      kind: "generative-fill",
-      prompt,
-      selectionShapes: entry.shapes.map((shape) => shape.kind === "rect" ? { ...shape } : { ...shape, points: shape.points.map((point) => ({ ...point })) }),
-      bbox: patch.bbox,
-      imagePath: masked.path,
-      image: masked.image,
-      visible: true,
-      opacity: 1,
+      imageCanvas: masked.canvas,
+      mask: {
+        id: `generative-fill-${Date.now()}-${maskIdSequence++}`,
+        kind: "generative-fill",
+        prompt,
+        selectionShapes: entry.shapes.map((shape) => shape.kind === "rect" ? { ...shape } : { ...shape, points: shape.points.map((point) => ({ ...point })) }),
+        bbox: patch.bbox,
+        imagePath: masked.path,
+        image: masked.image,
+        visible: true,
+        opacity: 1,
+      },
     };
   }));
 }
 
-async function generate(page: Page, entries: Array<{ bbox: { x: number; y: number; w: number; h: number }; shapes: SelectionShape[] }>, prompt: string, clearSelection: boolean): Promise<boolean> {
+export async function generate(page: Page, entries: Array<{ bbox: { x: number; y: number; w: number; h: number }; shapes: SelectionShape[] }>, prompt: string, clearSelection: boolean): Promise<boolean> {
   if (running || state.isRunning || !entries.length) return false;
   running = true;
   state.isRunning = true;
   const toast = ui.toast(i18n.t("generativeFill.running"), "running", 0);
   try {
-    const masks = await createMasks(page, entries, prompt);
-    page.inpaintMasks.push(...masks);
-    page._selectedMaskId = masks[masks.length - 1]?.id ?? null;
-    state._inpaintLoaded = true;
-    invalidateComposite(page.fileName);
+    const patches = await createPatches(page, entries, prompt);
+    const layers: PageLayer[] = patches.map(({ mask, imageCanvas }) => ({
+      id: mask.id,
+      type: "image",
+      name: i18n.t("generativeFill.layerName"),
+      bbox: { ...mask.bbox },
+      visible: true,
+      opacity: 1,
+      typography: defaultTypography(),
+      imageCanvas,
+      imagePath: mask.imagePath,
+    }));
+    page.layers.unshift(...layers);
+    page._selectedMaskId = null;
+    page._selectedFromDetection = false;
+    page._selectedFromSidebar = false;
+    page._selectedLayerId = layers[layers.length - 1]?.id ?? null;
+    page._selectedLayerIds = page._selectedLayerId ? [page._selectedLayerId] : [];
+    page._selectedTextIdx = null;
+    page._selectedTextIndices = [];
+    page._expandedLayerId = null;
     if (clearSelection) {
       clearSelections();
       refreshOverlay();
@@ -451,7 +476,7 @@ async function generate(page: Page, entries: Array<{ bbox: { x: number; y: numbe
     sidebar.render();
     history.snapshotPage(page);
     ui.dismissToast(toast);
-    ui.toast(i18n.t("generativeFill.done", { count: masks.length }), "success", 3000);
+    ui.toast(i18n.t("generativeFill.done", { count: layers.length }), "success", 3000);
     return true;
   } catch (error) {
     log.error("fe", `Generative fill failed: ${error}`);
@@ -500,7 +525,7 @@ export const generativeFill = {
     state.isRunning = true;
     const toast = ui.toast(i18n.t("generativeFill.running"), "running", 0);
     try {
-      const [replacement] = await createMasks(page, [{ bbox, shapes }], prompt);
+      const [{ mask: replacement }] = await createPatches(page, [{ bbox, shapes }], prompt);
       const index = page.inpaintMasks.findIndex((mask) => mask.id === maskId);
       if (index < 0) return;
       page.inpaintMasks.splice(index, 1, replacement);

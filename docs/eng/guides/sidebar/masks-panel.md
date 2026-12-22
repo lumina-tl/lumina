@@ -1,6 +1,6 @@
 # Masks panel
 
-Open **Masks** below the inspector to manage cleanup data on the active page. The list contains generated inpaint patches, generative-fill patches, and—when created—a full-page **Cleanup** raster. They are cleanup data, not ordinary text or image layers. See [Cleanup masks](../layers/masks.md) for what each type represents.
+Open **Masks** below the inspector to manage cleanup data on the active page. The list contains generated inpaint patches, older generative-fill patches, and—when created—a full-page **Cleanup** raster. New Generative Fill results appear as image layers instead. They are cleanup data, not ordinary text or image layers. See [Cleanup masks](../layers/masks.md) for what each type represents.
 
 ## Review and manage a mask
 

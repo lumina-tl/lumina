@@ -8,7 +8,7 @@ An inpaint patch stores a generated replacement for one processed area. Patches 
 
 ## Generative-fill patches
 
-A generative-fill patch stores content generated for a selected area and retains its prompt for regeneration. It can be shown or hidden, adjusted, edited, regenerated, or deleted independently. See [Generative Fill](../generative-fill/index.md) for creating and prompting fills, and [Mask Editing Mode](../sidebar/masks-panel.md#edit-a-patch) for editing the resulting patch.
+Older generative-fill patches remain masks and retain their prompts for regeneration. They can be shown or hidden, adjusted, edited, regenerated, or deleted independently. New Generative Fill results are image layers instead; see [Generative Fill](../generative-fill/index.md). For editing older patches, see [Mask Editing Mode](../sidebar/masks-panel.md#edit-a-patch).
 
 ## Cleanup raster
 
