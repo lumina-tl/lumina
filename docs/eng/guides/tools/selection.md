@@ -6,7 +6,7 @@ Choose **Select** (`V`), then click a page object to select it. Drag it to move 
 
 While dragging text, shape, or image layers, or detection boxes, smart guides show alignment with nearby objects and page edges or center. Objects snap within ~6 screen pixels; blue solid lines span between the moving object and matched object. For page-edge matches, lines span only across the moving object's extent. Guides work with single or multi-selection and disappear on release. Resize handles do not snap.
 
-When a text object is selected, a floating text format bar appears with formatting controls. See the [Text tool](text.md).
+When a text object is selected, a floating text format bar appears with formatting controls. Click **×** to hide it, or toggle **View > Text format bar** to show or hide it. This preference applies to all projects and persists after restarting Lumina. See the [Text tool](text.md).
 
 Use the Select tool when you want to manipulate existing objects, not mark an image region for cleanup or generation.
 

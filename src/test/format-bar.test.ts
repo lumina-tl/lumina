@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { defaultTypography, type Page, type PageLayer } from "../renderer/types";
 
 let scaleRatio = 1;
+let editingLayerId: string | null = null;
+const preferences = new Map<string, string>();
 const mockCanvas = {
   getScaleRatio: vi.fn(() => scaleRatio),
   render: vi.fn(),
@@ -20,7 +22,7 @@ vi.mock("../renderer/lib/canvas/tools/text/box-fit", () => ({ fitBoxToText: vi.f
 vi.mock("../renderer/lib/state", () => ({ state: mockState }));
 vi.mock("../renderer/lib/canvas/tools/text/shared", () => ({
   imgToStage: (x: number, y: number) => ({ x: x * scaleRatio, y: y * scaleRatio }),
-  getEditingLayerId: () => null,
+  getEditingLayerId: () => editingLayerId,
 }));
 vi.mock("../renderer/lib/sidebar/type-section/index", () => ({ typeSection: { apply: vi.fn() } }));
 vi.mock("../renderer/lib/ui/icons", () => ({ createIcons: vi.fn() }));
@@ -28,8 +30,12 @@ vi.mock("../renderer/lib/canvas/tools/text/editor", () => ({ removeEditor: vi.fn
 vi.mock("../renderer/lib/canvas/tools/text/spans", () => ({ getStyleAtSelection: vi.fn() }));
 vi.mock("../renderer/lib/utils/font-loader", () => ({ fontDisplayName: (name: string) => name }));
 vi.mock("../renderer/lib/i18n", () => ({ t: (key: string) => key }));
+vi.mock("../renderer/lib/storage", () => ({
+  getItem: (key: string) => preferences.get(key) ?? null,
+  setItem: (key: string, value: string) => preferences.set(key, value),
+}));
 
-const { hideFormatBar, showFormatBar, syncFormatBarFromSelection, updateFormatBarPosition } =
+const { hideFormatBar, showFormatBar, syncFormatBarFromSelection, updateFormatBarPosition, isFormatBarEnabled, setFormatBarEnabled } =
   await import("../renderer/lib/canvas/tools/text/format-bar");
 
 type FakeElement = {
@@ -123,6 +129,8 @@ let bar: FakeElement | null = null;
 let windowListeners: Map<string, (event: unknown) => void>;
 
 beforeEach(() => {
+  preferences.clear();
+  editingLayerId = null;
   hideFormatBar();
   container = fakeElement();
   createdElements = [];
@@ -146,6 +154,32 @@ beforeEach(() => {
 });
 
 describe("format bar selection visibility", () => {
+  it("closes and persists the preference until restored for the selected text", () => {
+    setPage([makeLayer("dialogue", "text-dialogue")]);
+    expect(isFormatBarEnabled()).toBe(true);
+    showFormatBar("dialogue");
+    const close = bar?.children.find((child) => (child as FakeElement & { id?: string }).id === "format-close-btn");
+    expect(close).toBeDefined();
+    close?.listeners.get("click")?.({});
+    expect(preferences.get("lumina-text-format-bar-enabled")).toBe("false");
+    expect(bar?.style.display).toBe("none");
+    syncFormatBarFromSelection();
+    showFormatBar("dialogue", { editing: true });
+    expect(bar?.style.display).toBe("none");
+    setFormatBarEnabled(true);
+    expect(preferences.get("lumina-text-format-bar-enabled")).toBe("true");
+    expect(bar?.style.display).toBe("flex");
+  });
+
+  it("restores the bar in editing mode without changing the editor", () => {
+    setPage([makeLayer("dialogue", "text-dialogue")]);
+    editingLayerId = "dialogue";
+    setFormatBarEnabled(false);
+    setFormatBarEnabled(true);
+    expect(bar?.style.display).toBe("flex");
+    expect(bar?.children.some((child) => child.innerHTML.includes('data-lucide="check"'))).toBe(true);
+  });
+
   it("hides bar for detection selection", () => {
     hideFormatBar();
     const page = setPage([makeLayer("dialogue", "text-dialogue")]);

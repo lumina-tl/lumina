@@ -79,6 +79,9 @@
 .menu-item:hover:not(:disabled) .menu-item-icon {
   color: #ffffff;
 }
+.menu-item[aria-checked="false"] .menu-item-check {
+  visibility: hidden;
+}
 .menu-item-label {
   flex: 1;
   min-width: 0;

@@ -128,7 +128,7 @@
 - [x] bring back detection list
 - [x] Auto-Fit Text Box
 - [x] guide line
-- [ ] refactor css file
+- [x] refactor css file
 - [ ] healing brush tool
 - [ ] image properties panel
 - [ ] warp tool

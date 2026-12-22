@@ -26,6 +26,7 @@ import "./lib/canvas/viewport";
 import { initScrollbars } from "./lib/canvas/scrollbar";
 import { bindHoverCursor } from "./lib/canvas/cursor";
 import { bindTextTool } from "./lib/canvas/tools/text";
+import { isFormatBarEnabled, setFormatBarEnabled } from "./lib/canvas/tools/text/format-bar";
 import { bindSelectTool } from "./lib/canvas/tools/select";
 import { bindPenTool } from "./lib/canvas/tools/pen";
 import { bindPaintTool } from "./lib/canvas/tools/paint";
@@ -124,6 +125,13 @@ function initMenuBar(): void {
     });
 
   document
+    .getElementById("menu-view-trigger")
+    ?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleMenu("menu-view-trigger", "menu-view-dropdown");
+    });
+
+  document
     .getElementById("menu-help-trigger")
     ?.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -143,10 +151,20 @@ function initMenuBar(): void {
     });
 
   document
+    .getElementById("menu-view-trigger")
+    ?.addEventListener("mouseenter", () => {
+      if (isAnyMenuOpen) openMenu("menu-view-trigger", "menu-view-dropdown");
+    });
+
+  document
     .getElementById("menu-help-trigger")
     ?.addEventListener("mouseenter", () => {
       if (isAnyMenuOpen) openMenu("menu-help-trigger", "menu-help-dropdown");
     });
+
+  const formatBarItem = document.getElementById("menu-format-bar");
+  formatBarItem?.setAttribute("aria-checked", String(isFormatBarEnabled()));
+  formatBarItem?.addEventListener("click", () => setFormatBarEnabled(!isFormatBarEnabled()));
 
   document.querySelectorAll(".menu-item").forEach((item) => {
     item.addEventListener("click", () => {

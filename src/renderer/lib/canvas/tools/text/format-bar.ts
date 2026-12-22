@@ -11,6 +11,7 @@ import { removeEditor, getEditorSelection } from "./editor";
 import { getStyleAtSelection } from "./spans";
 import { fontDisplayName } from "../../../utils/font-loader";
 import * as i18n from "../../../i18n";
+import * as storage from "../../../storage";
 import type { PageLayer } from "../../../../types";
 
 let _bar: HTMLDivElement | null = null;
@@ -20,6 +21,23 @@ let _editingMode = false;
 let _customOffset: { dx: number; dy: number } | null = null;
 let _flipBottom = false;
 let _typingTimer: number | null = null;
+const FORMAT_BAR_KEY = "lumina-text-format-bar-enabled";
+
+export function isFormatBarEnabled(): boolean {
+  return storage.getItem(FORMAT_BAR_KEY) !== "false";
+}
+
+export function setFormatBarEnabled(enabled: boolean): void {
+  storage.setItem(FORMAT_BAR_KEY, String(enabled));
+  document.getElementById("menu-format-bar")?.setAttribute("aria-checked", String(enabled));
+  if (!enabled) {
+    hideFormatBar();
+  } else {
+    const editingId = getEditingLayerId();
+    if (editingId) showFormatBar(editingId, { editing: true });
+    else syncFormatBarFromSelection();
+  }
+}
 
 function _getToolbarScale(): number {
   return Math.max(0.65, Math.min(1.25, canvas.getScaleRatio()));
@@ -87,6 +105,7 @@ function _mkDivider(): HTMLDivElement {
 }
 
 export function showFormatBar(layerId: string, opts?: { editing?: boolean }): void {
+  if (!isFormatBarEnabled()) return;
   _targetLayerId = layerId;
   _editingMode = opts?.editing ?? false;
   const bar = _getBar();
@@ -318,7 +337,6 @@ export function showFormatBar(layerId: string, opts?: { editing?: boolean }): vo
   }, i18n.t("type.fitBox"));
   fitBtn.id = "format-fit-box-btn";
   bar.appendChild(fitBtn);
-  bar.appendChild(_mkDivider());
 
   // 7. Done commit button
   const doneBtn = _mkBtn(
@@ -329,7 +347,15 @@ export function showFormatBar(layerId: string, opts?: { editing?: boolean }): vo
     },
     "Commit text (Enter)",
   );
-  if (_editingMode) bar.appendChild(doneBtn);
+  if (_editingMode) {
+    bar.appendChild(_mkDivider());
+    bar.appendChild(doneBtn);
+  }
+  bar.appendChild(_mkDivider());
+  const closeBtn = _mkBtn("x", "", () => setFormatBarEnabled(false), i18n.t("type.hideFormatBar"));
+  closeBtn.id = "format-close-btn";
+  closeBtn.setAttribute("aria-label", i18n.t("type.hideFormatBar"));
+  bar.appendChild(closeBtn);
 
   createIcons({ root: bar });
   bar.style.display = "flex";
