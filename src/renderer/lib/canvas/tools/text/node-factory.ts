@@ -14,6 +14,7 @@ import {
   resolveGradientStops,
 } from "./gradient";
 import { getStrokeDashArray, nodesToSvgPath } from "../pen/path-math";
+import { adjustedImageSource, imageCompositeOperation, imageFlips } from "../../image-adjustments";
 
 function verticalStartY(lh: number, totalH: number, va: Typography["verticalAlign"]): number {
   if (va === "top") return 0;
@@ -362,11 +363,15 @@ export function makeImageLayerNode(layer: PageLayer): Konva.Group {
     imgSource instanceof HTMLCanvasElement ||
     imgSource instanceof HTMLImageElement
   ) {
+    const flips = imageFlips(layer);
     const kImg = new Konva.Image({
       name: "layer-image-content",
-      image: imgSource as HTMLCanvasElement,
-      x: 0,
-      y: 0,
+      image: adjustedImageSource(imgSource, layer.imageAdjustments),
+      x: flips.x ? lw : 0,
+      y: flips.y ? lh : 0,
+      scaleX: flips.x ? -1 : 1,
+      scaleY: flips.y ? -1 : 1,
+      globalCompositeOperation: imageCompositeOperation(layer.blendMode),
       width: lw,
       height: lh,
       listening: true,

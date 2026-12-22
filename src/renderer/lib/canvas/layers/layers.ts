@@ -43,6 +43,8 @@ function cloneLayerData(layer: PageLayer): PageLayer {
       ? layer.pathNodes.map((n) => ({ ...n }))
       : undefined,
     shapeStyle: layer.shapeStyle ? { ...layer.shapeStyle } : undefined,
+    imageAdjustments: layer.imageAdjustments ? structuredClone(layer.imageAdjustments) : undefined,
+    imageOriginalTransform: layer.imageOriginalTransform ? structuredClone(layer.imageOriginalTransform) : undefined,
   };
   if (layer.type === "image" && layer.imageCanvas instanceof HTMLCanvasElement) {
     copy.imageCanvas = cloneImageCanvas(layer.imageCanvas);

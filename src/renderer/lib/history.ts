@@ -83,6 +83,9 @@ function _serializePage(p: Page): string {
     }
   });
   (p.layers || []).forEach((l) => {
+    if (l.type === "image" && !l.imageOriginalTransform) {
+      l.imageOriginalTransform = { bbox: { ...l.bbox }, rotation: l.typography?.rotation || 0, mirror: l.mirror };
+    }
     if (l.type === "image" && l.imageCanvas instanceof HTMLCanvasElement) {
       _layerCanvasCache.set(l.id, l.imageCanvas);
       if (l.imagePath) {

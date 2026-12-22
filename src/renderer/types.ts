@@ -197,6 +197,14 @@ export interface TextStyleSpan {
   fontStyle?: "normal" | "italic";
 }
 
+export interface CurvePoint { x: number; y: number }
+export interface ImageAdjustments {
+  basic: { exposure: number; brightness: number; contrast: number; saturation: number };
+  color: { enabled: boolean; temperature: number; tint: number; hue: number };
+  curves: { enabled: boolean; rgb: CurvePoint[]; r: CurvePoint[]; g: CurvePoint[]; b: CurvePoint[] };
+}
+export type ImageBlendMode = "normal" | "multiply" | "screen" | "overlay" | "darken" | "lighten" | "color-dodge" | "color-burn" | "hard-light" | "soft-light" | "difference" | "exclusion" | "hue" | "saturation" | "color" | "luminosity";
+
 export interface PageLayer {
   id: string;
   /** Stable link from a dialogue layer to its text detection. */
@@ -225,6 +233,11 @@ export interface PageLayer {
   perspective?: [[number, number], [number, number], [number, number], [number, number]];
   /** Cutout/image canvas for foreground occlusion layers */
   imageCanvas?: HTMLCanvasElement;
+  imageAdjustments?: ImageAdjustments;
+  blendMode?: ImageBlendMode;
+  imageFlipX?: boolean;
+  imageFlipY?: boolean;
+  imageOriginalTransform?: { bbox: BBox; rotation: number; mirror?: "horizontal" | "vertical" };
   imagePath?: string;
   imageMissing?: boolean;
   name?: string;

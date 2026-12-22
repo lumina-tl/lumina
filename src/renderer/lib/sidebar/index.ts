@@ -8,6 +8,7 @@ import { layerListHTML, renderLayerThumbnails, wireEvents } from "./layer-list";
 import { maskListHTML, wireMaskEvents } from "./mask-list";
 import { typeSection } from "./type-section/index";
 import { shapeSection } from "./shape-section";
+import { buildImageSection } from "./image-section";
 import { esc } from "./_esc";
 
 const TYPE_MIN_HEIGHT = 72;
@@ -21,7 +22,7 @@ function loadTypeHeight(): number | null {
 
 let _typeHeight: number | null = loadTypeHeight();
 let _activeTab: "layers" | "masks" = "layers";
-let _inspectorTab: "type" | "shape" = "type";
+let _inspectorTab: "type" | "shape" | "image" = "type";
 let _lastSelectedLayerId: string | null = null;
 // Per-tab scroll of the list — sidebar.render() rebuilds the list DOM, which
 // would otherwise reset the scroll to top on every selection/toggle.
@@ -125,6 +126,7 @@ export const sidebar = {
         ? page?.layers.find((l) => l.id === curSelId)
         : null;
       if (selLay?.type === "shape") _inspectorTab = "shape";
+      else if (selLay?.type === "image") _inspectorTab = "image";
       else if (
         selLay?.type === "text-dialogue" ||
         selLay?.type === "text-free"
@@ -141,6 +143,10 @@ export const sidebar = {
     const shapeBody = document.createElement("div");
     shapeSection.build(shapeBody);
     typeHost.appendChild(shapeBody);
+    const imageBody = document.createElement("div");
+    buildImageSection(imageBody);
+    typeHost.appendChild(imageBody);
+    imageBody.classList.toggle("hidden", _inspectorTab !== "image" || typeSection.isCollapsed());
 
     const typeBody = typeHost.querySelector<HTMLElement>("#type-body");
     if (typeBody) typeBody.classList.toggle("hidden", _inspectorTab !== "type");
@@ -177,6 +183,10 @@ export const sidebar = {
         '<i data-lucide="pen-tool"></i><span>' +
         esc(i18n.t("layers.kindShape")) +
         "</span></button>" +
+        '<button type="button" class="sidebar-tab' +
+        (_inspectorTab === "image" ? " active" : "") +
+        '" data-inspector="image" style="padding:5px 8px">' +
+        '<i data-lucide="image"></i><span>' + esc(i18n.t("layers.kindImage")) + "</span></button>" +
         "</div>" +
         '<button type="button" class="type-collapse-btn" title="' +
         esc(i18n.t(collapsed ? "type.expand" : "type.collapse")) +
@@ -189,7 +199,7 @@ export const sidebar = {
         .forEach((btn) => {
           btn.addEventListener("click", (e) => {
             e.stopPropagation();
-            const next = btn.getAttribute("data-inspector") as "type" | "shape";
+            const next = btn.getAttribute("data-inspector") as "type" | "shape" | "image";
             if (typeSection.isCollapsed()) typeSection.toggleCollapsed();
             _inspectorTab = next;
             sidebar.render();

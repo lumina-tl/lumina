@@ -130,6 +130,6 @@
 - [x] guide line
 - [x] refactor css file
 - [ ] healing brush tool
-- [ ] image properties panel
+- [x] image properties panel
 - [ ] warp tool
 - [ ] testing and hunt another bugs

@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Image properties.** Adjust image transforms, blending, color, and curves non-destructively.
+
+- **Image rendering.** Support non-destructive adjustments, blend modes, and independent flips.
 - **Smart guides.** Snap moving objects to nearby objects and page edges with alignment guides.
 - **Fit box to text.** Fit text layer boxes with one click.
 - **Text format bar.** Access formatting controls when selecting a text object.
@@ -38,6 +41,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Image properties.** Close adjustments on outside clicks and keep inactive controls visible.
+- **Image adjustments.** Show neutral slider values without misleading filled tracks.
 - **Text editing.** Keep wrapping stable when resizing text boxes from corners.
 - **PSD shape export.** Avoid double-translating and clipping stroked shape layers.
 - **Project saving.** Preserve pipeline completion flags and dotted filenames in saved projects.

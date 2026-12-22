@@ -10,6 +10,7 @@ import {
 import * as pageImages from "../../project/page-images";
 import { mapLayerToPsdText } from "./text-map";
 import { renderTextLayerImageData } from "./text-render";
+import { adjustedImageSource, imageFlips } from "../../canvas/image-adjustments";
 import {
   getStrokeDashArray,
   nodesToSvgPath,
@@ -266,8 +267,14 @@ function buildPageLayers(
         imgSource instanceof HTMLImageElement
       ) {
         const rotation = lay.typography?.rotation || 0;
+        const source = adjustedImageSource(imgSource, lay.imageAdjustments);
+        const flips = imageFlips(lay);
         const rendered = renderRotatedLayer(
-          (ctx) => ctx.drawImage(imgSource, 0, 0, lay.bbox.w, lay.bbox.h),
+          (ctx) => {
+            ctx.translate(flips.x ? lay.bbox.w : 0, flips.y ? lay.bbox.h : 0);
+            ctx.scale(flips.x ? -1 : 1, flips.y ? -1 : 1);
+            ctx.drawImage(source, 0, 0, lay.bbox.w, lay.bbox.h);
+          },
           lay.bbox,
           rotation,
           offsetX,
@@ -275,6 +282,7 @@ function buildPageLayers(
         );
         children.push({
           name: lay.name || "Object",
+          blendMode: (lay.blendMode?.replace(/-/g, " ") ?? "normal") as Layer["blendMode"],
           top: rendered.top,
           left: rendered.left,
           bottom: rendered.bottom,

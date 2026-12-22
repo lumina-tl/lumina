@@ -4,6 +4,7 @@ import { canvas } from "../../index";
 import { history } from "../../../history";
 import type { PageLayer } from "../../../../types";
 import { log } from "../../../logger";
+import { imageCompositeOperation } from "../../image-adjustments";
 
 import { inverseHomography, isConvexPerspective } from "./perspective-math";
 
@@ -165,6 +166,7 @@ export function addPerspectiveImage(layer: PageLayer, group: Konva.Group, scale 
   const maxY = Math.max(...warped.bounds.map((p) => p.y));
   const image = new Konva.Image({
     image: warped.canvas,
+    globalCompositeOperation: layer.type === "image" ? imageCompositeOperation(layer.blendMode) : "source-over",
     x: minX * sr,
     y: minY * sr,
     width: (maxX - minX) * sr,

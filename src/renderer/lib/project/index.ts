@@ -513,6 +513,9 @@ export const project = {
           : (dims?.h ?? pd.naturalHeight),
         textDetections: detections,
         layers: (pd.layers as Page["layers"]).map((l) => {
+          if (l.type === "image" && !l.imageOriginalTransform) {
+            l.imageOriginalTransform = { bbox: { ...l.bbox }, rotation: l.typography?.rotation || 0, mirror: l.mirror };
+          }
           if (
             l.type === "image" &&
             "imageCanvas" in l &&
