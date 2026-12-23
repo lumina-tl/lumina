@@ -1,16 +1,9 @@
-/** Latch Alt intent until a text transform commits. */
-export function accumulateAltIntent(previous: boolean, altKey: boolean): boolean {
-  return previous || altKey;
-}
-
 export function shouldPreserveTextLayout(
   pureRotate: boolean,
   isTextLayer: boolean,
   sideAnchor: boolean,
-  editing: boolean,
-  altKey: boolean,
 ): boolean {
-  return !pureRotate && isTextLayer && (!sideAnchor || altKey);
+  return !pureRotate && isTextLayer && !sideAnchor;
 }
 
 export function scaleTextSize(size: number, scale: number): number {

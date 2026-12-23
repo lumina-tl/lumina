@@ -6,13 +6,12 @@ import { sidebar } from "../../../sidebar";
 import { history } from "../../../history";
 import { layerTextNodes, stageToImg, getEditingLayerId } from "./shared";
 import { isEditingShapePath } from "../pen/direct-select";
-import { accumulateAltIntent, scaleTextSize, shouldPreserveTextLayout } from "./transform-intent";
+import { scaleTextSize, shouldPreserveTextLayout } from "./transform-intent";
 import { previewEditorTransform } from "./editor";
 import { getTextWrapWidth, usesBubbleWrap } from "./font-fit";
 
 let _textTransformers: Konva.Transformer[] = [];
 const transformAnchors = new WeakMap<Konva.Group, string>();
-const transformAlt = new WeakMap<Konva.Group, boolean>();
 
 
 export function getTransformer(): Konva.Transformer | null {
@@ -59,19 +58,15 @@ export function createTextTransformer(node: Konva.Group): Konva.Transformer {
   });
   tr.on("transformstart", function () {
     transformAnchors.set(node, tr.getActiveAnchor() || "");
-    transformAlt.set(node, false);
   });
-  tr.on("transform", function (e) {
-    const altKey = !!(e.evt as MouseEvent | undefined)?.altKey;
-    transformAlt.set(node, accumulateAltIntent(transformAlt.get(node) ?? false, altKey));
+  tr.on("transform", function () {
     if (getEditingLayerId() === nodeId) {
       previewEditorTransform(node, transformAnchors.get(node) || "");
     }
   });
   tr.on("transformend", function () {
-    commitNodesTransform([node], transformAnchors.get(node), transformAlt.get(node));
+    commitNodesTransform([node], transformAnchors.get(node));
     transformAnchors.delete(node);
-    transformAlt.delete(node);
   });
   return tr;
 }
@@ -144,7 +139,6 @@ function normalizeRotation(deg: number): number {
 export function commitNodesTransform(
   nodes: Konva.Group[],
   anchor?: string,
-  altKey = false,
 ): void {
   const page = state.getActivePage();
   if (!page || !nodes.length) return;
@@ -213,8 +207,6 @@ export function commitNodesTransform(
         pureRotate,
         isTextLayer,
         sideAnchor,
-        editing,
-        altKey,
       );
       if (!pureRotate) {
         if (editing && !sideAnchor) {
@@ -246,8 +238,7 @@ export function commitNodesTransform(
     }
     const isTextLayer =
       lay.type === "text-free" || lay.type === "text-dialogue";
-    const altSideResize = sideAnchor && altKey;
-    if (isTextLayer && sideAnchor && !altSideResize) {
+    if (isTextLayer && sideAnchor && !pureRotate) {
       delete lay.layoutLines;
     }
     lay.bbox.rotation = rot;
@@ -302,5 +293,5 @@ export function commitNodesTransform(
 
 /** Commit a transform back to the layer model */
 export function onNodeTransformEnd(node: Konva.Group): void {
-  commitNodesTransform([node], transformAnchors.get(node), transformAlt.get(node));
+  commitNodesTransform([node], transformAnchors.get(node));
 }

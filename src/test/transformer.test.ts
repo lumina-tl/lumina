@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-  accumulateAltIntent,
   scaleTextSize,
   shouldPreserveTextLayout,
 } from "../renderer/lib/canvas/tools/text/transform-intent";
@@ -145,46 +144,48 @@ describe("transform commit integration", () => {
     mocks.editingLayerId = null;
   });
 
-  it("preserves layout on Alt side commit while edit mode is active", () => {
+  it("clears layout on side commit while edit mode is active", () => {
     const layer = setupLayer();
     mocks.editingLayerId = "text-1";
-    commitNodesTransform([makeNode(1.5, 1)], "middle-right", true);
-    expect(layer.layoutLines).toEqual(["saved line", "second line"]);
+    commitNodesTransform([makeNode(1.5, 1)], "middle-right");
+    expect(layer.layoutLines).toBeUndefined();
     mocks.editingLayerId = null;
   });
 
   it("resizes only horizontal bbox dimension and clears layout without Alt", () => {
     const layer = setupLayer();
-    commitNodesTransform([makeNode(1.5, 1)], "middle-right", false);
+    commitNodesTransform([makeNode(1.5, 1)], "middle-right");
     expect(layer.bbox.w).toBe(150);
     expect(layer.bbox.h).toBe(40);
     expect(layer.layoutLines).toBeUndefined();
     expect(layer.typography.fontSize).toBe(20);
   });
 
-  it("resizes only horizontal bbox dimension and preserves layout with Alt", () => {
+  it.each([
+    { anchor: "middle-right", sx: 1.5, sy: 1, x: -25, y: 0, w: 150, h: 40 },
+    { anchor: "top-center", sx: 1, sy: 1.5, x: 0, y: -10, w: 100, h: 60 },
+  ])("clears layout after Alt resize on $anchor", ({ anchor, sx, sy, x, y, w, h }) => {
     const layer = setupLayer();
-    commitNodesTransform([makeNode(1.5, 1)], "middle-right", true);
-    expect(layer.bbox.w).toBe(150);
-    expect(layer.bbox.h).toBe(40);
-    expect(layer.layoutLines).toEqual(["rendered first", "rendered second"]);
+    mocks.activeAnchor = anchor;
+    const node = makeNode(sx, sy, x, y);
+    const transformer = createTextTransformer(node);
+    const callbacks = (transformer as unknown as { callbacks: Map<string, (event?: { evt?: { altKey?: boolean } }) => void> }).callbacks;
+    callbacks.get("transformstart")?.();
+    callbacks.get("transform")?.({ evt: { altKey: true } });
+    callbacks.get("transformend")?.();
+    expect(layer.bbox).toMatchObject({ x, y, w, h });
+    expect(layer.layoutLines).toBeUndefined();
+    expect(layer.typography.fontSize).toBe(20);
+    mocks.activeAnchor = "middle-right";
   });
 
   it("resizes only vertical bbox dimension and clears layout without Alt", () => {
     const layer = setupLayer();
-    commitNodesTransform([makeNode(1, 1.5)], "top-center", false);
+    commitNodesTransform([makeNode(1, 1.5)], "top-center");
     expect(layer.bbox.w).toBe(100);
     expect(layer.bbox.h).toBe(60);
     expect(layer.layoutLines).toBeUndefined();
     expect(layer.typography.fontSize).toBe(20);
-  });
-
-  it("resizes only vertical bbox dimension and preserves layout with Alt", () => {
-    const layer = setupLayer();
-    commitNodesTransform([makeNode(1, 1.5)], "top-center", true);
-    expect(layer.bbox.w).toBe(100);
-    expect(layer.bbox.h).toBe(60);
-    expect(layer.layoutLines).toEqual(["rendered first", "rendered second"]);
   });
 
   it("skips render and history for no-op transform without changing layer state", () => {
@@ -198,7 +199,7 @@ describe("transform commit integration", () => {
     expect(mocks.snapshot).not.toHaveBeenCalled();
   });
 
-  it("commits edit-mode box resize and layout lines after Alt is released", () => {
+  it("reflows edit-mode box resize after Alt is released", () => {
     const layer = setupLayer();
     mocks.editingLayerId = "text-1";
     const rect = { width: () => 160, height: () => 72 };
@@ -222,7 +223,7 @@ describe("transform commit integration", () => {
     expect(mocks.previewEditorTransform).toHaveBeenCalledWith(node, "middle-right");
     callbacks.get("transform")?.({ evt: { altKey: false } });
     callbacks.get("transformend")?.();
-    expect(layer.layoutLines).toEqual(["saved line", "second line"]);
+    expect(layer.layoutLines).toBeUndefined();
     expect(layer.typography.fontSize).toBe(20);
     expect(layer.bbox.w).toBe(240);
     expect(layer.bbox.h).toBe(72);
@@ -238,33 +239,6 @@ describe("transform commit integration", () => {
   });
 });
 
-describe("text layout preservation intent", () => {
-  const textLayer = true;
-  const cornerAnchor = false;
-  const sideAnchor = true;
-
-  it("preserves layout for corner resize in edit mode", () => {
-    expect(shouldPreserveTextLayout(false, textLayer, cornerAnchor, true, false)).toBe(true);
-  });
-
-  it("preserves layout for corner resize outside edit mode", () => {
-    expect(shouldPreserveTextLayout(false, textLayer, cornerAnchor, false, false)).toBe(true);
-  });
-
-  it("preserves layout for side resize with latched Alt intent in edit mode", () => {
-    expect(shouldPreserveTextLayout(false, textLayer, sideAnchor, true, true)).toBe(true);
-  });
-
-  it("preserves layout for side resize with latched Alt intent outside edit mode", () => {
-    expect(shouldPreserveTextLayout(false, textLayer, sideAnchor, false, true)).toBe(true);
-  });
-
-  it("does not preserve layout for side resize without Alt intent", () => {
-    expect(shouldPreserveTextLayout(false, textLayer, sideAnchor, true, false)).toBe(false);
-    expect(shouldPreserveTextLayout(false, textLayer, sideAnchor, false, false)).toBe(false);
-  });
-});
-
 describe("corner resize text scaling", () => {
   it("scales base and span font sizes while preserved layout lines stay unchanged", () => {
     const layoutLines = ["first exact line", "second exact line"];
@@ -274,17 +248,6 @@ describe("corner resize text scaling", () => {
     expect(scaledTypographyFontSize).toBe(30);
     expect(scaledSpanFontSize).toBe(18);
     expect(layoutLines).toEqual(["first exact line", "second exact line"]);
-    expect(shouldPreserveTextLayout(false, true, false, false, false)).toBe(true);
-  });
-});
-
-describe("transform Alt intent", () => {
-  it("keeps Alt intent latched when Alt is released before transformend", () => {
-    expect(accumulateAltIntent(false, true)).toBe(true);
-    expect(accumulateAltIntent(true, false)).toBe(true);
-  });
-
-  it("does not preserve intent when Alt was never held", () => {
-    expect(accumulateAltIntent(false, false)).toBe(false);
+    expect(shouldPreserveTextLayout(false, true, false)).toBe(true);
   });
 });
