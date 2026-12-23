@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { defaultTypography, type PageLayer } from "../renderer/types";
 
-const mock = vi.hoisted(() => ({ page: null as { layers: PageLayer[]; _selectedLayerId: string | null } | null, render: vi.fn(), thumbnails: vi.fn() }));
+const mock = vi.hoisted(() => ({ page: null as { layers: PageLayer[]; _selectedLayerId: string | null } | null, render: vi.fn(), thumbnails: vi.fn(), snapshot: vi.fn() }));
 vi.mock("../renderer/lib/state", () => ({ state: { getActivePage: () => mock.page } }));
 vi.mock("../renderer/lib/canvas/index", () => ({ canvas: { render: mock.render } }));
-vi.mock("../renderer/lib/history", () => ({ history: { snapshot: vi.fn() } }));
+vi.mock("../renderer/lib/history", () => ({ history: { snapshot: mock.snapshot } }));
 vi.mock("../renderer/lib/ui/icons", () => ({ createIcons: vi.fn() }));
+vi.mock("../renderer/lib/ui/dropdown", () => ({ createDropdown: vi.fn() }));
 vi.mock("../renderer/lib/sidebar/layer-list", () => ({ renderLayerThumbnails: mock.thumbnails }));
 
 import { buildImageSection } from "../renderer/lib/sidebar/image-section";
@@ -22,7 +23,17 @@ class FakeNode {
   selectors = new Map<string, FakeNode>();
   groups = new Map<string, FakeNode[]>();
   value = "";
-  style = { setProperty: vi.fn() };
+  textContent: string | null = "";
+  hidden = false;
+  disabled = false;
+  popoverOpen = false;
+  offsetHeight = 200;
+  showPopover() { this.popoverOpen = true; }
+  hidePopover() { this.popoverOpen = false; }
+  matches(selector: string) { return selector === ":popover-open" && this.popoverOpen; }
+  getBoundingClientRect() { return { left: 100, bottom: 150, width: 150 }; }
+  focus = vi.fn();
+  style = { setProperty: vi.fn(), left: "", top: "", width: "" };
   parentElement: FakeNode | null = null;
   setAttribute(name: string, value: string) { this.attributes.set(name, value); }
   getAttribute(name: string) { return this.attributes.get(name) ?? null; }
@@ -45,6 +56,7 @@ beforeEach(() => {
   mock.page = null;
   vi.stubGlobal("Node", FakeNode);
   vi.stubGlobal("Element", FakeNode);
+  vi.stubGlobal("window", { innerHeight: 500 });
   vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => { callback(0); return 1; });
   vi.stubGlobal("document", {
     body: { appendChild: vi.fn() },
@@ -262,11 +274,25 @@ describe("image inspector modal", () => {
     expect(modal.removed).toBe(true);
   });
 
+  it("commits blend mode changes from the shared dropdown", () => {
+    const layer = image();
+    mock.page = { layers: [layer], _selectedLayerId: layer.id };
+    const host = new FakeNode();
+    const select = new FakeNode();
+    host.selectors.set("[data-blend-select]", select);
+    mock.snapshot.mockClear();
+    buildImageSection(host as unknown as HTMLElement);
+    select.value = "multiply";
+    select.listeners.get("change")?.({} as Event);
+    expect(layer.blendMode).toBe("multiply");
+    expect(mock.snapshot).toHaveBeenCalledOnce();
+  });
+
   it("shows disabled properties without an image selection", () => {
     const host = new FakeNode();
     buildImageSection(host as unknown as HTMLElement);
     expect(host.innerHTML).toContain('data-field="x"');
-    expect(host.innerHTML).toContain('data-field="blend" aria-label="Blend mode" disabled');
+    expect(host.innerHTML).toContain('aria-label="Blend mode" disabled');
     expect(host.innerHTML).not.toContain("Select an image layer");
   });
 

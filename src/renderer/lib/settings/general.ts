@@ -1,3 +1,4 @@
+import { createDropdown } from "../ui/dropdown";
 /** Settings: General and editing preferences. */
 import * as i18n from "../i18n";
 import { canvas } from "../canvas/index";
@@ -65,6 +66,8 @@ export const generalTab = {
 
     row.appendChild(label);
     row.appendChild(sel);
+    sel.setAttribute("aria-label", label.textContent || "Language");
+    createDropdown(sel);
     section.appendChild(row);
 
     const hint = document.createElement("p");
@@ -230,6 +233,8 @@ export const generalTab = {
 
     ocrRow.appendChild(ocrLabel);
     ocrRow.appendChild(ocrSel);
+    ocrSel.setAttribute("aria-label", ocrLabel.textContent || "OCR normalization");
+    createDropdown(ocrSel);
     ocrSection.appendChild(ocrRow);
 
     const ocrHint = document.createElement("p");
@@ -273,6 +278,8 @@ export const generalTab = {
     });
 
     retryRow.append(retryLabel, retrySelect);
+    retrySelect.setAttribute("aria-label", retryLabel.textContent || "Inpaint retry variants");
+    createDropdown(retrySelect);
     retrySection.appendChild(retryRow);
 
     const retryHint = document.createElement("p");
@@ -462,6 +469,8 @@ export const generalTab = {
 
     updateRow.appendChild(updateLabelWrap);
     updateRow.appendChild(updateSel);
+    updateSel.setAttribute("aria-label", updateLabel.textContent || "Update channel");
+    createDropdown(updateSel);
     updateSection.appendChild(updateRow);
 
     const updateHint = document.createElement("p");

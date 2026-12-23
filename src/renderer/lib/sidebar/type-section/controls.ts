@@ -1,3 +1,4 @@
+import { createDropdown } from "../../ui/dropdown";
 import * as i18n from "../../i18n";
 import type { Typography } from "../../../types";
 
@@ -45,6 +46,10 @@ export function createControls(options: ControlsOptions) {
       label.textContent = labelText;
       wrap.appendChild(label);
       wrap.appendChild(control);
+      if (control instanceof HTMLSelectElement) {
+        control.setAttribute("aria-label", labelText);
+        createDropdown(control);
+      }
       return wrap;
     },
 

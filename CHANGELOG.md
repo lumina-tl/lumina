@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Dropdowns.** Use consistent Lumina-styled menus across inspectors, tools, and settings.
+
 ### Fixed
 
 - **Image adjustments.** Keep the modal open and updated during undo and redo.

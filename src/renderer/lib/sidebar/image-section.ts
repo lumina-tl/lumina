@@ -1,3 +1,4 @@
+import { createDropdown } from "../ui/dropdown";
 import { state } from "../state";
 import { canvas } from "../canvas/index";
 import { history } from "../history";
@@ -65,7 +66,7 @@ export function buildImageSection(host: HTMLElement): void {
       </div>
     </section>
     <section class="image-property-section"><div class="image-property-heading"><span>Appearance</span></div>
-      <div class="image-appearance"><select data-field="blend" aria-label="Blend mode" ${disabled}>${["normal", "multiply", "screen", "overlay", "darken", "lighten", "soft-light", "difference"].map((mode) => `<option value="${mode}" ${mode === (layer.blendMode || "normal") ? "selected" : ""}>${mode.replace(/\b\w/g, (c) => c.toUpperCase()).replace("-", " ")}</option>`).join("")}</select>
+      <div class="image-appearance"><div class="image-blend-picker"><select class="field-select image-blend-trigger" data-blend-select aria-label="Blend mode" ${disabled}>${["normal", "multiply", "screen", "overlay", "darken", "lighten", "soft-light", "difference"].map((mode) => `<option value="${mode}" ${mode === (layer.blendMode || "normal") ? "selected" : ""}>${mode.replace(/\b\w/g, (c) => c.toUpperCase()).replace("-", " ")}</option>`).join("")}</select></div>
       <label class="image-opacity"><span>Opacity <output>${Math.round(layer.opacity * 100)}%</output></span><input data-field="opacity" type="range" min="0" max="100" value="${Math.round(layer.opacity * 100)}" ${disabled}></label></div>
     </section>
     <section class="image-property-section image-adjustments"><div class="image-property-heading"><span>Adjustments</span><button data-action="adjust" aria-label="Open adjustments" ${disabled}>+</button></div>
@@ -105,10 +106,14 @@ export function buildImageSection(host: HTMLElement): void {
       buildImageSection(host);
     });
   });
-  host.querySelector<HTMLSelectElement>('[data-field="blend"]')?.addEventListener("change", (event) => {
-    layer.blendMode = (event.currentTarget as HTMLSelectElement).value as NonNullable<PageLayer["blendMode"]>;
-    commit();
-  });
+  const blendSelect = host.querySelector<HTMLSelectElement>("[data-blend-select]");
+  if (blendSelect) {
+    createDropdown(blendSelect);
+    blendSelect.addEventListener("change", () => {
+      const value = blendSelect.value as NonNullable<PageLayer["blendMode"]>;
+      if ((layer.blendMode || "normal") !== value) { layer.blendMode = value; commit(); }
+    });
+  }
   host.querySelectorAll<HTMLButtonElement>('[data-action]').forEach((button) => button.addEventListener("click", () => {
     switch (button.dataset.action) {
       case "adjust": case "curves": case "color": openAdjustments(layer, button.dataset.action === "curves" ? "curves" : button.dataset.action === "color" ? "color" : "basic", syncAdjustmentToggles); return;

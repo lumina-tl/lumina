@@ -1,3 +1,4 @@
+import { createDropdown } from "../ui/dropdown";
 /** Shape inspector panel — Fill, Stroke, Transform, Path actions (matches Type layout). */
 import { state } from "../state";
 import { canvas } from "../canvas/index";
@@ -40,6 +41,10 @@ function mkField(label: string, control: HTMLElement): HTMLElement {
   l.className = "type-field-label";
   l.textContent = label;
   w.append(l, control);
+  if (control instanceof HTMLSelectElement) {
+    control.setAttribute("aria-label", label);
+    createDropdown(control);
+  }
   return w;
 }
 

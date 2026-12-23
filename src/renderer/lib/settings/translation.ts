@@ -1,3 +1,4 @@
+import { createDropdown } from "../ui/dropdown";
 /* ── Settings: Translation tab (provider, target lang, instruction) ──
  * System instruction is GLOBAL (shared by all providers). Empty field =
  * use default from prompts/translate-default.md on the backend.
@@ -175,6 +176,8 @@ export const translationTab = {
     customOpt.textContent = i18n.t("settings.trTargetLangCustom");
     langSelect.appendChild(customOpt);
     langControls.appendChild(langSelect);
+    langSelect.setAttribute("aria-label", langTitle.textContent || "Target language");
+    createDropdown(langSelect);
 
     const customInput = document.createElement("input");
     customInput.id = "tr-target-lang-custom";

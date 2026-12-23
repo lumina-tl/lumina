@@ -1,3 +1,4 @@
+import { createDropdown } from "../../../ui/dropdown";
 /** Pen tool floating options bar — Selection vs Shape vs Line mode + Fill/Stroke. */
 import * as storage from "../../../storage";
 import { state } from "../../../state";
@@ -284,6 +285,10 @@ function renderBar(): void {
     });
 
     strokeLbl.append(strokeTxt, strokeClr, strokeW, unit, dashSel, capSel);
+    dashSel.setAttribute("aria-label", "Stroke style");
+    capSel.setAttribute("aria-label", "Stroke cap");
+    createDropdown(dashSel);
+    createDropdown(capSel);
     bar.appendChild(strokeLbl);
   }
 
