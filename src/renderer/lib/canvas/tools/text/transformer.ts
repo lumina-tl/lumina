@@ -8,7 +8,7 @@ import { layerTextNodes, stageToImg, getEditingLayerId } from "./shared";
 import { isEditingShapePath } from "../pen/direct-select";
 import { accumulateAltIntent, scaleTextSize, shouldPreserveTextLayout } from "./transform-intent";
 import { previewEditorTransform } from "./editor";
-import { getTextWrapWidth } from "./font-fit";
+import { getTextWrapWidth, usesBubbleWrap } from "./font-fit";
 
 let _textTransformers: Konva.Transformer[] = [];
 const transformAnchors = new WeakMap<Konva.Group, string>();
@@ -219,7 +219,7 @@ export function commitNodesTransform(
       if (!pureRotate) {
         if (editing && !sideAnchor) {
           const text = lay.translation || lay.source || "";
-          const width = lay.wrapWidth ?? getTextWrapWidth(oldW, oldH, text, lay.autoFit ?? lay.typography.fontSize === null);
+          const width = lay.wrapWidth ?? getTextWrapWidth(oldW, oldH, text, usesBubbleWrap(lay));
           lay.wrapWidth = width * k;
         } else {
           delete lay.wrapWidth;

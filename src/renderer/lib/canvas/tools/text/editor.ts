@@ -21,7 +21,7 @@ import {
   syncFormatBarFromSelection,
 } from "./format-bar";
 import { resolveSpans, adjustSpansOnTextChange } from "./spans";
-import { getTextWrapWidth } from "./font-fit";
+import { getTextWrapWidth, usesBubbleWrap } from "./font-fit";
 import { typeSection } from "../../../sidebar/type-section/index";
 import type { PageLayer, Typography } from "../../../../types";
 
@@ -91,7 +91,7 @@ function syncEditorContentWidth(
   const content = ta.firstElementChild;
   if (!(content instanceof HTMLElement)) return;
   const sr = canvas.getScaleRatio();
-  const autoFit = lay.autoFit ?? lay.typography.fontSize === null;
+  const autoFit = usesBubbleWrap(lay);
   const width =
     (lay.wrapWidth ??
       getTextWrapWidth(lay.bbox.w, lay.bbox.h, text, autoFit)) * sr;
@@ -500,7 +500,7 @@ export function previewEditorTransform(node: Konva.Group, anchor: string): void 
     const content = ta.firstElementChild;
     if (content instanceof HTMLElement) {
       const text = getEditorText(ta);
-      content.style.width = `${getTextWrapWidth(lay.bbox.w * sx, lay.bbox.h * sy, text, lay.autoFit ?? lay.typography.fontSize === null) * sr}px`;
+      content.style.width = `${getTextWrapWidth(lay.bbox.w * sx, lay.bbox.h * sy, text, usesBubbleWrap(lay)) * sr}px`;
     }
     ta.style.transform = `rotate(${rotation}deg)`;
   } else {

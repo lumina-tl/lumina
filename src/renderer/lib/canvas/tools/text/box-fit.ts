@@ -1,13 +1,12 @@
 import type { PageLayer } from "../../../../types";
-import { fitTextToBox, getTextWrapWidth, measureLineWidth, wordWrap } from "./font-fit";
+import { fitTextToBox, getTextWrapWidth, measureLineWidth, usesBubbleWrap, wordWrap } from "./font-fit";
 import { resolveSpans } from "./spans";
 
 export function fitBoxToText(layer: PageLayer): boolean {
   const text = layer.translation || layer.source || "";
   if (!text) return false;
   const typo = layer.typography;
-  const wasAutoFit = layer.autoFit ?? typo.fontSize === null;
-  const wrapW = layer.wrapWidth ?? getTextWrapWidth(layer.bbox.w, layer.bbox.h, text, wasAutoFit);
+  const wrapW = layer.wrapWidth ?? getTextWrapWidth(layer.bbox.w, layer.bbox.h, text, usesBubbleWrap(layer));
   const fontSize = typo.fontSize === null
     ? fitTextToBox(text, layer.bbox.w, layer.bbox.h, typo).fontSize
     : typo.fontSize;

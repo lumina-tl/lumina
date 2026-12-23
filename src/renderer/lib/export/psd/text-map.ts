@@ -3,7 +3,8 @@ import type { Layer } from "ag-psd";
 import type { PageLayer } from "../../../types";
 import {
   fitTextToBox,
-  selectPreset,
+  getTextWrapWidth,
+  usesBubbleWrap,
   wordWrap,
 } from "../../canvas/tools/text/font-fit";
 import { resolveSpans } from "../../canvas/tools/text/spans";
@@ -43,20 +44,15 @@ export function mapLayerToPsdText(
   const t = layer.typography;
   const bbox = layer.bbox;
 
-  const wasAutoFit = layer.autoFit ?? t.fontSize === null;
+  const bubbleWrap = usesBubbleWrap(layer);
   let fontSize = t.fontSize;
   if (fontSize === null) {
     const fit = fitTextToBox(text, bbox.w, bbox.h, t);
     fontSize = fit.fontSize;
   }
 
-  const chars = text.replace(/[\s\n]/g, "").length;
-  const preset = selectPreset(bbox.w, bbox.h, chars);
   const maxW =
-    layer.wrapWidth ??
-    (wasAutoFit
-      ? bbox.w * preset.widthUsageRatio
-      : Math.max(4, bbox.w * 0.98));
+    layer.wrapWidth ?? getTextWrapWidth(bbox.w, bbox.h, text, bubbleWrap);
   const lines = wordWrap(text, fontSize, t, maxW);
   const wrapped = lines.join("\r");
   const lineHeight = fontSize * (layer.spans?.length ? 1.25 : 1);

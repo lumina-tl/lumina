@@ -222,6 +222,8 @@ export interface PageLayer {
   /** Result of the last auto-fit — drives the "needs review" badge */
   fitStatus?: "ok" | "overflow-tolerated" | "forced-minimum";
   autoFit?: boolean;
+  /** Wrap policy, independent of automatic font sizing; absent uses legacy autoFit behavior. */
+  wrapMode?: "bubble" | "box";
   /** Wrap width preserved after fitting the box to text (image-space px) */
   wrapWidth?: number;
   /** Explicit rendered line breaks preserved by proportional transforms. */

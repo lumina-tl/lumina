@@ -70,7 +70,10 @@ describe("project save and open (.lmi)", () => {
             naturalHeight: 1200,
             textDetections: [{ id: "one", visible: false }, { id: "two" }],
             showDetBoxes: false,
-            layers: [],
+            layers: [
+              { id: "legacy", type: "text-dialogue", autoFit: true, layoutLines: ["one", "two"] },
+              { id: "edited", type: "text-dialogue", autoFit: false, wrapMode: "bubble", wrapWidth: 136.32 },
+            ],
             inpaintMasks: [],
             _pipelineDetectionDone: true,
             _pipelineOcrDone: true,
@@ -96,6 +99,10 @@ describe("project save and open (.lmi)", () => {
     expect(opened.pages[0]).toMatchObject({
       showDetBoxes: false,
       textDetections: [{ id: "one", visible: false }, { id: "two" }],
+      layers: [
+        { id: "legacy", type: "text-dialogue", autoFit: true, layoutLines: ["one", "two"] },
+        { id: "edited", type: "text-dialogue", autoFit: false, wrapMode: "bubble", wrapWidth: 136.32 },
+      ],
       _pipelineDetectionDone: true,
       _pipelineOcrDone: true,
       _pipelineTranslationDone: false,

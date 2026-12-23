@@ -46,6 +46,7 @@ vi.mock("../renderer/lib/canvas/tools/pen/direct-select", () => ({
 }));
 vi.mock("../renderer/lib/canvas/tools/text/font-fit", () => ({
   getTextWrapWidth: (width: number) => width * 0.98,
+  usesBubbleWrap: () => false,
 }));
 vi.mock("../renderer/lib/canvas/tools/text/editor", () => ({
   previewEditorTransform: mocks.previewEditorTransform,

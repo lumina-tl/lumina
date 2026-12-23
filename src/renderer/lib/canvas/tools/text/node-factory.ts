@@ -4,7 +4,7 @@ import { state } from "../../../state";
 import { canvas } from "../../index";
 import type { PageLayer, Typography } from "../../../../types";
 import { imgToStage } from "./shared";
-import { fitTextToBox, getTextWrapWidth, wordWrap } from "./font-fit";
+import { fitTextToBox, getTextWrapWidth, usesBubbleWrap, wordWrap } from "./font-fit";
 import { resolveSpans } from "./spans";
 import {
   getGradientAngle,
@@ -183,7 +183,7 @@ export function makeNode(layer: PageLayer, text: string): Konva.Group {
 
   // Fit in IMAGE space (zoom-independent), then scale to stage
   let imgFontSize = typo.fontSize;
-  const wasAutoFit = layer.autoFit ?? imgFontSize === null;
+  const bubbleWrap = usesBubbleWrap(layer);
   if (imgFontSize === null) {
     const fit = fitTextToBox(text, layer.bbox.w, layer.bbox.h, typo);
     imgFontSize = fit.fontSize;
@@ -195,11 +195,10 @@ export function makeNode(layer: PageLayer, text: string): Konva.Group {
   // Pre-wrap using IMAGE-space measurements so line breaks stay consistent
   // across zoom levels (Canvas2D measureText sub-pixel rounding varies with
   // rendered font size, causing Konva's own wrapping to shift on zoom).
-  // Manual/resized text boxes use the full box width; only initial auto-fit
-  // uses the preset bubble ratio.
+  // The wrap policy is independent of whether the font size is automatic.
   const maxW =
     layer.wrapWidth ??
-    getTextWrapWidth(layer.bbox.w, layer.bbox.h, text, wasAutoFit);
+    getTextWrapWidth(layer.bbox.w, layer.bbox.h, text, bubbleWrap);
   const wrappedLines = layer.layoutLines ?? wordWrap(text, imgFontSize, typo, maxW);
   const wrappedText = wrappedLines.join("\n");
 

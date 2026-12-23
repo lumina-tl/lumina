@@ -22,6 +22,7 @@ vi.stubGlobal("document", {
 });
 
 const { fitBoxToText } = await import("../renderer/lib/canvas/tools/text/box-fit");
+const { getTextWrapWidth, setLayerFontSize, usesBubbleWrap, wordWrap } = await import("../renderer/lib/canvas/tools/text/font-fit");
 const { defaultTypography } = await import("../renderer/types");
 
 function layer(text: string): PageLayer {
@@ -31,6 +32,43 @@ function layer(text: string): PageLayer {
     visible: true, opacity: 1,
   };
 }
+
+describe("wrap policy", () => {
+  it("preserves bubble wrapping when font size changes and project data round-trips", () => {
+    const item = layer("abc def ghi");
+    item.bbox.w = 100;
+    item.bbox.h = 150;
+    item.autoFit = true;
+    const lines = () => wordWrap(item.source!, item.typography.fontSize!, item.typography,
+      getTextWrapWidth(item.bbox.w, item.bbox.h, item.source!, usesBubbleWrap(item)));
+    const initial = lines();
+    setLayerFontSize(item, 11);
+    setLayerFontSize(item, 10);
+    expect(lines()).toEqual(initial);
+    expect(item.autoFit).toBe(false);
+    const restored = JSON.parse(JSON.stringify(item)) as PageLayer;
+    expect(usesBubbleWrap(restored)).toBe(true);
+    restored.bbox.w = 200;
+    expect(getTextWrapWidth(restored.bbox.w, restored.bbox.h, restored.source!, usesBubbleWrap(restored)))
+      .not.toBe(getTextWrapWidth(item.bbox.w, item.bbox.h, item.source!, usesBubbleWrap(item)));
+  });
+
+  it.each([
+    { autoFit: false, fontSize: 10, expected: false },
+    { autoFit: true, fontSize: 10, expected: true },
+    { autoFit: undefined, fontSize: 10, expected: false },
+    { autoFit: undefined, fontSize: null, expected: true },
+  ])("retains legacy wrap policy on font edit: $autoFit / $fontSize", ({ autoFit, fontSize, expected }) => {
+    const item = layer("abc def");
+    item.autoFit = autoFit;
+    item.typography.fontSize = fontSize;
+    expect(usesBubbleWrap(item)).toBe(expected);
+    setLayerFontSize(item, 12);
+    expect(usesBubbleWrap(item)).toBe(expected);
+    setLayerFontSize(item, null);
+    expect(usesBubbleWrap(item)).toBe(expected);
+  });
+});
 
 describe("fit box to text", () => {
   it("measures wrapped fragments and preserves selected wrap width", () => {

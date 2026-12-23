@@ -1,5 +1,19 @@
 /** Auto-shrink text-in-box — preset scoring + overflow tolerance. */
-import type { Typography } from "../../../../types";
+import type { PageLayer, Typography } from "../../../../types";
+
+export function usesBubbleWrap(layer: PageLayer): boolean {
+  return layer.wrapMode === undefined
+    ? (layer.autoFit ?? layer.typography.fontSize === null)
+    : layer.wrapMode === "bubble";
+}
+
+export function setLayerFontSize(layer: PageLayer, fontSize: number | null): void {
+  if (layer.wrapMode === undefined) {
+    layer.wrapMode = usesBubbleWrap(layer) ? "bubble" : "box";
+  }
+  layer.typography.fontSize = fontSize;
+  layer.autoFit = fontSize === null;
+}
 
 export type FitStatus = "ok" | "overflow-tolerated" | "forced-minimum";
 

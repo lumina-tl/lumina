@@ -12,4 +12,6 @@ Dialogue text is rendered after cleanup/inpainting. If there are no inpaint mask
 
 Free text is independent of OCR and detection. Create it with the [Text tool](../tools/text.md), then edit and style it like other text layers. This is useful for adding translated signs, captions, or SFX that were not detected as dialogue.
 
+Changing the font size preserves the layer's wrapping policy. Returning to the previous size restores its line breaks when the text, box, and other formatting are unchanged. Resizing the box can change wrapping. Existing projects retain their current wrapping behavior.
+
 Text layers support typography and character-level formatting. See the [Type inspector](../sidebar/type/index.md) for fonts, sizing, alignment, and effects, and [Translation](../translation/index.md) for configuring providers, translating pages, and re-translating dialogue.
