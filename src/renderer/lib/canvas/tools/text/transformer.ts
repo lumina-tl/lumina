@@ -9,9 +9,41 @@ import { isEditingShapePath } from "../pen/direct-select";
 import { scaleTextSize, shouldPreserveTextLayout } from "./transform-intent";
 import { previewEditorTransform } from "./editor";
 import { getTextWrapWidth, usesBubbleWrap } from "./font-fit";
+import { makeNode } from "./node-factory";
 
 let _textTransformers: Konva.Transformer[] = [];
 const transformAnchors = new WeakMap<Konva.Group, string>();
+const sideAnchors = new Set(["middle-left", "middle-right", "top-center", "bottom-center"]);
+
+export function previewCanvasSideResize(node: Konva.Group, anchor: string): void {
+  if (!sideAnchors.has(anchor)) return;
+  const page = state.getActivePage();
+  const id = node.getAttr("layerId") as string;
+  const layer = page?.layers.find((item) => item.id === id);
+  if (!layer || (layer.type !== "text-dialogue" && layer.type !== "text-free")) return;
+  const text = layer.translation || layer.source || "";
+  if (!text || layer.perspective) return;
+  const sx = node.scaleX(), sy = node.scaleY();
+  if (sx <= 0 || sy <= 0) return;
+  const previewLayer = {
+    ...layer,
+    bbox: {
+      ...layer.bbox,
+      w: Math.max(8, Math.round(layer.bbox.w * sx)),
+      h: Math.max(8, Math.round(layer.bbox.h * sy)),
+    },
+    typography: { ...layer.typography },
+    wrapWidth: undefined,
+    layoutLines: undefined,
+  };
+  const preview = makeNode(previewLayer, text);
+  node.find(".layer-text-preview").forEach((child) => child.destroy());
+  node.find(".layer-text-glyphs, .layer-text-glow").forEach((child) => child.visible(false));
+  preview.getChildren()[0]?.destroy();
+  preview.setAttrs({ name: "layer-text-preview", x: 0, y: 0, rotation: 0, scaleX: 1 / sx, scaleY: 1 / sy, listening: false });
+  node.add(preview);
+  node.getLayer()?.batchDraw();
+}
 
 
 export function getTransformer(): Konva.Transformer | null {
@@ -56,15 +88,29 @@ export function createTextTransformer(node: Konva.Group): Konva.Transformer {
     padding: 0,
     ignoreStroke: true,
   });
+  let previewFrame: number | undefined;
   tr.on("transformstart", function () {
     transformAnchors.set(node, tr.getActiveAnchor() || "");
   });
   tr.on("transform", function () {
+    const anchor = transformAnchors.get(node) || "";
     if (getEditingLayerId() === nodeId) {
-      previewEditorTransform(node, transformAnchors.get(node) || "");
+      previewEditorTransform(node, anchor);
+    } else if (sideAnchors.has(anchor) && previewFrame === undefined) {
+      previewFrame = requestAnimationFrame(() => {
+        previewFrame = undefined;
+        previewCanvasSideResize(node, anchor);
+      });
     }
   });
   tr.on("transformend", function () {
+    if (previewFrame !== undefined) {
+      cancelAnimationFrame(previewFrame);
+      previewFrame = undefined;
+    }
+    node.find(".layer-text-preview").forEach((child) => child.destroy());
+    node.find(".layer-text-glyphs, .layer-text-glow").forEach((child) => child.visible(true));
+    node.getLayer()?.batchDraw();
     commitNodesTransform([node], transformAnchors.get(node));
     transformAnchors.delete(node);
   });

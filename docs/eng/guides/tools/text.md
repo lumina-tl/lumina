@@ -11,7 +11,7 @@ Use **Text** (`T`) to add independent free text to the active page. This is diff
 
 New text is placed among existing objects by vertical center, then horizontal center when aligned. It appears above any objects it overlaps. Moving it later does not automatically reorder layers; use the Layers panel to adjust the order manually.
 
-Drag a corner handle to scale the box and text together, including while editing. Drag a side handle to resize the box and reflow text without scaling its font. Holding Alt while dragging a side resizes from the center and still reflows text.
+Drag a corner handle to scale the box and text together, including while editing. Drag a side handle to resize the box and reflow text without scaling its font. Holding Alt while dragging a side resizes from the center and still reflows text. The canvas previews reflow while dragging, except for perspective-transformed text.
 
 Check the text on the canvas after changing size, style, or rotation, and before exporting. For font selection and formatting controls, see [Type inspector](../sidebar/type/index.md).
 

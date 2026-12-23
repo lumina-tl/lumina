@@ -6,6 +6,9 @@ import {
 import type Konva from "konva";
 import type { Page, PageLayer } from "../renderer/types";
 
+vi.stubGlobal("requestAnimationFrame", vi.fn(() => 1));
+vi.stubGlobal("cancelAnimationFrame", vi.fn());
+
 const mocks = vi.hoisted(() => ({
   FakeTransformer: class {
     callbacks = new Map<string, (event?: { evt?: { altKey?: boolean } }) => void>();
@@ -26,6 +29,7 @@ const mocks = vi.hoisted(() => ({
   activeTool: "text",
   activeAnchor: "middle-right",
   previewEditorTransform: vi.fn(),
+  makeNode: vi.fn(),
 }));
 
 vi.mock("../renderer/lib/state", () => ({
@@ -47,12 +51,13 @@ vi.mock("../renderer/lib/canvas/tools/text/font-fit", () => ({
   getTextWrapWidth: (width: number) => width * 0.98,
   usesBubbleWrap: () => false,
 }));
+vi.mock("../renderer/lib/canvas/tools/text/node-factory", () => ({ makeNode: mocks.makeNode }));
 vi.mock("../renderer/lib/canvas/tools/text/editor", () => ({
   previewEditorTransform: mocks.previewEditorTransform,
 }));
 vi.mock("konva", () => ({ default: { Transformer: mocks.FakeTransformer } }));
 
-import { commitNodesTransform, createTextTransformer } from "../renderer/lib/canvas/tools/text/transformer";
+import { commitNodesTransform, createTextTransformer, previewCanvasSideResize } from "../renderer/lib/canvas/tools/text/transformer";
 
 describe("transform commit integration", () => {
   function setupLayer(): PageLayer {
@@ -77,10 +82,43 @@ describe("transform commit integration", () => {
     return {
       getAttr: (name: string) => name === "layerId" ? "text-1" : undefined, scaleX: vi.fn(() => sx), scaleY: vi.fn(() => sy),
       rotation: () => 0, x: () => x, y: () => y,
+      find: () => [],
+      getLayer: () => null,
       findOne: (selector: string) => selector === ".layer-text-box" ? rect
         : selector === ".layer-text-glyphs" ? glyphs : undefined,
     } as unknown as Konva.Group;
   }
+
+  it("previews side reflow without mutating layer data or scaling preview text", () => {
+    const layer = setupLayer();
+    layer.source = "some text";
+    layer.wrapWidth = 60;
+    const original = structuredClone(layer);
+    const oldPreview = { destroy: vi.fn() };
+    const glyph = { visible: vi.fn() };
+    const rect = { destroy: vi.fn() };
+    const preview = { getChildren: () => [rect], setAttrs: vi.fn() };
+    mocks.makeNode.mockReset().mockReturnValue(preview);
+    const base = makeNode(1.5, 1, -25, 0);
+    const node = {
+      ...base,
+      find: (selector: string) => selector === ".layer-text-preview" ? [oldPreview] : [glyph],
+      add: vi.fn(),
+      getLayer: () => ({ batchDraw: vi.fn() }),
+    } as unknown as Konva.Group;
+    previewCanvasSideResize(node, "middle-right");
+    expect(mocks.makeNode).toHaveBeenCalledOnce();
+    const previewLayer = mocks.makeNode.mock.calls[0][0] as PageLayer;
+    expect(previewLayer.bbox).toMatchObject({ w: 150, h: 40 });
+    expect(previewLayer.wrapWidth).toBeUndefined();
+    expect(previewLayer.layoutLines).toBeUndefined();
+    expect(preview.setAttrs).toHaveBeenCalledWith(expect.objectContaining({ scaleX: 1 / 1.5, scaleY: 1 }));
+    expect(oldPreview.destroy).toHaveBeenCalledOnce();
+    expect(glyph.visible).toHaveBeenCalledWith(false);
+    expect(layer).toEqual(original);
+    previewCanvasSideResize(node, "top-left");
+    expect(mocks.makeNode).toHaveBeenCalledOnce();
+  });
 
   it("persists rendered lines and scales base and span typography after corner commit", () => {
     const layer = setupLayer();
