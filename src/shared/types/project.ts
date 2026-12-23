@@ -22,6 +22,7 @@ export interface ProjectPageData {
   naturalWidth: number;
   naturalHeight: number;
   textDetections: unknown[];
+  showDetBoxes?: boolean;
   layers: unknown[];
   inpaintMasks: ProjectMaskData[];
   _pipelineDetectionDone?: boolean;

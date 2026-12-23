@@ -68,7 +68,8 @@ describe("project save and open (.lmi)", () => {
             filePath: pageImg,
             naturalWidth: 800,
             naturalHeight: 1200,
-            textDetections: [],
+            textDetections: [{ id: "one", visible: false }, { id: "two" }],
+            showDetBoxes: false,
             layers: [],
             inpaintMasks: [],
             _pipelineDetectionDone: true,
@@ -93,6 +94,8 @@ describe("project save and open (.lmi)", () => {
     const opened = (await openHandler({}, lmiPath)) as OpenProjectResult;
     expect(opened.pages).toHaveLength(1);
     expect(opened.pages[0]).toMatchObject({
+      showDetBoxes: false,
+      textDetections: [{ id: "one", visible: false }, { id: "two" }],
       _pipelineDetectionDone: true,
       _pipelineOcrDone: true,
       _pipelineTranslationDone: false,

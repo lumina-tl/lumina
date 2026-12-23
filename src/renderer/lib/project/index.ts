@@ -274,6 +274,7 @@ function buildPayload(
         naturalWidth: p.naturalWidth,
         naturalHeight: p.naturalHeight,
         textDetections: p.textDetections,
+        showDetBoxes: p.showDetBoxes !== false,
         layers: p.layers.map((l) => {
           if (l.type === "image" && "imageCanvas" in l) {
             const copy = {
@@ -512,6 +513,7 @@ export const project = {
           ? pd.naturalHeight
           : (dims?.h ?? pd.naturalHeight),
         textDetections: detections,
+        showDetBoxes: pd.showDetBoxes ?? true,
         layers: (pd.layers as Page["layers"]).map((l) => {
           if (l.type === "image" && !l.imageOriginalTransform) {
             l.imageOriginalTransform = { bbox: { ...l.bbox }, rotation: l.typography?.rotation || 0, mirror: l.mirror };

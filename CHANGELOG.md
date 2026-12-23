@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Detection boxes.** Preserve overlay visibility when reopening projects.
 - **Pipeline.** Prevent inpaint model loading from delaying concurrent translation requests.
 - **Detection boxes.** Restore visibility correctly after undoing or redoing inpaint.
 - **Detection boxes.** Preserve individually hidden boxes when inpaint changes overlay visibility.

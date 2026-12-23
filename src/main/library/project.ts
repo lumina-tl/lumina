@@ -69,6 +69,7 @@ async function handleSave(
       naturalWidth: p.naturalWidth,
       naturalHeight: p.naturalHeight,
       textDetections: p.textDetections,
+      showDetBoxes: p.showDetBoxes,
       layers,
       _pipelineDetectionDone: p._pipelineDetectionDone,
       _pipelineOcrDone: p._pipelineOcrDone,

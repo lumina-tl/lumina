@@ -44,7 +44,7 @@ import {
   openImagePaths,
 } from "./lib/project/page-loader";
 import { initAutoUpdate } from "./lib/ui/auto-update";
-import { updateDirtyUI, setDirtyListener } from "./lib/project/dirty";
+import { markDirty, updateDirtyUI, setDirtyListener } from "./lib/project/dirty";
 import { resourceMonitor } from "./lib/ui/resource-monitor";
 import { discordPresence } from "./lib/ui/discord-presence";
 import { fontMarketModal } from "./lib/font-market/modal";
@@ -274,6 +274,7 @@ i18n.init().then(function () {
     .addEventListener("click", function () {
       L.state.showDetBoxes = !L.state.showDetBoxes;
       const activePage = L.state.getActivePage();
+      if (activePage) markDirty();
       if (activePage && activePage.inpaintMasks.length > 0) {
         storage.setItem(
           DET_BOXES_AFTER_INPAINT_KEY,
