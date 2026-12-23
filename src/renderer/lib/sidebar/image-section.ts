@@ -5,9 +5,27 @@ import { createIcons } from "../ui/icons";
 import { defaultTypography, type CurvePoint, type ImageAdjustments, type PageLayer } from "../../types";
 import { defaultImageAdjustments, imageFlips } from "../canvas/image-adjustments";
 import { bipolarFill } from "./image-slider";
+import { renderLayerThumbnails } from "./layer-list";
+
+const pendingPreviews = new Set<PageLayer>();
+
+function refreshImagePreview(layer: PageLayer): void {
+  const page = state.getActivePage();
+  const host = document.getElementById("sidebar-scroll");
+  if (host && page?.layers.includes(layer)) renderLayerThumbnails(host, page, layer.id);
+}
+
+function scheduleImagePreview(layer: PageLayer): void {
+  if (pendingPreviews.has(layer)) return;
+  pendingPreviews.add(layer);
+  requestAnimationFrame(() => {
+    pendingPreviews.delete(layer);
+    refreshImagePreview(layer);
+  });
+}
 
 let lockRatio = true;
-let activeAdjustments: { layer: PageLayer; close: () => void } | null = null;
+let activeAdjustments: { layer: PageLayer; close: () => void; sync: () => void } | null = null;
 
 function updateBipolarFill(input: HTMLInputElement): void {
   const fill = bipolarFill(Number(input.value), Number(input.min), Number(input.max));
@@ -52,6 +70,18 @@ export function buildImageSection(host: HTMLElement): void {
       <div class="image-adjustment-row"><button data-action="color" ${disabled}><i data-lucide="sun"></i><span>Color &amp; Light</span></button><button data-action="toggle-color" aria-label="Toggle color adjustments" aria-pressed="${!!layer.imageAdjustments?.color.enabled}" ${disabled}><i data-lucide="${layer.imageAdjustments?.color.enabled ? "eye" : "eye-off"}"></i></button><button data-action="reset-color" aria-label="Reset color adjustments" ${disabled}><i data-lucide="rotate-ccw"></i></button></div>
     </section>`;
 
+  const syncAdjustmentToggles = () => {
+    for (const name of ["curves", "color"] as const) {
+      const button = host.querySelector<HTMLButtonElement>(`[data-action="toggle-${name}"]`);
+      if (!button) continue;
+      const enabled = !!layer.imageAdjustments?.[name].enabled;
+      if (button.getAttribute("aria-pressed") === String(enabled)) continue;
+      button.setAttribute("aria-pressed", String(enabled));
+      button.innerHTML = `<i data-lucide="${enabled ? "eye" : "eye-off"}"></i>`;
+      createIcons({ root: button });
+    }
+  };
+  if (activeAdjustments && activeAdjustments.layer === selected) activeAdjustments.sync = syncAdjustmentToggles;
   const commit = () => { canvas.render(); history.snapshot(); };
   host.querySelectorAll<HTMLInputElement>('input[data-field]').forEach((input) => {
     input.addEventListener("change", () => {
@@ -78,7 +108,7 @@ export function buildImageSection(host: HTMLElement): void {
   });
   host.querySelectorAll<HTMLButtonElement>('[data-action]').forEach((button) => button.addEventListener("click", () => {
     switch (button.dataset.action) {
-      case "adjust": case "curves": case "color": openAdjustments(layer, button.dataset.action === "curves" ? "curves" : button.dataset.action === "color" ? "color" : "basic"); return;
+      case "adjust": case "curves": case "color": openAdjustments(layer, button.dataset.action === "curves" ? "curves" : button.dataset.action === "color" ? "color" : "basic", syncAdjustmentToggles); return;
       case "toggle-curves": { const a = layer.imageAdjustments ??= defaultImageAdjustments(); a.curves.enabled = !a.curves.enabled; commit(); break; }
       case "toggle-color": { const a = layer.imageAdjustments ??= defaultImageAdjustments(); a.color.enabled = !a.color.enabled; commit(); break; }
       case "reset-curves": { const a = layer.imageAdjustments ??= defaultImageAdjustments(); a.curves = defaultImageAdjustments().curves; commit(); break; }
@@ -100,12 +130,13 @@ export function buildImageSection(host: HTMLElement): void {
         break;
       }
     }
+    if (["toggle-curves", "toggle-color", "reset-curves", "reset-color", "flip-x", "flip-y", "reset"].includes(button.dataset.action ?? "")) refreshImagePreview(layer);
     buildImageSection(host);
   }));
   createIcons({ root: host });
 }
 
-function openAdjustments(layer: PageLayer, initialTab: "basic" | "color" | "curves"): void {
+function openAdjustments(layer: PageLayer, initialTab: "basic" | "color" | "curves", syncAdjustmentToggles: () => void): void {
   activeAdjustments?.close();
   const adjustments = layer.imageAdjustments ??= defaultImageAdjustments();
   let tab = initialTab;
@@ -117,7 +148,7 @@ function openAdjustments(layer: PageLayer, initialTab: "basic" | "color" | "curv
   modal.setAttribute("aria-label", "Image adjustments");
   document.body.appendChild(modal);
   let comparing = false;
-  const stopCompare = () => { if (comparing) { layer.imageAdjustments = adjustments; comparing = false; canvas.render(); } };
+  const stopCompare = () => { if (comparing) { layer.imageAdjustments = adjustments; comparing = false; canvas.render(); scheduleImagePreview(layer); } };
   const close = () => {
     stopCompare();
     document.removeEventListener("pointerdown", onOutsidePointerDown, true);
@@ -127,9 +158,10 @@ function openAdjustments(layer: PageLayer, initialTab: "basic" | "color" | "curv
   const onOutsidePointerDown = (event: PointerEvent) => {
     if (event.target instanceof Node && !modal.contains(event.target)) close();
   };
-  activeAdjustments = { layer, close };
+  activeAdjustments = { layer, close, sync: syncAdjustmentToggles };
+  const sync = () => { if (activeAdjustments?.close === close) activeAdjustments.sync(); };
   document.addEventListener("pointerdown", onOutsidePointerDown, true);
-  const refreshCanvas = () => canvas.render();
+  const refreshCanvas = () => { canvas.render(); sync(); scheduleImagePreview(layer); };
   const commit = () => { refreshCanvas(); history.snapshot(); };
   const render = () => {
     const controls: Array<[string, number, number, number]> = tab === "basic"
@@ -140,7 +172,7 @@ function openAdjustments(layer: PageLayer, initialTab: "basic" | "color" | "curv
       <div class="image-adjust-body">${tab !== "curves" ? controls.map(([name, value, min, max]) => `<label class="image-adjust-slider"><span>${name[0].toUpperCase() + name.slice(1)}<output>${value}</output></span><input type="range" class="${tab === "basic" ? "image-bipolar-range" : `image-gradient-range image-gradient-${name}`}" data-adjust="${name}" min="${min}" max="${max}" value="${value}"></label>`).join("") : `<div class="image-curve-channels">${(["rgb", "r", "g", "b"] as const).map((c) => `<button data-channel="${c}" class="${channel === c ? "active" : ""}">${c.toUpperCase()}</button>`).join("")}</div><div class="image-curve-presets">${["linear", "scurve", "fade", "brighten", "darken"].map((preset) => `<button data-preset="${preset}">${preset === "scurve" ? "S-Curve" : preset[0].toUpperCase() + preset.slice(1)}</button>`).join("")}</div><canvas class="image-curve" width="240" height="180" aria-label="Tone curve"></canvas><div class="image-curve-hint">Click to add a point. Double-click a point to remove it.</div>`}</div>`;
     modal.querySelector('[data-modal="close"]')?.addEventListener("click", close);
     const compare = modal.querySelector<HTMLButtonElement>('[data-modal="compare"]');
-    compare?.addEventListener("pointerdown", () => { comparing = true; layer.imageAdjustments = undefined; canvas.render(); });
+    compare?.addEventListener("pointerdown", () => { comparing = true; layer.imageAdjustments = undefined; canvas.render(); scheduleImagePreview(layer); });
     compare?.addEventListener("pointerup", stopCompare);
     compare?.addEventListener("pointerleave", stopCompare);
     compare?.addEventListener("pointercancel", stopCompare);
@@ -173,12 +205,12 @@ function openAdjustments(layer: PageLayer, initialTab: "basic" | "color" | "curv
       commit(); render();
     }));
     const graph = modal.querySelector<HTMLCanvasElement>(".image-curve");
-    if (graph) wireCurve(graph, adjustments, channel, commit);
+    if (graph) wireCurve(graph, adjustments, channel, commit, sync, () => scheduleImagePreview(layer));
   };
   render();
 }
 
-function wireCurve(graph: HTMLCanvasElement, adjustments: ImageAdjustments, channel: "rgb" | "r" | "g" | "b", commit: () => void): void {
+function wireCurve(graph: HTMLCanvasElement, adjustments: ImageAdjustments, channel: "rgb" | "r" | "g" | "b", commit: () => void, syncAdjustmentToggles: () => void, schedulePreview: () => void): void {
   const ctx = graph.getContext("2d");
   if (!ctx) return;
   const points = adjustments.curves[channel];
@@ -192,11 +224,36 @@ function wireCurve(graph: HTMLCanvasElement, adjustments: ImageAdjustments, chan
     points.forEach((p) => { const pos = xy(p); ctx.beginPath(); ctx.arc(pos.x, pos.y, 4, 0, Math.PI * 2); ctx.fillStyle = ctx.strokeStyle; ctx.fill(); });
   };
   let active = -1;
+  let relocatedOnPointerDown = false;
+  let relocatedOnFirstClick = false;
   const position = (event: PointerEvent | MouseEvent) => { const rect = graph.getBoundingClientRect(); return { x: Math.max(0, Math.min(255, Math.round((event.clientX - rect.left) / rect.width * 255))), y: Math.max(0, Math.min(255, Math.round((1 - (event.clientY - rect.top) / rect.height) * 255))) }; };
   const nearest = (point: CurvePoint) => points.findIndex((p) => Math.hypot(p.x - point.x, p.y - point.y) < 12);
-  graph.addEventListener("pointerdown", (event) => { adjustments.curves.enabled = true; const p = position(event); active = nearest(p); if (active < 0) { points.push(p); points.sort((a, b) => a.x - b.x); active = points.indexOf(p); } graph.setPointerCapture(event.pointerId); draw(); });
-  graph.addEventListener("pointermove", (event) => { if (active < 0) return; const p = position(event); points[active].y = p.y; if (active > 0 && active < points.length - 1) points[active].x = Math.max(points[active - 1].x + 1, Math.min(points[active + 1].x - 1, p.x)); draw(); canvas.render(); });
+  graph.addEventListener("pointerdown", (event) => {
+    adjustments.curves.enabled = true;
+    syncAdjustmentToggles();
+    relocatedOnPointerDown = false;
+    if (event.detail !== 2) relocatedOnFirstClick = false;
+    const p = position(event);
+    active = nearest(p);
+    if (active < 0) {
+      active = points.findIndex((point) => point.x === p.x);
+      if (active >= 0) {
+        points[active].y = p.y;
+        relocatedOnPointerDown = true;
+        canvas.render();
+        schedulePreview();
+      } else {
+        points.push(p);
+        points.sort((a, b) => a.x - b.x);
+        active = points.indexOf(p);
+      }
+    }
+    graph.setPointerCapture(event.pointerId);
+    draw();
+  });
+  graph.addEventListener("pointermove", (event) => { if (active < 0) return; const p = position(event); points[active].y = p.y; if (active > 0 && active < points.length - 1) points[active].x = Math.max(points[active - 1].x + 1, Math.min(points[active + 1].x - 1, p.x));   draw(); canvas.render(); schedulePreview(); });
   graph.addEventListener("pointerup", () => { if (active >= 0) { active = -1; commit(); } });
-  graph.addEventListener("dblclick", (event) => { const index = nearest(position(event)); if (index > 0 && index < points.length - 1) { points.splice(index, 1); draw(); commit(); } });
+  graph.addEventListener("click", (event) => { if (event.detail === 1) relocatedOnFirstClick = relocatedOnPointerDown; });
+  graph.addEventListener("dblclick", (event) => { if (relocatedOnFirstClick) { relocatedOnFirstClick = false; return; } const index = nearest(position(event)); if (index > 0 && index < points.length - 1) { points.splice(index, 1); draw(); commit(); } });
   draw();
 }

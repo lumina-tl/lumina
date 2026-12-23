@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { defaultTypography, type PageLayer } from "../renderer/types";
 
-const mock = vi.hoisted(() => ({ page: null as { layers: PageLayer[]; _selectedLayerId: string | null } | null, render: vi.fn() }));
+const mock = vi.hoisted(() => ({ page: null as { layers: PageLayer[]; _selectedLayerId: string | null } | null, render: vi.fn(), thumbnails: vi.fn() }));
 vi.mock("../renderer/lib/state", () => ({ state: { getActivePage: () => mock.page } }));
 vi.mock("../renderer/lib/canvas/index", () => ({ canvas: { render: mock.render } }));
 vi.mock("../renderer/lib/history", () => ({ history: { snapshot: vi.fn() } }));
 vi.mock("../renderer/lib/ui/icons", () => ({ createIcons: vi.fn() }));
+vi.mock("../renderer/lib/sidebar/layer-list", () => ({ renderLayerThumbnails: mock.thumbnails }));
 
 import { buildImageSection } from "../renderer/lib/sidebar/image-section";
 
@@ -16,25 +17,35 @@ class FakeNode {
   innerHTML = "";
   removed = false;
   listeners = new Map<string, EventListener>();
-  setAttribute() {}
+  attributes = new Map<string, string>();
+  selectors = new Map<string, FakeNode>();
+  groups = new Map<string, FakeNode[]>();
+  value = "";
+  parentElement: FakeNode | null = null;
+  setAttribute(name: string, value: string) { this.attributes.set(name, value); }
+  getAttribute(name: string) { return this.attributes.get(name) ?? null; }
   appendChild() {}
   remove() { this.removed = true; }
   contains(target: unknown) { return target === this; }
   addEventListener(type: string, listener: EventListener) { this.listeners.set(type, listener); }
-  querySelector() { return null; }
-  querySelectorAll(selector: string) { return selector === "[data-action]" ? this.buttons : []; }
+  querySelector(selector: string) { return this.selectors.get(selector) ?? null; }
+  querySelectorAll(selector: string) { return selector === "[data-action]" ? this.buttons : this.groups.get(selector) ?? []; }
   buttons: FakeNode[] = [];
 }
 let pointerListener: EventListener | null;
 let created: FakeNode[];
+let prepareModal: (node: FakeNode) => void;
 beforeEach(() => {
   pointerListener = null;
   created = [];
+  prepareModal = () => {};
   mock.page = null;
   vi.stubGlobal("Node", FakeNode);
+  vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => { callback(0); return 1; });
   vi.stubGlobal("document", {
     body: { appendChild: vi.fn() },
-    createElement: () => { const node = new FakeNode(); created.push(node); return node; },
+    getElementById: () => null,
+    createElement: () => { const node = new FakeNode(); prepareModal(node); created.push(node); return node; },
     addEventListener: (type: string, listener: EventListener) => { if (type === "pointerdown") pointerListener = listener; },
     removeEventListener: (type: string, listener: EventListener) => { if (type === "pointerdown" && pointerListener === listener) pointerListener = null; },
   });
@@ -55,6 +66,136 @@ function open(layer: PageLayer): FakeNode {
 }
 
 describe("image inspector modal", () => {
+  it("updates sidebar toggles when modal enables and resets adjustments", () => {
+    const layer = image();
+    mock.page = { layers: [layer], _selectedLayerId: layer.id };
+    const host = new FakeNode();
+    const openButton = new FakeNode();
+    openButton.dataset.action = "color";
+    host.buttons = [openButton];
+    const color = new FakeNode();
+    const curves = new FakeNode();
+    color.setAttribute("aria-pressed", "false");
+    curves.setAttribute("aria-pressed", "false");
+    host.selectors.set('[data-action="toggle-color"]', color);
+    host.selectors.set('[data-action="toggle-curves"]', curves);
+    const slider = new FakeNode();
+    slider.dataset.adjust = "temperature";
+    slider.value = "20";
+    const preset = new FakeNode();
+    preset.dataset.preset = "fade";
+    const reset = new FakeNode();
+    prepareModal = (modal) => {
+      modal.groups.set("[data-adjust]", [slider]);
+      modal.groups.set("[data-preset]", [preset]);
+      modal.selectors.set('[data-modal="reset"]', reset);
+    };
+    buildImageSection(host as unknown as HTMLElement);
+    openButton.listeners.get("click")?.({} as Event);
+    slider.listeners.get("input")?.({} as Event);
+    expect(color.getAttribute("aria-pressed")).toBe("true");
+    expect(color.innerHTML).toContain('data-lucide="eye"');
+    preset.listeners.get("click")?.({} as Event);
+    expect(curves.getAttribute("aria-pressed")).toBe("true");
+    reset.listeners.get("click")?.({} as Event);
+    expect(color.getAttribute("aria-pressed")).toBe("false");
+    expect(curves.getAttribute("aria-pressed")).toBe("false");
+    expect(color.innerHTML).toContain('data-lucide="eye-off"');
+    expect(curves.innerHTML).toContain('data-lucide="eye-off"');
+  });
+  it("coalesces slider preview refreshes and targets the edited layer", () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => { frames.push(callback); return frames.length; });
+    const previewHost = new FakeNode();
+    vi.stubGlobal("document", {
+      body: { appendChild: vi.fn() },
+      getElementById: () => previewHost,
+      createElement: () => { const node = new FakeNode(); prepareModal(node); created.push(node); return node; },
+      addEventListener: vi.fn(), removeEventListener: vi.fn(),
+    });
+    mock.thumbnails.mockClear();
+    const slider = new FakeNode();
+    slider.dataset.adjust = "temperature";
+    slider.value = "10";
+    prepareModal = (modal) => { modal.groups.set("[data-adjust]", [slider]); };
+    const layer = image();
+    mock.page = { layers: [layer], _selectedLayerId: layer.id };
+    const host = new FakeNode();
+    const button = new FakeNode();
+    button.dataset.action = "color";
+    host.buttons = [button];
+    buildImageSection(host as unknown as HTMLElement);
+    button.listeners.get("click")?.({} as Event);
+    slider.listeners.get("input")?.({} as Event);
+    slider.listeners.get("input")?.({} as Event);
+    expect(frames).toHaveLength(1);
+    expect(mock.thumbnails).not.toHaveBeenCalled();
+    frames[0](0);
+    expect(mock.thumbnails).toHaveBeenCalledExactlyOnceWith(previewHost, mock.page, layer.id);
+  });
+
+  it("syncs the current sidebar after rebuilding it while the modal stays open", () => {
+    const layer = image();
+    const slider = new FakeNode();
+    slider.dataset.adjust = "temperature";
+    slider.value = "10";
+    prepareModal = (modal) => { modal.groups.set("[data-adjust]", [slider]); };
+    mock.page = { layers: [layer], _selectedLayerId: layer.id };
+    const oldHost = new FakeNode();
+    const button = new FakeNode();
+    button.dataset.action = "color";
+    oldHost.buttons = [button];
+    const oldToggle = new FakeNode();
+    oldToggle.setAttribute("aria-pressed", "false");
+    oldHost.selectors.set('[data-action="toggle-color"]', oldToggle);
+    buildImageSection(oldHost as unknown as HTMLElement);
+    button.listeners.get("click")?.({} as Event);
+    const newHost = new FakeNode();
+    const newToggle = new FakeNode();
+    newToggle.setAttribute("aria-pressed", "false");
+    newHost.selectors.set('[data-action="toggle-color"]', newToggle);
+    buildImageSection(newHost as unknown as HTMLElement);
+    slider.listeners.get("input")?.({} as Event);
+    expect(newToggle.getAttribute("aria-pressed")).toBe("true");
+    expect(oldToggle.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("moves existing curve points instead of adding duplicate x values", () => {
+    const layer = image();
+    const graph = new FakeNode();
+    const context = { clearRect: vi.fn(), beginPath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(), stroke: vi.fn(), arc: vi.fn(), fill: vi.fn() };
+    Object.assign(graph, {
+      width: 255, height: 255,
+      getContext: () => context,
+      getBoundingClientRect: () => ({ left: 0, top: 0, width: 255, height: 255 }),
+      setPointerCapture: vi.fn(),
+    });
+    prepareModal = (modal) => { modal.selectors.set(".image-curve", graph); };
+    open(layer);
+    const click = (x: number, y: number) => {
+      graph.listeners.get("pointerdown")?.({ clientX: x, clientY: 255 - y, pointerId: 1 } as unknown as Event);
+      graph.listeners.get("pointerup")?.({} as Event);
+    };
+    click(0, 200);
+    click(255, 40);
+    click(128, 128);
+    click(128, 200);
+    expect(layer.imageAdjustments!.curves.rgb).toEqual([{ x: 0, y: 200 }, { x: 128, y: 200 }, { x: 255, y: 40 }]);
+    const doubleClick = (x: number, y: number) => {
+      for (const detail of [1, 2]) {
+        const event = { clientX: x, clientY: 255 - y, pointerId: 1, detail } as unknown as Event;
+        graph.listeners.get("pointerdown")?.(event);
+        graph.listeners.get("pointerup")?.(event);
+        graph.listeners.get("click")?.(event);
+      }
+      graph.listeners.get("dblclick")?.({ clientX: x, clientY: 255 - y } as unknown as Event);
+    };
+    doubleClick(128, 100);
+    expect(layer.imageAdjustments!.curves.rgb).toEqual([{ x: 0, y: 200 }, { x: 128, y: 100 }, { x: 255, y: 40 }]);
+    doubleClick(128, 100);
+    expect(layer.imageAdjustments!.curves.rgb).toEqual([{ x: 0, y: 200 }, { x: 255, y: 40 }]);
+  });
+
   it("shows disabled properties without an image selection", () => {
     const host = new FakeNode();
     buildImageSection(host as unknown as HTMLElement);

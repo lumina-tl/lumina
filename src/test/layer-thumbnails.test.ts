@@ -12,6 +12,7 @@ vi.mock("../renderer/lib/ui/context-menu", () => ({ contextMenu: {} }));
 vi.mock("../renderer/lib/sidebar/index", () => ({ sidebar: {} }));
 
 import { layerListHTML, renderLayerThumbnails } from "../renderer/lib/sidebar/layer-list";
+import { defaultImageAdjustments } from "../renderer/lib/canvas/image-adjustments";
 
 function layer(id: string, type: PageLayer["type"]): PageLayer {
   return { id, type, bbox: { x: 0, y: 0, w: 100, h: 50 }, typography: defaultTypography(), visible: true, opacity: 1 };
@@ -54,6 +55,38 @@ describe("layer thumbnails", () => {
     expect(slots[0].added).toHaveBeenCalledWith("has-preview");
     expect(slots[1].added).not.toHaveBeenCalled();
     expect(slots[2].added).toHaveBeenCalledWith("has-preview");
+  });
+
+  it("adjusts a scaled thumbnail, applies flips, and skips other layers", () => {
+    const drawImage = vi.fn();
+    const translate = vi.fn();
+    const scale = vi.fn();
+    const pixels = { data: new Uint8ClampedArray([100, 100, 100, 255]) };
+    const getImageData = vi.fn(() => pixels);
+    const putImageData = vi.fn();
+    vi.stubGlobal("document", { createElement: () => {
+      const canvas = { width: 0, height: 0, className: "", getContext: () => ({ canvas, drawImage, translate, scale, getImageData, putImageData }) };
+      return canvas;
+    } });
+    const image = layer("image", "image");
+    image.imageCanvas = { width: 4000, height: 2000 } as HTMLCanvasElement;
+    image.imageFlipX = true;
+    image.imageFlipY = true;
+    image.imageAdjustments = defaultImageAdjustments();
+    image.imageAdjustments.basic.brightness = 10;
+    const other = layer("other", "image");
+    other.imageCanvas = image.imageCanvas;
+    const slots = [makeSlot("image"), makeSlot("other"), makeSlot()];
+    renderLayerThumbnails({ querySelectorAll: () => slots } as unknown as HTMLElement, { layers: [image, other] } as Page, "image");
+    expect(drawImage).toHaveBeenCalledOnce();
+    expect(drawImage).toHaveBeenCalledWith(image.imageCanvas, 0, 16, 64, 32);
+    expect(translate).toHaveBeenCalledWith(64, 64);
+    expect(scale).toHaveBeenCalledWith(-1, -1);
+    expect(getImageData).toHaveBeenCalledWith(0, 0, 64, 64);
+    expect(Array.from(pixels.data)).toEqual([126, 126, 126, 255]);
+    expect(putImageData).toHaveBeenCalledOnce();
+    expect(slots[1].added).not.toHaveBeenCalled();
+    expect(slots[2].added).not.toHaveBeenCalled();
   });
 
   it("draws shape geometry and falls back when path rendering fails", () => {

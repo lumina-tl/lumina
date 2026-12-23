@@ -11,6 +11,7 @@ import { sidebar } from "./index";
 import type { Page, PageLayer } from "../../types";
 import { esc } from "./_esc";
 import { getStrokeDashArray, nodesToSvgPath } from "../canvas/tools/pen/path-math";
+import { adjustImagePixels, imageFlips } from "../canvas/image-adjustments";
 
 const KIND_KEYS: Record<PageLayer["type"], string> = {
   "text-dialogue": "layers.kindDialogue",
@@ -232,10 +233,11 @@ export function layerListHTML(page: Page | null): string {
 
 const THUMB_SIZE = 32;
 
-export function renderLayerThumbnails(host: HTMLElement, page: Page | null): void {
+export function renderLayerThumbnails(host: HTMLElement, page: Page | null, layerId?: string): void {
   if (!page) return;
   host.querySelectorAll<HTMLElement>(".layer-thumbnail").forEach((slot) => {
     const id = slot.closest<HTMLElement>("[data-layer-id]")?.dataset.layerId;
+    if (layerId !== undefined && id !== layerId) return;
     const layer = id ? page.layers.find((item) => item.id === id) : undefined;
     try {
       slot.querySelector(".layer-thumbnail-image")?.remove();
@@ -250,7 +252,17 @@ export function renderLayerThumbnails(host: HTMLElement, page: Page | null): voi
         drawContained(ctx, page.image, page.image.naturalWidth, page.image.naturalHeight);
       } else if (layer?.type === "image") {
         if (layer.imageMissing || !layer.imageCanvas?.width || !layer.imageCanvas.height) return;
+        const flips = imageFlips(layer);
+        if (flips.x || flips.y) {
+          ctx.translate(flips.x ? preview.width : 0, flips.y ? preview.height : 0);
+          ctx.scale(flips.x ? -1 : 1, flips.y ? -1 : 1);
+        }
         drawContained(ctx, layer.imageCanvas, layer.imageCanvas.width, layer.imageCanvas.height);
+        if (layer.imageAdjustments) {
+          const image = ctx.getImageData(0, 0, preview.width, preview.height);
+          image.data.set(adjustImagePixels(image.data, layer.imageAdjustments));
+          ctx.putImageData(image, 0, 0);
+        }
       } else if (layer?.type === "shape") {
         const path = nodesToSvgPath(layer.pathNodes || [], layer.pathClosed !== false, layer.bbox.x, layer.bbox.y);
         if (!path) return;
