@@ -2,7 +2,7 @@ import { state } from "../state";
 import { canvas } from "../canvas/index";
 import { history } from "../history";
 import { createIcons } from "../ui/icons";
-import { defaultTypography, type CurvePoint, type ImageAdjustments, type PageLayer } from "../../types";
+import { defaultTypography, type CurvePoint, type ImageAdjustments, type Page, type PageLayer } from "../../types";
 import { defaultImageAdjustments, imageFlips } from "../canvas/image-adjustments";
 import { bipolarFill } from "./image-slider";
 import { renderLayerThumbnails } from "./layer-list";
@@ -25,7 +25,7 @@ function scheduleImagePreview(layer: PageLayer): void {
 }
 
 let lockRatio = true;
-let activeAdjustments: { layer: PageLayer; close: () => void; sync: () => void } | null = null;
+let activeAdjustments: { page: Page | null; layer: PageLayer; close: () => void; sync: () => void; rebind: (layer: PageLayer) => void } | null = null;
 
 function updateBipolarFill(input: HTMLInputElement): void {
   const fill = bipolarFill(Number(input.value), Number(input.min), Number(input.max));
@@ -40,7 +40,10 @@ function selectedImage(): PageLayer | undefined {
 
 export function buildImageSection(host: HTMLElement): void {
   const selected = selectedImage();
-  if (activeAdjustments && activeAdjustments.layer !== selected) activeAdjustments.close();
+  if (activeAdjustments) {
+    if (!selected || activeAdjustments.page !== state.getActivePage() || activeAdjustments.layer.id !== selected.id || selected.locked || selected.imageMissing) activeAdjustments.close();
+    else if (activeAdjustments.layer !== selected) activeAdjustments.rebind(selected);
+  }
   const layer: PageLayer = selected ?? {
     id: "", type: "image", bbox: { x: 0, y: 0, w: 0, h: 0 },
     typography: defaultTypography(), visible: true, opacity: 1,
@@ -136,9 +139,10 @@ export function buildImageSection(host: HTMLElement): void {
   createIcons({ root: host });
 }
 
-function openAdjustments(layer: PageLayer, initialTab: "basic" | "color" | "curves", syncAdjustmentToggles: () => void): void {
+function openAdjustments(initialLayer: PageLayer, initialTab: "basic" | "color" | "curves", syncAdjustmentToggles: () => void): void {
   activeAdjustments?.close();
-  const adjustments = layer.imageAdjustments ??= defaultImageAdjustments();
+  let layer = initialLayer;
+  let adjustments = layer.imageAdjustments ??= defaultImageAdjustments();
   let tab = initialTab;
   let channel: "rgb" | "r" | "g" | "b" = "rgb";
   const modal = document.createElement("div");
@@ -156,9 +160,21 @@ function openAdjustments(layer: PageLayer, initialTab: "basic" | "color" | "curv
     if (activeAdjustments?.close === close) activeAdjustments = null;
   };
   const onOutsidePointerDown = (event: PointerEvent) => {
-    if (event.target instanceof Node && !modal.contains(event.target)) close();
+    if (event.target instanceof Node && !modal.contains(event.target)) {
+      if (event.target instanceof Element && event.target.closest("#btn-undo, #btn-redo")) { stopCompare(); return; }
+      close();
+    }
   };
-  activeAdjustments = { layer, close, sync: syncAdjustmentToggles };
+  activeAdjustments = {
+    page: state.getActivePage(), layer, close, sync: syncAdjustmentToggles,
+    rebind: (next) => {
+      comparing = false;
+      layer = next;
+      adjustments = layer.imageAdjustments ??= defaultImageAdjustments();
+      if (activeAdjustments?.close === close) activeAdjustments.layer = next;
+      render();
+    },
+  };
   const sync = () => { if (activeAdjustments?.close === close) activeAdjustments.sync(); };
   document.addEventListener("pointerdown", onOutsidePointerDown, true);
   const refreshCanvas = () => { canvas.render(); sync(); scheduleImagePreview(layer); };

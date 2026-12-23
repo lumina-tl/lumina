@@ -9,6 +9,7 @@ vi.mock("../renderer/lib/ui/icons", () => ({ createIcons: vi.fn() }));
 vi.mock("../renderer/lib/sidebar/layer-list", () => ({ renderLayerThumbnails: mock.thumbnails }));
 
 import { buildImageSection } from "../renderer/lib/sidebar/image-section";
+import { defaultImageAdjustments } from "../renderer/lib/canvas/image-adjustments";
 
 class FakeNode {
   className = "";
@@ -21,12 +22,14 @@ class FakeNode {
   selectors = new Map<string, FakeNode>();
   groups = new Map<string, FakeNode[]>();
   value = "";
+  style = { setProperty: vi.fn() };
   parentElement: FakeNode | null = null;
   setAttribute(name: string, value: string) { this.attributes.set(name, value); }
   getAttribute(name: string) { return this.attributes.get(name) ?? null; }
   appendChild() {}
   remove() { this.removed = true; }
   contains(target: unknown) { return target === this; }
+  closest(selector: string) { return selector === "#btn-undo, #btn-redo" && (this.id === "btn-undo" || this.id === "btn-redo") ? this : null; }
   addEventListener(type: string, listener: EventListener) { this.listeners.set(type, listener); }
   querySelector(selector: string) { return this.selectors.get(selector) ?? null; }
   querySelectorAll(selector: string) { return selector === "[data-action]" ? this.buttons : this.groups.get(selector) ?? []; }
@@ -41,6 +44,7 @@ beforeEach(() => {
   prepareModal = () => {};
   mock.page = null;
   vi.stubGlobal("Node", FakeNode);
+  vi.stubGlobal("Element", FakeNode);
   vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => { callback(0); return 1; });
   vi.stubGlobal("document", {
     body: { appendChild: vi.fn() },
@@ -194,6 +198,68 @@ describe("image inspector modal", () => {
     expect(layer.imageAdjustments!.curves.rgb).toEqual([{ x: 0, y: 200 }, { x: 128, y: 100 }, { x: 255, y: 40 }]);
     doubleClick(128, 100);
     expect(layer.imageAdjustments!.curves.rgb).toEqual([{ x: 0, y: 200 }, { x: 255, y: 40 }]);
+  });
+
+  it("rebinds restored layers while preserving the curve tab and channel", () => {
+    const slider = new FakeNode();
+    slider.dataset.adjust = "temperature";
+    const tab = new FakeNode();
+    tab.dataset.tab = "curves";
+    const channel = new FakeNode();
+    channel.dataset.channel = "r";
+    const preset = new FakeNode();
+    preset.dataset.preset = "fade";
+    prepareModal = (modal) => {
+      modal.groups.set("[data-adjust]", [slider]);
+      modal.groups.set("[data-tab]", [tab]);
+      modal.groups.set("[data-channel]", [channel]);
+      modal.groups.set("[data-preset]", [preset]);
+    };
+    const original = image();
+    const modal = open(original);
+    tab.listeners.get("click")?.({} as Event);
+    channel.listeners.get("click")?.({} as Event);
+    const undo = image();
+    undo.imageAdjustments = defaultImageAdjustments();
+    undo.imageAdjustments.curves.r[0].y = 42;
+    mock.page!.layers = [undo];
+    buildImageSection(new FakeNode() as unknown as HTMLElement);
+    expect(modal.removed).toBe(false);
+    expect(modal.innerHTML).toContain('data-tab="curves" class="active"');
+    expect(modal.innerHTML).toContain('data-channel="r" class="active"');
+    preset.listeners.get("click")?.({} as Event);
+    expect(undo.imageAdjustments.curves.r[0].y).toBe(28);
+    expect(original.imageAdjustments!.curves.r[0].y).toBe(0);
+    const redo = image();
+    redo.imageAdjustments = defaultImageAdjustments();
+    redo.imageAdjustments.color.temperature = 35;
+    mock.page!.layers = [redo];
+    buildImageSection(new FakeNode() as unknown as HTMLElement);
+    tab.dataset.tab = "color";
+    tab.listeners.get("click")?.({} as Event);
+    expect(modal.innerHTML).toContain('data-adjust="temperature" min="-100" max="100" value="35"');
+    slider.value = "50";
+    slider.listeners.get("input")?.({} as Event);
+    expect(redo.imageAdjustments.color.temperature).toBe(50);
+    expect(undo.imageAdjustments.color.temperature).toBe(0);
+  });
+
+  it("keeps the modal open on undo and redo toolbar pointer events", () => {
+    const modal = open(image());
+    for (const id of ["btn-undo", "btn-redo"]) {
+      const target = new FakeNode();
+      target.id = id;
+      (pointerListener as EventListener | null)?.({ target } as unknown as Event);
+      expect(modal.removed).toBe(false);
+    }
+  });
+
+  it("closes when a different page has a layer with the same id", () => {
+    const modal = open(image());
+    const other = image();
+    mock.page = { layers: [other], _selectedLayerId: other.id };
+    buildImageSection(new FakeNode() as unknown as HTMLElement);
+    expect(modal.removed).toBe(true);
   });
 
   it("shows disabled properties without an image selection", () => {

@@ -177,6 +177,11 @@ export const shortcuts = {
       // Don't hijack typing in inputs
       const target = e.target as HTMLElement;
       const tag = target.tagName;
+      if (target instanceof HTMLInputElement && target.type === "range" && target.closest("#image-adjust-modal")) {
+        const combo = shortcuts.eventToCombo(e)?.toLowerCase();
+        if (combo && combo === (shortcuts.get("undo") as string).toLowerCase()) { e.preventDefault(); history.undo(); return; }
+        if (combo && combo === (shortcuts.get("redo") as string).toLowerCase()) { e.preventDefault(); history.redo(); return; }
+      }
       if (
         tag === "INPUT" ||
         tag === "TEXTAREA" ||
