@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Text layout.** Prevent excessive widening and displacement of translated vertical text boxes.
 - **Detection boxes.** Preserve overlay visibility when reopening projects.
 - **Pipeline.** Prevent inpaint model loading from delaying concurrent translation requests.
 - **Detection boxes.** Restore visibility correctly after undoing or redoing inpaint.

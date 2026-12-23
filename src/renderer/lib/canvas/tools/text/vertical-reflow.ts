@@ -67,9 +67,16 @@ export function reflowVerticalLayerBbox(
   let targetW = Math.max(minWForLongestWord, estIdealW, propW);
 
   // Floor and ceiling bounds for safety
-  const minSensibleW = Math.max(layer.bbox.w * 2.5, 80);
+  const minSensibleW = layer.bbox.w;
   const maxSensibleW = Math.min(pw * 0.5, Math.max(280, layer.bbox.h * 1.2));
   targetW = Math.max(minSensibleW, Math.min(maxSensibleW, targetW));
+
+  // Keep the expanded box centered on the detection when near a page edge.
+  const margin = 8;
+  const cx = layer.bbox.x + layer.bbox.w / 2;
+  const cy = layer.bbox.y + layer.bbox.h / 2;
+  const centeredWidth = 2 * Math.min(cx - margin, pw - margin - cx);
+  targetW = Math.min(targetW, Math.max(1, centeredWidth));
 
   // 4. Height check: how many lines will this width wrap into?
   const wrapped = wordWrap(text, targetFontSize, typo, targetW * 0.85);
@@ -78,13 +85,10 @@ export function reflowVerticalLayerBbox(
   targetH = Math.min(ph * 0.6, targetH);
 
   // 5. Expand symmetrically around the original center point
-  const cx = layer.bbox.x + layer.bbox.w / 2;
-  const cy = layer.bbox.y + layer.bbox.h / 2;
   let newX = Math.round(cx - targetW / 2);
   let newY = Math.round(cy - targetH / 2);
 
   // 6. Clamp to canvas boundaries
-  const margin = 8;
   if (newX < margin) {
     newX = margin;
   }
@@ -113,25 +117,16 @@ export function reflowVerticalLayerBbox(
       newY + targetH > other.bbox.y;
     if (!vOverlap) continue;
 
-    // Neighbor on our left
-    if (other.bbox.x + other.bbox.w <= cx) {
-      const minLeft = other.bbox.x + other.bbox.w + margin;
-      if (newX < minLeft) {
-        const diff = minLeft - newX;
-        newX = minLeft;
-        targetW = Math.max(minWForLongestWord, targetW - diff);
-      }
-    }
-    // Neighbor on our right
-    else if (other.bbox.x >= cx) {
-      const maxRight = other.bbox.x - margin;
-      if (newX + targetW > maxRight) {
-        targetW = Math.max(minWForLongestWord, maxRight - newX);
-      }
+    const neighborRight = other.bbox.x + other.bbox.w;
+    let availableHalfWidth = Infinity;
+    if (neighborRight <= cx) availableHalfWidth = cx - neighborRight - margin;
+    else if (other.bbox.x >= cx) availableHalfWidth = other.bbox.x - margin - cx;
+    if (availableHalfWidth > 0 && targetW > 2 * availableHalfWidth) {
+      targetW = 2 * availableHalfWidth;
+      newX = Math.round(cx - targetW / 2);
     }
   }
 
-  // Return false if effectively unchanged
   if (
     Math.round(newX) === layer.bbox.x &&
     Math.round(newY) === layer.bbox.y &&
