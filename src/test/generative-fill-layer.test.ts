@@ -68,12 +68,26 @@ describe("generative fill image layers", () => {
     expect(result).toBe(true);
     expect(page.inpaintMasks).toEqual([]);
     expect(page.layers).toHaveLength(2);
-    expect(page.layers[0]).toMatchObject({ type: "image", bbox: { x: 10, y: 15, w: 20, h: 20 }, imagePath: "masked.png", visible: true, opacity: 1 });
-    expect(page.layers[0].imageCanvas).toBeInstanceOf(FakeCanvas);
-    expect(page._selectedLayerIds).toEqual([page.layers[0].id]);
+    expect(page.layers[0].id).toBe("existing");
+    expect(page.layers[1]).toMatchObject({ type: "image", bbox: { x: 10, y: 15, w: 20, h: 20 }, imagePath: "masked.png", visible: true, opacity: 1, locked: true });
+    expect(page.layers[1].imageCanvas).toBeInstanceOf(FakeCanvas);
+    expect(page._selectedLayerIds).toEqual([page.layers[1].id]);
     expect(page._selectedMaskId).toBeNull();
     expect(mocks.snapshot).toHaveBeenCalledWith(page);
     expect(mocks.clear).toHaveBeenCalledOnce();
+  });
+
+  it("places results below existing text, shapes, and prior fills", async () => {
+    const page = mocks.page!;
+    const existing = page.layers[0];
+    page.layers = [
+      { ...existing, id: "dialogue", type: "text-dialogue" },
+      { ...existing, id: "shape", type: "shape" },
+      { ...existing, id: "prior-fill", locked: true },
+    ];
+    await generate(page, [{ bbox: { x: 10, y: 15, w: 20, h: 20 }, shapes: [{ kind: "rect", x: 10, y: 15, w: 20, h: 20 }] }], "trees", true);
+    expect(page.layers.map((layer) => layer.id)).toEqual(["dialogue", "shape", "prior-fill", expect.stringMatching(/^generative-fill-/)]);
+    expect(page.layers[3].locked).toBe(true);
   });
 
   it("creates one layer per selection", async () => {
@@ -87,8 +101,9 @@ describe("generative fill image layers", () => {
       { bbox: { x: 40, y: 15, w: 20, h: 20 }, shapes: [{ kind: "rect", x: 40, y: 15, w: 20, h: 20 }] },
     ], "trees", true);
     expect(result).toBe(true);
-    expect(page.layers.slice(0, 2).map((layer) => layer.bbox.x)).toEqual([10, 40]);
-    expect(new Set(page.layers.slice(0, 2).map((layer) => layer.id)).size).toBe(2);
+    expect(page.layers.map((layer) => layer.id === "existing" ? "existing" : layer.bbox.x)).toEqual(["existing", 10, 40]);
+    expect(page.layers.slice(1).every((layer) => layer.locked)).toBe(true);
+    expect(new Set(page.layers.slice(1).map((layer) => layer.id)).size).toBe(2);
     expect(page.inpaintMasks).toEqual([]);
   });
 

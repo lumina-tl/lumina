@@ -454,11 +454,12 @@ export async function generate(page: Page, entries: Array<{ bbox: { x: number; y
       bbox: { ...mask.bbox },
       visible: true,
       opacity: 1,
+      locked: true,
       typography: defaultTypography(),
       imageCanvas,
       imagePath: mask.imagePath,
     }));
-    page.layers.unshift(...layers);
+    page.layers.push(...layers);
     page._selectedMaskId = null;
     page._selectedFromDetection = false;
     page._selectedFromSidebar = false;

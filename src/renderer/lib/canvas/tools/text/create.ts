@@ -7,6 +7,7 @@ import { defaultTypography, loadGlobalTypography } from "../../../../types";
 import type { PageLayer } from "../../../../types";
 import { t } from "../../../i18n";
 import { startEdit } from "./editor";
+import { textInsertionIndex } from "./layer-order";
 
 export function createLayer(
   bbox: { x: number; y: number; w: number; h: number },
@@ -27,7 +28,7 @@ export function createLayer(
     visible: true,
     opacity: 1,
   };
-  page.layers.push(layer);
+  page.layers.splice(textInsertionIndex(page.layers, bbox), 0, layer);
   page._selectedFromDetection = false;
   page._selectedLayerId = layer.id;
   page._expandedLayerId = null;

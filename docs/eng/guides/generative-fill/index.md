@@ -1,6 +1,6 @@
 # Generative Fill
 
-Generative Fill creates new image content inside a selected area, using a text prompt. Each generated result is clipped to its selection and added as a separate image layer, leaving the surrounding page untouched.
+Generative Fill creates new image content inside a selected area, using a text prompt. Each generated result is clipped to its selection and added as a separate image layer, leaving the surrounding page untouched. New layers appear at the bottom of the layer stack, above the background and cleanup masks, and are locked by default. Unlock a layer in the Layers panel to edit it.
 
 Choose a processing mode in **Settings → Generative Fill**:
 
