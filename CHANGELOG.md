@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Pipeline.** Prevent inpaint model loading from delaying concurrent translation requests.
 - **Detection boxes.** Restore visibility correctly after undoing or redoing inpaint.
 - **Detection boxes.** Preserve individually hidden boxes when inpaint changes overlay visibility.
 - **Image adjustments.** Keep the modal open and updated during undo and redo.

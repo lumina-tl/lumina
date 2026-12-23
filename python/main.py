@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import asynccontextmanager, nullcontext
 import json
 import os
 import queue
@@ -48,7 +49,14 @@ from utils.download import (
     reset as _dl_reset,
 )
 
-app = FastAPI(title="Lumina Backend", version="0.1.0")
+@asynccontextmanager
+async def _lifespan(app: FastAPI):
+    yield
+    from services.inpaint_worker import worker
+    worker.close()
+
+
+app = FastAPI(title="Lumina Backend", version="0.1.0", lifespan=_lifespan)
 
 # Shared download progress state (written by download thread, read by /model/progress)
 _download_state: dict[str, Any] = {
@@ -140,12 +148,32 @@ def device_configure(req: DeviceConfigureRequest):
     """Toggle GPU acceleration for this backend process (no restart needed)."""
     from utils.runtime import configure
 
-    return configure(req.useGpu)
+    with _inpaint_worker.lock:
+        _unload_inpaint()
+        return configure(req.useGpu)
 
 
 from utils.memory import ModelTracker
 
 _tracker = ModelTracker()
+
+from services.inpaint_worker import worker as _inpaint_worker
+
+
+def _unload_inpaint(model_id: str | None = None) -> None:
+    _inpaint_worker.call("unload", model_id, start=False)
+
+
+def _run_inpaint(req: InpaintRequest, on_progress=None):
+    return _inpaint_worker.call("inpaint", {
+        "image_path": req.imagePath,
+        "boxes": [b.model_dump() for b in req.boxes],
+        "model": req.model,
+        "mask_path": req.maskPath,
+        "variant": req.variant,
+        "force_ai": req.forceAi,
+        "ep": os.environ.get("LUMINA_EP"),
+    }, progress=on_progress)
 
 
 @app.post("/system/memory-budget")
@@ -159,12 +187,11 @@ def _register_models() -> None:
     """Register model kinds with their unload functions (lazy, one-time)."""
     from services.detect import unload_models as unload_detect
     from services.ocr import unload_models as unload_ocr
-    from services.inpaint import unload_models as unload_inpaint
     from services.generative_fill import unload_models as unload_generative_fill
 
     _tracker.register("detect", unload_detect)
     _tracker.register("ocr", unload_ocr)
-    _tracker.register("inpaint", unload_inpaint)
+    _tracker.register("inpaint", _unload_inpaint)
     _tracker.register("generative_fill", unload_generative_fill)
 
 def _keep_one_hot(kind: str) -> None:
@@ -373,17 +400,8 @@ def inpaint(req: InpaintRequest):
         raise HTTPException(status_code=400, detail="Image file not found")
 
     try:
-        from services.inpaint import inpaint_boxes
-
         log.debug(f"Inpaint: model={req.model}, {len(req.boxes)} box(es)")
-        patches = inpaint_boxes(
-            req.imagePath,
-            [b.model_dump() for b in req.boxes],
-            model=req.model,
-            mask_path=req.maskPath,
-            variant=req.variant,
-            force_ai=req.forceAi,
-        )
+        patches = _run_inpaint(req)
         return InpaintResponse(
             patches=[InpaintPatch.model_validate(p) for p in patches]
         )
@@ -412,22 +430,12 @@ def inpaint_stream(req: InpaintRequest):
 
         def worker():
             try:
-                from services.inpaint import inpaint_boxes
-
                 log.debug(f"Inpaint stream: model={req.model}, {len(req.boxes)} box(es)")
 
                 def on_progress(cur: int, total: int):
                     q.put({"type": "progress", "current": cur, "total": total})
 
-                patches = inpaint_boxes(
-                    req.imagePath,
-                    [b.model_dump() for b in req.boxes],
-                    model=req.model,
-                    mask_path=req.maskPath,
-                    on_progress=on_progress,
-                    variant=req.variant,
-                    force_ai=req.forceAi,
-                )
+                patches = _run_inpaint(req, on_progress)
                 results = [
                     InpaintPatch.model_validate(p).model_dump()
                     for p in patches
@@ -663,7 +671,7 @@ def model_delete(req: ModelDeleteRequest):
     elif req.modelId in inpaint_service.MODELS:
         inp_m = inpaint_service.MODELS[req.modelId]
         target = inp_m.model_path
-        unload = inp_m.unload
+        unload = lambda: _unload_inpaint(req.modelId)
     elif req.modelId in generative_fill_service.MODELS:
         gen_m = generative_fill_service.MODELS[req.modelId]
         target = gen_m.model_dir
@@ -682,19 +690,20 @@ def model_delete(req: ModelDeleteRequest):
     except ValueError as exc:
         raise HTTPException(status_code=400, detail="Invalid model path") from exc
 
-    unload()
-    if target.is_symlink():
-        target.unlink()
-    elif resolved_target.is_dir():
-        shutil.rmtree(resolved_target)
-    else:
-        resolved_target.unlink(missing_ok=True)
-        # Also clean up potential ONNX Runtime optimized graph caches (*.opt)
-        for opt in models_root.glob(f"{target.name}.*.opt"):
-            try:
-                opt.unlink(missing_ok=True)
-            except OSError:
-                pass
+    with _inpaint_worker.lock if req.modelId in inpaint_service.MODELS else nullcontext():
+        unload()
+        if target.is_symlink():
+            target.unlink()
+        elif resolved_target.is_dir():
+            shutil.rmtree(resolved_target)
+        else:
+            resolved_target.unlink(missing_ok=True)
+            # Also clean up potential ONNX Runtime optimized graph caches (*.opt)
+            for opt in models_root.glob(f"{target.name}.*.opt"):
+                try:
+                    opt.unlink(missing_ok=True)
+                except OSError:
+                    pass
 
     log.info(f"Removed downloaded model: {req.modelId}")
     return {"status": "deleted", "modelId": req.modelId}
@@ -726,9 +735,9 @@ def _get_loaded_models() -> list[dict[str, str]]:
         pass
     try:
         from services import inpaint as inpaint_service
-        for model_id, m in inpaint_service.MODELS.items():
-            if _is_model_loaded(m):
-                loaded.append({"id": model_id, "name": m.name or model_id})
+        for model_id in _inpaint_worker.call("loaded", start=False):
+            m = inpaint_service.MODELS[model_id]
+            loaded.append({"id": model_id, "name": m.name or model_id})
     except Exception:
         pass
     try:
@@ -789,7 +798,7 @@ def system_unload_models(req: UnloadModelsRequest = Body(default_factory=UnloadM
         elif model_id in inpaint_service.MODELS:
             kind = "inpaint"
             models_map = inpaint_service.MODELS
-            unload = models_map[model_id].unload
+            unload = lambda: _unload_inpaint(model_id)
         elif model_id in generative_fill_service.MODELS:
             kind = "generative_fill"
             models_map = generative_fill_service.MODELS
@@ -801,7 +810,7 @@ def system_unload_models(req: UnloadModelsRequest = Body(default_factory=UnloadM
             raise HTTPException(status_code=404, detail="Unknown model")
 
         unload()
-        if kind and models_map and not any(_is_model_loaded(m) for m in models_map.values()):
+        if kind and models_map and not (bool(_inpaint_worker.call("loaded", start=False)) if kind == "inpaint" else any(_is_model_loaded(m) for m in models_map.values())):
             _tracker.remove(kind)
         gc.collect()
         return {"unloaded": 1, "modelId": model_id, "status": "ok"}
@@ -820,8 +829,7 @@ def system_unload_models(req: UnloadModelsRequest = Body(default_factory=UnloadM
     except Exception:
         pass
     try:
-        from services import inpaint as inpaint_service
-        inpaint_service.unload_models()
+        _unload_inpaint()
         count += 1
     except Exception:
         pass

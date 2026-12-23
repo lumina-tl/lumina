@@ -209,11 +209,11 @@ class _ProcessMemoryCountersEx(ctypes.Structure):
     ]
 
 
-def _query_process_ram_bytes() -> Optional[int]:
-    """Return this backend's resident memory in bytes where supported."""
+def _query_process_ram_bytes(pid: Optional[int] = None) -> Optional[int]:
+    """Return a process's resident memory in bytes where supported."""
     if sys.platform.startswith("linux"):
         try:
-            with open("/proc/self/status", "r", encoding="utf-8") as f:
+            with open(f"/proc/{pid or 'self'}/status", "r", encoding="utf-8") as f:
                 for line in f:
                     if line.startswith("VmRSS:"):
                         return int(line.split()[1]) * 1024
@@ -234,12 +234,18 @@ def _query_process_ram_bytes() -> Optional[int]:
             ctypes.c_ulong,
         ]
         psapi.GetProcessMemoryInfo.restype = ctypes.c_int
-        process = kernel32.GetCurrentProcess()
-        if not psapi.GetProcessMemoryInfo(
-            process, ctypes.byref(counters), counters.cb
-        ):
+        kernel32.OpenProcess.restype = ctypes.c_void_p
+        process = kernel32.OpenProcess(0x1000 | 0x0010, False, pid) if pid else kernel32.GetCurrentProcess()
+        if not process:
             return None
-        return int(counters.WorkingSetSize)
+        try:
+            if not psapi.GetProcessMemoryInfo(process, ctypes.byref(counters), counters.cb):
+                return None
+            return int(counters.WorkingSetSize)
+        finally:
+            if pid:
+                kernel32.CloseHandle.argtypes = [ctypes.c_void_p]
+                kernel32.CloseHandle(process)
     except Exception:
         return None
 
@@ -539,6 +545,13 @@ class ModelTracker:
         if ratio is not None:
             log.debug(f"Memory usage: {ratio:.0%} ({source})")
         process_ram = _query_process_ram_bytes()
+        try:
+            from services.inpaint_worker import worker
+            child_ram = _query_process_ram_bytes(worker.pid) if worker.pid else None
+            if process_ram is not None and child_ram is not None:
+                process_ram += child_ram
+        except (ImportError, OSError):
+            pass
         over_process_budget = (
             process_ram is not None
             and process_ram > self.ram_budget_gb * (1024**3)
