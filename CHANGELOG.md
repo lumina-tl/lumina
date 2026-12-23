@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Detection boxes.** Restore visibility correctly after undoing or redoing inpaint.
+- **Detection boxes.** Preserve individually hidden boxes when inpaint changes overlay visibility.
 - **Image adjustments.** Keep the modal open and updated during undo and redo.
 - **Image adjustments.** Keep sidebar visibility icons synchronized with modal changes.
 - **Tone curve.** Prevent duplicate points when clicking existing curve positions.

@@ -13,7 +13,7 @@ const mockCanvas = {
   moveLayerTo: (() => {}) as (id: string, insertAt: number) => void,
 };
 
-const mockHistory = { snapshot: vi.fn() };
+const mockHistory = { snapshot: vi.fn(), snapshotPage: vi.fn() };
 const mockSidebar = { render: vi.fn() };
 const mockState = {
   isRunning: false,
@@ -125,6 +125,20 @@ beforeEach(() => {
 });
 
 describe("re-running detection", () => {
+  it("records the originating page when the active page changes during detection", async () => {
+    const first = makePage([], []);
+    const second = makePage([], []);
+    mockState.pages = [first, second];
+    let resolve!: (result: unknown) => void;
+    vi.stubGlobal("window", { lumina: { apiPost: () => new Promise((done) => { resolve = done; }) } });
+    const running = detection.run();
+    mockState.activePageIdx = 1;
+    resolve({ textDetections: [], maskPath: null });
+    await running;
+    expect(mockHistory.snapshotPage).toHaveBeenCalledWith(first);
+    expect(mockCanvas.render).not.toHaveBeenCalled();
+  });
+
   it("rebuilds dialogue layers from fresh detections instead of reusing stale layers", async () => {
     const staleDialogue = makeDialogueLayer("layer-dialogue-text-0", "text-0", {
       bbox: { x: 10, y: 10, w: 40, h: 20 },

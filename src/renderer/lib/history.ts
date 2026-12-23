@@ -105,6 +105,7 @@ function _serializePage(p: Page): string {
 
   return JSON.stringify({
     textDetections: p.textDetections,
+    showDetBoxes: p.showDetBoxes !== false,
     _pipelineDetectionDone: p._pipelineDetectionDone,
     _pipelineOcrDone: p._pipelineOcrDone,
     _pipelineTranslationDone: p._pipelineTranslationDone,
@@ -143,6 +144,7 @@ function _serializePage(p: Page): string {
 
 interface PageSnapshot {
   textDetections: unknown;
+  showDetBoxes?: boolean;
   _pipelineDetectionDone?: boolean;
   _pipelineOcrDone?: boolean;
   _pipelineTranslationDone?: boolean;
@@ -408,6 +410,7 @@ export const history = {
 
     const dets = (snap.textDetections as TextDetection[]) || [];
     page.textDetections = dets;
+    if (typeof snap.showDetBoxes === "boolean") page.showDetBoxes = snap.showDetBoxes;
     page._pipelineDetectionDone = snap._pipelineDetectionDone;
     page._pipelineOcrDone = snap._pipelineOcrDone;
     page._pipelineTranslationDone = snap._pipelineTranslationDone;
@@ -485,6 +488,7 @@ export const history = {
     resetTransformer();
     canvas._clearGroups();
     canvas.render();
+    canvas.updateBoxToggle();
     applyTextSelection(page._selectedTextIdx ?? null);
     if (sidebar && sidebar.render) sidebar.render();
     this._restoring = false;

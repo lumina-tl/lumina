@@ -97,7 +97,7 @@ export const detection = {
       }
 
       state._modelLoaded = true;
-      history.snapshot();
+      history.snapshotPage(page);
       ui.dismissToast(loadingToast);
       ui.toast(
         i18n.t("toast.detectDone", {

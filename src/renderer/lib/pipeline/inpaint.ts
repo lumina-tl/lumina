@@ -205,11 +205,6 @@ export const inpaint = {
       state._inpaintLoaded = true;
       page.showDetBoxes =
         storage.getItem(DET_BOXES_AFTER_INPAINT_KEY) === "true";
-      page.textDetections.forEach((detection) => {
-        detection.inpainted = true;
-        if (page.showDetBoxes) delete detection.visible;
-        else detection.visible = false;
-      });
       invalidateComposite(page.fileName);
 
       if (state.getActivePage() === page) {
