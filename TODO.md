@@ -133,5 +133,4 @@
 - [x] image properties panel
 - [ ] improve perspective transform tool
 - [ ] warp tool
-- [ ] add llama.cpp python backend for local LLM support
 - [ ] testing and hunt another bugs
