@@ -30,7 +30,7 @@ The bar provides actions for the selected area:
 - **Clean** removes content in the selected area using inpainting.
 - **Generative Fill** generates content inside the area. Local mode requires its model; Cloudflare mode requires credentials. See [Generative Fill](../generative-fill/index.md).
 - **Erase** erases content in the area.
-- **Bring to Front** extracts the foreground object from the area.
+- **Layered object** creates an image snapshot of the selected area from the visible background, cleanup, and image layers, including Generative Fill. Text, shapes, and hidden layers are excluded. Source layers remain unchanged; later edits do not update the snapshot.
 - **Clear selection** removes the selection without applying an action.
 
 ## Right-click menus

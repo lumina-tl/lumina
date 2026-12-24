@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Layered objects.** Include visible image layers, including Generative Fill, in selection snapshots.
 - **Text layout.** Reflow text when resizing box sides with Alt.
 - **Text layout.** Preserve wrapping behavior when changing font size.
 - **Text layout.** Prevent excessive widening and displacement of translated vertical text boxes.

@@ -16,6 +16,7 @@ import {
 import { refreshOverlay } from "../render";
 import { hideContextBar } from "../context-bar";
 import { getPageRasterSource } from "../../../render";
+import { drawForegroundImages } from "./foreground-composite";
 
 export async function toForeground(): Promise<void> {
   const page = state.getActivePage();
@@ -24,6 +25,8 @@ export async function toForeground(): Promise<void> {
   if (!selList.length) return;
 
   let createdCount = 0;
+  const rasterSource = getPageRasterSource(page);
+  const sourceLayers = page.layers.slice();
 
   for (const s of selList) {
     if (!s.shapes.length) continue;
@@ -60,9 +63,11 @@ export async function toForeground(): Promise<void> {
     }
     ctx.clip();
 
-    // Draw from current raster (composite with inpaint patches + cleanup if present)
-    const rasterSource = getPageRasterSource(page) || page.image;
-    ctx.drawImage(rasterSource, x, y, w, h, 0, 0, w, h);
+    if (rasterSource) ctx.drawImage(rasterSource, x, y, w, h, 0, 0, w, h);
+    ctx.save();
+    ctx.translate(-x, -y);
+    drawForegroundImages(ctx, sourceLayers);
+    ctx.restore();
 
     // Save PNG into temp cache for persistence
     let imagePath: string | null = null;

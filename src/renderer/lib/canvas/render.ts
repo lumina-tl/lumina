@@ -171,7 +171,7 @@ export function getPageRasterSource(
   if (!page) return null;
   const baked = _bakeComposite(page);
   if (baked) return baked.canvas;
-  return page.image;
+  return page.backgroundVisible === false ? null : page.image;
 }
 
 /** Blit a cleanup region into the baked composite (brush drag fast-path). */
