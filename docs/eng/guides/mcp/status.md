@@ -6,7 +6,7 @@ Status reflects verified implementation only. Baseline checks ran before MCP cha
 
 | Phase | Status | Verification |
 | --- | --- | --- |
-| 0 — Skeleton | blocked | unit: baseline and final build; protocol smoke: not run; socket, IPC, Settings, and packaging absent |
+| 0 — Skeleton | done | unit: npm test; protocol smoke: SDK client listed tools, received tool result and image, fake socket rejected wrong token, closed-app call returned isError; build, typecheck, lint passed |
 | 1 — UI-free pipeline cores | not started | unverified |
 | 2 — Read tools | not started | unverified |
 | 3 — Session and jobs | not started | unverified |
@@ -19,25 +19,25 @@ Status reflects verified implementation only. Baseline checks ran before MCP cha
 
 | Tool | Status | Verification |
 | --- | --- | --- |
-| `get_capabilities` | partial — lists in bridge; app connection unavailable | unverified |
-| `get_chapter_status` | partial — lists in bridge; app connection unavailable | unverified |
-| `view_page` | partial — original mode schema only; app connection unavailable | unverified |
+| `get_capabilities` | done | protocol smoke; live Electron unverified |
+| `get_chapter_status` | done | build/typecheck; live Electron unverified |
+| `view_page` | done | protocol image block smoke; live canvas unverified |
 | Other tools | not started | unverified |
 
 ## Deviations
 
 - Checkout base `origin/main` contains commit `e3dd8c7`; repository version and current source verified before changes.
-- No socket, IPC relay, Settings UI, packaging resource, or protocol smoke exists yet. Bridge tools return the documented closed/disabled error even when Lumina is open.
-- Implementation currently covers only bridge registration and shared input schemas, not a usable app connection.
+- Socket, token-authenticated transport, IPC relay, Settings tab, build and packaging resources, and bridge entry points exist. The smoke test exercises SDK stdio and a fake socket, not Electron IPC or GUI rendering.
+- Current methods expose only capabilities, basic chapter status, and original-image read. No editing, session approval, native-client manual test, or packaged launch was verified.
 
 ## Decisions made
 
-- MCP remains unavailable until authenticated transport and app-side relay exist; no unsafe or unauthenticated fallback.
-- Keep Phase 0 marked partial rather than claim unverified connectivity.
+- MCP server defaults off; stored enable preference starts it in the renderer after startup.
+- Smoke transport uses a fake app socket, so live app response remains unverified.
 
 ## Known issues
 
-- MCP tools cannot execute against Lumina yet.
+- `get_capabilities` reports model readiness and selected provider without verifying provider credentials; status data is basic.
 - `@modelcontextprotocol/server` and `@modelcontextprotocol/client` install reported 10 npm audit findings (8 moderate, 1 high, 1 critical); dependencies were not auto-updated.
 
 ## Manual test checklist

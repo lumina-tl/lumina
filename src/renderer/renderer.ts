@@ -9,6 +9,7 @@ import { tools } from "./lib/ui/tools";
 import { pipeline } from "./lib/pipeline";
 import { DET_BOXES_AFTER_INPAINT_KEY } from "./lib/pipeline/inpaint";
 import { settings } from "./lib/settings";
+import { initMcpRelay } from "./lib/mcp/relay";
 import { models } from "./lib/models";
 import { canvas } from "./lib/canvas/index";
 import { sidebar } from "./lib/sidebar";
@@ -297,6 +298,7 @@ i18n.init().then(function () {
   shortcuts.init();
   shortcuts.bindGlobal();
   settings.init();
+  initMcpRelay();
   autosave.start();
   // Photoshop-style unsaved-changes check before the window closes
   window.lumina.onRequestCloseCheck(function () {

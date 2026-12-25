@@ -1,11 +1,11 @@
 # MCP tools
 
-No MCP tool is currently usable against the Lumina app. The bridge lists these tools, but calls return `Open Lumina and enable MCP in Settings → MCP.` because socket transport and app relay are not implemented.
+These read-only tools are available when Lumina runs with MCP enabled. Chapter editing tools are not implemented.
 
 | Tool | Planned purpose | Current behavior |
 | --- | --- | --- |
-| `get_capabilities` | Read version, model readiness, and session settings | Returns unavailable error |
-| `get_chapter_status` | Read chapter pages and processing status | Returns unavailable error |
-| `view_page` | Return original page image by runtime page ID | Returns unavailable error |
+| `get_capabilities` | No input. Returns app version, readiness booleans, translator configuration state | IPC may fail if renderer is closed |
+| `get_chapter_status` | No input. Returns ordered page IDs, dimensions, region counts, pipeline flags | Reports loaded pages only |
+| `view_page` | `page_id`, `mode: "original"`. Returns scaled original image | Refuses unknown page IDs; output max edge 1568px |
 
 See [implementation status](status.md).

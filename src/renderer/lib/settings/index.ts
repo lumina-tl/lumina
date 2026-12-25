@@ -8,6 +8,7 @@ import { shortcutsTab } from "./shortcuts-tab";
 import { translationTab } from "./translation";
 import { modelsTab } from "./models";
 import { generativeFillTab } from "./generative-fill";
+import { mcpTab } from "./mcp";
 import { applySettingsWindow, initSettingsWindow } from "./window";
 
 interface TabDef {
@@ -57,6 +58,12 @@ const TABS: TabDef[] = [
     labelKey: "settings.tabGenerativeFill",
     icon: "sparkles",
     ...generativeFillTab,
+  },
+  {
+    id: "mcp",
+    labelKey: "settings.tabMcp",
+    icon: "plug",
+    ...mcpTab,
   },
 ];
 

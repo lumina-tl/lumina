@@ -14,6 +14,10 @@ function on<T>(channel: string, cb: (msg: T) => void): () => void {
 }
 
 const api: LuminaAPI = {
+  getMcpClientConfigs: () => invoke(IPC.mcpClientConfigs),
+  setMcpEnabled: (enabled) => invoke(IPC.mcpSetEnabled, enabled),
+  onMcpRequest: (cb) => on(IPC.mcpRequest, cb),
+  respondMcp: (id, result) => invoke(IPC.mcpRespond, { id, result }),
   writeLayerClipboard: (text) => invoke(IPC.clipboardWriteLayer, text),
   readClipboard: () => invoke(IPC.clipboardRead),
   configureDiscord: (enabled, mode) => invoke(IPC.discordConfigure, { enabled, mode }),

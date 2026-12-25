@@ -63,6 +63,7 @@ import { registerExportHandlers } from "./library/export";
 import { registerTempCacheHandlers } from "./library/temp-cache";
 import { registerDiscordPresence } from "./system/discord-presence";
 import { log, registerLogHandler } from "./core/logger";
+import { registerMcpHandlers, stopMcpServer } from "./mcp/server";
 
 /** Wire all IPC handlers for a new window. */
 const INTERNAL_LAYER_MARKER = "<!-- lumina-layer-clipboard -->";
@@ -100,6 +101,7 @@ function registerAll(win: BrowserWindow): void {
   registerTempCacheHandlers();
   registerImportHandlers(win);
   registerRecentHandlers();
+  registerMcpHandlers(win);
 }
 
 function bootWindow(): BrowserWindow {
@@ -200,6 +202,7 @@ app.on("window-all-closed", () => {
 });
 
 app.on("before-quit", (e) => {
+  void stopMcpServer();
   if (!isShuttingDown && isBackendRunning()) {
     e.preventDefault();
     isShuttingDown = true;

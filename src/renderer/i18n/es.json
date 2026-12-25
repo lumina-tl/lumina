@@ -167,6 +167,13 @@
 
   "settings.tabModels": "Modelos",
   "settings.tabGenerativeFill": "Relleno generativo",
+  "settings.tabMcp": "MCP",
+  "settings.mcpTitle": "Model Context Protocol",
+  "settings.mcpDesc": "Integración experimental; las herramientas de edición de capítulos aún no están disponibles.",
+  "settings.mcpEnable": "Activar servidor MCP",
+  "settings.mcpCopy": "Copiar configuración de {{client}}",
+  "settings.mcpEnabled": "Servidor MCP activado",
+  "settings.mcpDisabled": "Servidor MCP desactivado",
   "settings.genFillMode": "Modo",
   "settings.genFillLocal": "Local",
   "settings.genFillCloud": "Nube",

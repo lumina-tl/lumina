@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **MCP.** Add experimental stdio bridge skeleton; chapter tools remain unavailable.
+- **MCP.** Add experimental client bridge with read-only chapter status and page viewing.
 
 ### Changed
 

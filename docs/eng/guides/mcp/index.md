@@ -1,6 +1,6 @@
 # MCP integration
 
-Lumina MCP integration is under development and cannot connect to the app yet. Do not configure an MCP client; current bridge calls return an error.
+Lumina MCP integration is experimental. Enable server in Settings → MCP, then copy client configuration. Available tools are read-only: capabilities, chapter status, and original page image. Chapter editing and session safeguards are not implemented yet.
 
 Planned clients: Codex, Antigravity, Claude Desktop, and Claude Code. When available, MCP will let a configured agent inspect and edit one chapter at a time. Page images and text returned to a client may be sent to the model selected in that client. Lumina will not edit client configuration files.
 

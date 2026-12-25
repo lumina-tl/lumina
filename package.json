@@ -14,6 +14,7 @@
     "lint:fix": "eslint . --fix",
     "build": "npm run build:main && npm run build:preload && npm run build:renderer && npm run build:mcp && npm run typecheck",
     "build:mcp": "esbuild src/mcp/bridge.ts --bundle --platform=node --format=esm --outfile=dist/mcp/bridge.mjs",
+    "test:mcp:smoke": "npm run build:mcp && node scripts/mcp-protocol-smoke.mjs",
     "build:main": "esbuild src/main/main.ts --bundle --platform=node --format=esm --external:electron --external:electron-updater --external:@xhayper/discord-rpc --external:node-unrar-js --outfile=dist/main/main.js",
     "build:preload": "esbuild src/preload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist/preload/preload.cjs",
     "build:renderer": "esbuild src/renderer/renderer.ts --bundle --outfile=dist/renderer/bundle.js --format=iife --target=es2022 --loader:.html=text --loader:.md=text && node scripts/copy-renderer-assets.mjs",

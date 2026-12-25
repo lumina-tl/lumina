@@ -10,6 +10,10 @@ export const IPC = {
   discordReconnect: "discord-reconnect",
   discordContext: "discord-context",
   discordStatus: "discord-status",
+  mcpSetEnabled: "mcp-set-enabled",
+  mcpClientConfigs: "mcp-client-configs",
+  mcpRequest: "mcp-request",
+  mcpRespond: "mcp-respond",
 
   // Backend proxy
   apiPost: "api-post",

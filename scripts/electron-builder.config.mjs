@@ -35,6 +35,7 @@ const config = {
     channel: "dml",
   },
   extraResources: [
+    { from: path.join(ROOT, "dist", "mcp"), to: "mcp", filter: ["**/*"] },
     {
       from: path.join(ROOT, "build", "bundle-dml"),
       to: ".",
