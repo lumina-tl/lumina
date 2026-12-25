@@ -6,7 +6,7 @@ Status reflects verified implementation only. Baseline checks ran before MCP cha
 
 | Phase | Status | Verification |
 | --- | --- | --- |
-| 0 — Skeleton | done | unit: npm test; protocol smoke: SDK client listed tools, received tool result and image, fake socket rejected wrong token, closed-app call returned isError; build, typecheck, lint passed |
+| 0 — Skeleton | done | unit: npm test; protocol smoke: SDK client listed tools, received tool result and image, fake socket rejected wrong token, closed-app call returned isError; manual: user verified all three read tools in Codex on Windows with `npm run dev`; build, typecheck, lint passed |
 | 1 — UI-free pipeline cores | not started | unverified |
 | 2 — Read tools | not started | unverified |
 | 3 — Session and jobs | not started | unverified |
