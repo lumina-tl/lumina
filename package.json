@@ -12,7 +12,8 @@
     "typecheck": "tsc -p tsconfig.json",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "build": "npm run build:main && npm run build:preload && npm run build:renderer && npm run typecheck",
+    "build": "npm run build:main && npm run build:preload && npm run build:renderer && npm run build:mcp && npm run typecheck",
+    "build:mcp": "esbuild src/mcp/bridge.ts --bundle --platform=node --format=esm --outfile=dist/mcp/bridge.mjs",
     "build:main": "esbuild src/main/main.ts --bundle --platform=node --format=esm --external:electron --external:electron-updater --external:@xhayper/discord-rpc --external:node-unrar-js --outfile=dist/main/main.js",
     "build:preload": "esbuild src/preload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist/preload/preload.cjs",
     "build:renderer": "esbuild src/renderer/renderer.ts --bundle --outfile=dist/renderer/bundle.js --format=iife --target=es2022 --loader:.html=text --loader:.md=text && node scripts/copy-renderer-assets.mjs",
@@ -31,6 +32,7 @@
     "dist:all": "npm run build && npm run bundle:dml && npm run bundle:cuda && electron-builder --config scripts/electron-builder.config.mjs --publish never && electron-builder --config scripts/electron-builder.config.cuda.mjs --publish never"
   },
   "dependencies": {
+    "@modelcontextprotocol/server": "^2.6.0",
     "@xhayper/discord-rpc": "^1.5.1",
     "ag-psd": "^31.0.2",
     "electron-updater": "^6.8.9",
@@ -38,10 +40,12 @@
     "konva": "^10.3.1",
     "lucide": "^1.33.0",
     "node-unrar-js": "^2.0.2",
-    "pdf-lib": "^1.17.1"
+    "pdf-lib": "^1.17.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@modelcontextprotocol/client": "^2.6.0",
     "@types/node": "^26.2.0",
     "electron": "^43.4.1",
     "electron-builder": "^26.15.3",

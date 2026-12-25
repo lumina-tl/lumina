@@ -172,6 +172,14 @@ if (!WATCH) {
     ],
   });
 
+  const mcpCtx = await esbuild.context({
+    entryPoints: [path.join(ROOT, "src", "mcp", "bridge.ts")],
+    bundle: true,
+    platform: "node",
+    format: "esm",
+    outfile: path.join(ROOT, "dist", "mcp", "bridge.mjs"),
+  });
+
   const rendererCtx = await esbuild.context({
     entryPoints: [path.join(ROOT, "src", "renderer", "renderer.ts")],
     bundle: true,
@@ -190,7 +198,7 @@ if (!WATCH) {
     ],
   });
 
-  await Promise.all([mainCtx.watch(), preloadCtx.watch(), rendererCtx.watch()]);
+  await Promise.all([mainCtx.watch(), preloadCtx.watch(), rendererCtx.watch(), mcpCtx.watch()]);
   await Promise.all([
     mainReady.promise,
     preloadReady.promise,
@@ -223,6 +231,7 @@ if (!WATCH) {
       mainCtx.dispose(),
       preloadCtx.dispose(),
       rendererCtx.dispose(),
+      mcpCtx.dispose(),
     ]);
   }
 

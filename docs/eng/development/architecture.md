@@ -14,7 +14,7 @@ Lumina is an Electron desktop application with a local Python inference service.
 
 For an operation that uses the backend, the renderer's pipeline calls the preload API, which sends an IPC request to Electron's main process. The main process proxies the request to the local Python HTTP service and returns its response to the renderer. Long-running operations can stream progress through IPC. The main process launches the backend and waits for its `/health` endpoint before treating it as ready; it also stops the service during shutdown.
 
-Project and export operations use dedicated preload/IPC handlers for filesystem access rather than allowing the renderer to access arbitrary local files. The preload bridge and shared contract are the boundary between the renderer and privileged desktop functionality.
+Project and export operations use dedicated preload/IPC handlers for filesystem access rather than allowing the renderer to access arbitrary local files. The preload bridge and shared contract are the boundary between the renderer and privileged desktop functionality. MCP support is under development; current stdio bridge does not connect to the app. When implemented, the main process will authenticate and relay requests to renderer-owned project state. See [MCP integration](../guides/mcp/index.md).
 
 ## Local and external work
 

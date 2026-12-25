@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **MCP.** Add experimental stdio bridge skeleton; chapter tools remain unavailable.
+
 ### Changed
 
 - **Text layout.** Preview text reflow while resizing box sides on canvas.

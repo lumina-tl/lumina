@@ -14,6 +14,7 @@ Lumina is a desktop app for translating manga, manhwa, and manhua. This document
 - [Translation](guides/translation/index.md) — configure providers, translate dialogue, and review context.
 - [Export](guides/export/index.md) — image, document, layered, and text exports.
 - [Project files](guides/project-files/index.md) — open, save, and understand `.lmi` and PSD files.
+- [MCP integration](guides/mcp/index.md) — current status and planned agent integration.
 
 ## Updates
 
