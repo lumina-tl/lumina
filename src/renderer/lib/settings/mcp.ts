@@ -18,11 +18,9 @@ export const mcpTab = {
     });
   },
   configs(paths: { command: string; bridge: string; connection: string }): Array<[string, string]> {
-    const escapedBridge = paths.bridge.replace(/\\/g, "\\\\");
-    const escapedConnection = paths.connection.replace(/\\/g, "\\\\");
     const env = { ELECTRON_RUN_AS_NODE: "1", LUMINA_MCP_CONNECTION: paths.connection };
     const command = JSON.stringify({ command: paths.command, args: [paths.bridge], env });
-    return [["Codex", `[mcp_servers.lumina]\ncommand = ${JSON.stringify(paths.command)}\nargs = [${JSON.stringify(escapedBridge)}]\nenv = { ELECTRON_RUN_AS_NODE = "1", LUMINA_MCP_CONNECTION = ${JSON.stringify(escapedConnection)} }\ntool_timeout_sec = 300\nstartup_timeout_sec = 30`], ["Antigravity", `{"mcpServers":{"lumina":${command}}}`], ["Claude Desktop", `{"mcpServers":{"lumina":${command}}}`], ["Claude Code", `claude mcp add --transport stdio lumina -- ${JSON.stringify(paths.command)} ${JSON.stringify(paths.bridge)} --env ELECTRON_RUN_AS_NODE=1 --env LUMINA_MCP_CONNECTION=${JSON.stringify(paths.connection)}`]];
+    return [["Codex", `[mcp_servers.lumina]\ncommand = ${JSON.stringify(paths.command)}\nargs = [${JSON.stringify(paths.bridge)}]\nenv = { ELECTRON_RUN_AS_NODE = "1", LUMINA_MCP_CONNECTION = ${JSON.stringify(paths.connection)} }\ntool_timeout_sec = 300\nstartup_timeout_sec = 30`], ["Antigravity", `{"mcpServers":{"lumina":${command}}}`], ["Claude Desktop", `{"mcpServers":{"lumina":${command}}}`], ["Claude Code", `claude mcp add --transport stdio lumina -- ${JSON.stringify(paths.command)} ${JSON.stringify(paths.bridge)} --env ELECTRON_RUN_AS_NODE=1 --env LUMINA_MCP_CONNECTION=${JSON.stringify(paths.connection)}`]];
   },
   refresh(): void {
     const status = document.getElementById("mcp-status");

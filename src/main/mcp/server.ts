@@ -5,6 +5,7 @@ import net from "node:net";
 import path from "node:path";
 import * as z from "zod/v4";
 import { IPC } from "../../shared/bridge";
+import { MCP_TOOL_NAMES } from "../../shared/mcp/tools";
 import { getSecret } from "../system/secrets";
 
 const MAX_MESSAGE = 1024 * 1024;
@@ -70,7 +71,7 @@ export function registerMcpHandlers(window: BrowserWindow): void {
               continue;
             }
             if (!message.id || !message.method) continue;
-            const parsed = z.object({ id: z.string().min(1), method: z.enum(["get_capabilities", "get_chapter_status", "view_page"]), args: z.unknown() }).safeParse(message);
+            const parsed = z.object({ id: z.string().min(1), method: z.enum(MCP_TOOL_NAMES), args: z.unknown() }).safeParse(message);
             if (!parsed.success) { socket.destroy(); return; }
             void emitRequest(window, parsed.data.method, parsed.data.args).then((result) => {
               if (!socket.destroyed) socket.write(JSON.stringify({ id: message.id, result }) + "\n");

@@ -7,7 +7,7 @@ Status reflects verified implementation only. Baseline checks ran before MCP cha
 | Phase | Status | Verification |
 | --- | --- | --- |
 | 0 — Skeleton | done | unit: npm test; protocol smoke: SDK client listed tools, received tool result and image, fake socket rejected wrong token, closed-app call returned isError; manual: user verified all three read tools in Codex on Windows with `npm run dev`; build, typecheck, lint passed |
-| 1 — UI-free pipeline cores | done | `npm test` 132 passed; `npm run typecheck`, `npm run lint`, `npm run build` passed; `pytest python/tests` 60 passed; only new tests added; GUI detection behavior matches `origin/main`; detect refusal is MCP-only; GUI uses shared detect/OCR/translation/inpaint/fill cores |
+| 1 — UI-free pipeline cores | done | `npm test` 139 passed; `npm run typecheck`, `npm run lint`, `npm run build`, `npm run test:mcp:smoke`, and `pytest python/tests` passed; focused regression tests cover regeneration, OCR, Windows client config, and fill-layer rendering |
 | 2 — Read tools | not started | unverified |
 | 3 — Session and jobs | not started | unverified |
 | 4 — Region, OCR, translation, style tools | not started | unverified |
@@ -26,6 +26,12 @@ Status reflects verified implementation only. Baseline checks ran before MCP cha
 
 ## Deviations
 
+- Phase 1 review found latent gaps; fixed before final verification: fill regeneration now swaps image layers atomically, OCR checks region identity before mutating, and progress reaches UI.
+- `translate_regions` and `detect_page` were removed from bridge and renderer relay; they remain deferred until session, approval, and checkpoint support.
+- Tool names, schemas, and descriptions now live in `src/shared/mcp/tools.ts`; bridge registration and main socket validation consume shared contract.
+- Fill rendering uses persistent `kind: "generative-fill"`, while recognizing legacy generated IDs and existing inpaint masks.
+- `get_capabilities.detect` now checks model kind `detect`; local fill generation requires selected model readiness.
+- Windows config test confirms paths are JSON-escaped once; bridge reports socket closure before response as an error.
 - Checkout base `origin/main` contains commit `e3dd8c7`; repository version and current source verified before changes.
 - Socket, token-authenticated transport, IPC relay, Settings tab, build and packaging resources, and bridge entry points exist. The smoke test exercises SDK stdio and a fake socket, not Electron IPC or GUI rendering.
 - Current methods expose only capabilities, basic chapter status, and original-image read. No editing, session approval, native-client manual test, or packaged launch was verified.

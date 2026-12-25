@@ -22,6 +22,7 @@ let _multiDragStarts: Map<Konva.Node, { x: number; y: number }> | null = null;
 let _dragPointerStart: { x: number; y: number } | null = null;
 let _singleDragStart: { x: number; y: number } | null = null;
 import { makeNode, makeImageLayerNode, makeShapeLayerNode } from "./node-factory";
+import { shouldRenderDialogueText } from "../../../export/text-render-condition";
 import { startShapePathEdit } from "../pen/direct-select";
 import {
   textIdxForLayerId,
@@ -65,6 +66,7 @@ export function renderLayerTextNodes(): void {
     .reverse()
     .forEach(function (lay) {
       if (!lay.visible) return;
+      if (lay.type === "text-dialogue" && !shouldRenderDialogueText(page)) return;
       let node: Konva.Group;
       if (lay.type === "image") {
         node = makeImageLayerNode(lay);

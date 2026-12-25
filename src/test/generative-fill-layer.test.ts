@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   clear: vi.fn(),
   apiPost: vi.fn(),
   writeTempPng: vi.fn(),
+  ready: vi.fn(() => true),
 }));
 vi.mock("../renderer/lib/state", () => ({ state: { getActivePage: () => mocks.page, isRunning: false } }));
 vi.mock("../renderer/lib/i18n", () => ({ t: (key: string) => key }));
@@ -16,7 +17,7 @@ vi.mock("../renderer/lib/history", () => ({ history: { snapshotPage: mocks.snaps
 vi.mock("../renderer/lib/canvas/index", () => ({ canvas: { render: mocks.render } }));
 vi.mock("../renderer/lib/canvas/render", () => ({ getPageRasterSource: () => null, invalidateComposite: vi.fn() }));
 vi.mock("../renderer/lib/sidebar", () => ({ sidebar: { render: vi.fn() } }));
-vi.mock("../renderer/lib/models", () => ({ models: { selectedModel: () => "model" } }));
+vi.mock("../renderer/lib/models", () => ({ models: { selectedModel: () => "model", ready: mocks.ready } }));
 vi.mock("../renderer/lib/storage", () => ({ getItem: () => null }));
 vi.mock("../renderer/lib/pipeline/translate", () => ({ translateSettings: {} }));
 vi.mock("../renderer/lib/logger", () => ({ log: { error: vi.fn(), debug: vi.fn() } }));
@@ -48,6 +49,7 @@ class FakeImage {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.ready.mockReturnValue(true);
   vi.stubGlobal("HTMLCanvasElement", FakeCanvas);
   vi.stubGlobal("Image", FakeImage);
   vi.stubGlobal("document", { createElement: () => new FakeCanvas() });
@@ -71,6 +73,7 @@ describe("generative fill image layers", () => {
     expect(page.layers[0].id).toBe("existing");
     expect(page.layers[1]).toMatchObject({ type: "image", bbox: { x: 10, y: 15, w: 20, h: 20 }, imagePath: "masked.png", visible: true, opacity: 1, locked: true });
     expect(page.layers[1].imageCanvas).toBeInstanceOf(FakeCanvas);
+    expect(page.layers[1].kind).toBe("generative-fill");
     expect(page._selectedLayerIds).toEqual([page.layers[1].id]);
     expect(page._selectedMaskId).toBeNull();
     expect(mocks.snapshot).toHaveBeenCalledWith(page);
@@ -105,6 +108,32 @@ describe("generative fill image layers", () => {
     expect(page.layers.slice(1).every((layer) => layer.locked)).toBe(true);
     expect(new Set(page.layers.slice(1).map((layer) => layer.id)).size).toBe(2);
     expect(page.inpaintMasks).toEqual([]);
+  });
+
+  it("replaces old generative-fill layer only after regeneration succeeds", async () => {
+    const page = mocks.page!;
+    page.inpaintMasks = [{ id: "old-fill", kind: "generative-fill", bbox: { x: 10, y: 15, w: 20, h: 20 }, imagePath: "old.png", visible: true, opacity: 1, selectionShapes: [{ kind: "rect", x: 10, y: 15, w: 20, h: 20 }] }];
+    page.layers.push({ ...page.layers[0], id: "old-fill", type: "image", kind: "generative-fill" });
+    const { generativeFill } = await import("../renderer/lib/pipeline/generative-fill");
+    mocks.apiPost.mockRejectedValueOnce(new Error("failed"));
+    await generativeFill.regenerate("old-fill", "trees");
+    expect(page.layers.map((layer) => layer.id)).toContain("old-fill");
+    expect(page.inpaintMasks.map((mask) => mask.id)).toContain("old-fill");
+    mocks.apiPost.mockResolvedValueOnce({ results: [{ bbox: { x: 10, y: 15, w: 20, h: 20 }, imagePath: "generated.png" }] });
+    await generativeFill.regenerate("old-fill", "trees");
+    expect(page.layers.map((layer) => layer.id)).not.toContain("old-fill");
+    expect(page.layers.filter((layer) => layer.kind === "generative-fill")).toHaveLength(1);
+    expect(page.layers.filter((layer) => layer.id === page.inpaintMasks[0].id)).toHaveLength(1);
+    expect(page.inpaintMasks[0].kind).toBe("generative-fill");
+  });
+
+  it("rejects local generation until selected model is ready", async () => {
+    const page = mocks.page!;
+    mocks.ready.mockReturnValue(false);
+    const result = await generate(page, [{ bbox: { x: 10, y: 15, w: 20, h: 20 }, shapes: [{ kind: "rect", x: 10, y: 15, w: 20, h: 20 }] }], "trees", true);
+    expect(result).toBe(false);
+    expect(mocks.apiPost).not.toHaveBeenCalled();
+    expect(page.layers).toHaveLength(1);
   });
 
   it("leaves layers and selections unchanged when generation fails", async () => {

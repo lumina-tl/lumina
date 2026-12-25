@@ -19,11 +19,18 @@ export async function detectMcpPageCore(page: Page): Promise<DetectResult> {
   return detectPageCore(page);
 }
 
-export async function ocrPageCore(page: Page, indices: number[], modelId?: string): Promise<OcrResult[]> {
-  const selected = indices.map((index) => ({ index, detection: page.textDetections[index] })).filter((item) => item.detection);
+export async function ocrPageCore(page: Page, indices: number[], modelId?: string, onProgress?: (current: number, total: number) => void): Promise<OcrResult[]> {
+  const selected = indices.map((index) => ({ index, detection: page.textDetections[index], id: page.textDetections[index]?.id })).filter((item) => item.detection);
+  const originalDetections = selected.map(({ detection }) => ({ detection, text: detection.text, source: page.layers.find((layer) => layer.detectionId === detection.id)?.source }));
   if (!selected.length) return [];
-  const result = await window.lumina.apiPostStream<{ results?: OcrResult[]; detail?: string }>("/ocr/stream", { imagePath: page.filePath, boxes: selected.map(({ detection }) => detection.bbox), model: modelId || models.selectedModel("ocr") || "manga_ocr" });
+  const result = await window.lumina.apiPostStream<{ results?: OcrResult[]; detail?: string }>("/ocr/stream", { imagePath: page.filePath, boxes: selected.map(({ detection }) => detection.bbox), model: modelId || models.selectedModel("ocr") || "manga_ocr" }, (progress) => onProgress?.(progress.current, progress.total || selected.length));
   if (!result?.results) throw new Error(result?.detail || "OCR failed");
+  if (selected.length !== indices.length || selected.some(({ index, detection, id }) => page.textDetections[index] !== detection || page.textDetections[index]?.id !== id)) throw new Error("OCR cancelled because page regions changed during the request");
+  for (const { detection, text, source } of originalDetections) {
+    detection.text = text;
+    const layer = page.layers.find((candidate) => candidate.detectionId === detection.id);
+    if (layer) layer.source = source;
+  }
   for (const item of result.results) {
     const original = selected[item.index];
     if (!original) continue;

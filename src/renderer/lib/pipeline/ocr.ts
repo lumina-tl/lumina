@@ -26,6 +26,7 @@ export const ocr = {
     }
     // Pull latest box geometry off the stage (move/resize) before cropping.
     flushDetBboxes();
+    const expectedIds = page.textDetections.map((detection) => detection.id);
 
     state.isRunning = true;
 
@@ -46,7 +47,8 @@ export const ocr = {
         "fe",
         `ocr: start model=${model} boxes=${page.textDetections.length}`,
       );
-      const results = await ocrPageCore(page, page.textDetections.map((_d, index) => index));
+      const results = await ocrPageCore(page, page.textDetections.map((_d, index) => index), undefined, (current, total) => ui.updateToast(loadingToast, `${stepPrefix}${i18n.t("toast.ocrProgress", { current, total })}`));
+      if (page.textDetections.length !== expectedIds.length || page.textDetections.some((detection, index) => detection.id !== expectedIds[index])) throw new Error("OCR cancelled because page regions changed during the request");
       log.debug("fe", `ocr: done ${results.length} result(s)`);
       page._pipelineOcrDone = true;
       page._pipelineTranslationDone = false;
@@ -86,14 +88,6 @@ export const ocr = {
     const page = state.getActivePage();
     if (!page || !indices.length || state.isRunning) return;
     flushDetBboxes();
-    // Snapshot of which detections we're OCR-ing so a mid-flight undo/redo
-    // can't write text onto different boxes that now occupy those indices.
-    const expectedIds = indices
-      .map(function (i) {
-        return page.textDetections[i]?.id;
-      })
-      .filter(Boolean);
-
     state.isRunning = true;
     const loadingToast = ui.toast(
       i18n.t("toast.ocrProgress", { current: 0, total: indices.length }),
@@ -103,13 +97,9 @@ export const ocr = {
 
     try {
       log.debug("fe", `ocr boxes: start model=${modelId || "selected"} indices=[${indices}]`);
-      const results = await ocrPageCore(page, indices, modelId);
+      const results = await ocrPageCore(page, indices, modelId, (current, total) => ui.updateToast(loadingToast, i18n.t("toast.ocrProgress", { current, total })));
       const result = { results };
 
-      // Backend indexes results by request position — map back through the
-      // original detection indices. Skip if the boxes changed under us.
-      const intact = indices.every((detIdx, index) => page.textDetections[detIdx]?.id === expectedIds[index]);
-      if (!intact) throw new Error("OCR cancelled because page regions changed during the request");
       page._pipelineTranslationDone = false;
 
       canvas.render();

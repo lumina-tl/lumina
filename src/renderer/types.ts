@@ -210,6 +210,7 @@ export interface PageLayer {
   /** Stable link from a dialogue layer to its text detection. */
   detectionId?: string;
   type: LayerType;
+  kind?: "generative-fill";
   bbox: BBox;
   /** OCR source text (dialogue layers) */
   source?: string;
