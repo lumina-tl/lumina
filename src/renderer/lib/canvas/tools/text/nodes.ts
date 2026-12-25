@@ -66,7 +66,6 @@ export function renderLayerTextNodes(): void {
     .reverse()
     .forEach(function (lay) {
       if (!lay.visible) return;
-      if (lay.type === "text-dialogue" && !shouldRenderDialogueText(page)) return;
       let node: Konva.Group;
       if (lay.type === "image") {
         node = makeImageLayerNode(lay);
@@ -76,7 +75,7 @@ export function renderLayerTextNodes(): void {
         if (lay.type === "text-dialogue") {
           const detIdx = textIdxForLayerId(page, lay.id);
           const detection = detIdx === null ? null : page.textDetections[detIdx];
-          if (!detection?.inpainted) return;
+          if (!detection?.inpainted && !shouldRenderDialogueText(page)) return;
         }
         const text = lay.translation || lay.source || "";
         if (!text) return;

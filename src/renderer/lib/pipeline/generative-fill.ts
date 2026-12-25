@@ -445,7 +445,7 @@ export async function generateCore(page: Page, entries: Array<{ bbox: { x: numbe
     if (!readiness.cloudflare) throw new Error("Cloudflare credentials not configured");
   }
   const patches = await createPatches(page, entries, prompt, mode);
-  const layers: PageLayer[] = patches.map(({ mask, imageCanvas }) => ({ id: mask.id, type: "image", name: i18n.t("generativeFill.layerName"), kind: "generative-fill", bbox: { ...mask.bbox }, visible: true, opacity: 1, locked: true, typography: defaultTypography(), imageCanvas, imagePath: mask.imagePath }));
+  const layers: PageLayer[] = patches.map(({ mask, imageCanvas }) => ({ id: mask.id, type: "image", name: i18n.t("generativeFill.layerName"), kind: "generative-fill", selectionShapes: mask.selectionShapes, bbox: { ...mask.bbox }, visible: true, opacity: 1, locked: true, typography: defaultTypography(), imageCanvas, imagePath: mask.imagePath }));
   if (replaceOwnerId) page.layers = page.layers.filter((layer) => layer.id !== replaceOwnerId);
   page.layers.push(...layers);
   return layers;
@@ -507,8 +507,9 @@ export const generativeFill = {
   async regenerate(maskId: string, prompt: string): Promise<void> {
     const page = state.getActivePage();
     const old = page?.inpaintMasks.find((mask) => mask.id === maskId);
-    if (!page || !old || old.kind !== "generative-fill" || !old.selectionShapes?.length) return;
-    const shapes = old.selectionShapes;
+    const oldLayer = page?.layers.find((layer) => layer.id === maskId && layer.kind === "generative-fill");
+    const shapes = old?.kind === "generative-fill" ? old.selectionShapes : oldLayer?.selectionShapes;
+    if (!page || !shapes?.length || (!old && !oldLayer)) return;
     const bbox = shapes.reduce((combined, shape) => {
       const bounds = shapeBounds(shape);
       const x = Math.min(combined.x, bounds.x);
@@ -529,17 +530,20 @@ export const generativeFill = {
       const patches = await createPatches(page, [{ bbox, shapes }], prompt, mode);
       const replacement = patches[0]?.mask;
       if (!replacement) throw new Error(i18n.t("generativeFill.failed"));
-      const layerIndex = page.layers.findIndex((layer) => layer.id === maskId);
-      const oldLayer = layerIndex >= 0 ? page.layers[layerIndex] : undefined;
-      const replacementLayer: PageLayer = {
-        id: replacement.id, type: "image", kind: "generative-fill", name: oldLayer?.name ?? i18n.t("generativeFill.layerName"),
-        bbox: { ...replacement.bbox }, visible: true, opacity: 1, locked: true,
-        typography: defaultTypography(), imageCanvas: patches[0].imageCanvas, imagePath: replacement.imagePath,
-      };
-      const replacementMask: InpaintMask = { ...replacement };
-      page.inpaintMasks = page.inpaintMasks.map((mask) => mask.id === maskId ? replacementMask : mask);
-      if (layerIndex >= 0) page.layers.splice(layerIndex, 1, replacementLayer);
-      else page.layers.push(replacementLayer);
+      const sourceMask = page.inpaintMasks.some((mask) => mask.id === maskId && mask.kind === "generative-fill");
+      if (sourceMask) {
+        page.inpaintMasks = page.inpaintMasks.map((mask) => mask.id === maskId ? { ...replacement } : mask);
+        page.layers = page.layers.filter((layer) => layer.id !== maskId);
+      } else {
+        const layerIndex = page.layers.findIndex((layer) => layer.id === maskId);
+        if (layerIndex < 0) throw new Error("Generative fill source not found");
+        const oldLayer = page.layers[layerIndex];
+        page.layers.splice(layerIndex, 1, {
+          id: replacement.id, type: "image", kind: "generative-fill", selectionShapes: replacement.selectionShapes, name: oldLayer.name ?? i18n.t("generativeFill.layerName"),
+          bbox: { ...replacement.bbox }, visible: true, opacity: 1, locked: true,
+          typography: defaultTypography(), imageCanvas: patches[0].imageCanvas, imagePath: replacement.imagePath,
+        });
+      }
       page._selectedLayerId = replacement.id;
       invalidateComposite(page.fileName);
       canvas.render();

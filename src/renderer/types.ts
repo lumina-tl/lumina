@@ -211,6 +211,10 @@ export interface PageLayer {
   detectionId?: string;
   type: LayerType;
   kind?: "generative-fill";
+  selectionShapes?: Array<
+    | { kind: "rect"; x: number; y: number; w: number; h: number }
+    | { kind: "polygon"; points: Array<{ x: number; y: number }> }
+  >;
   bbox: BBox;
   /** OCR source text (dialogue layers) */
   source?: string;

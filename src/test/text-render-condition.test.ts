@@ -10,9 +10,24 @@ describe("dialogue text render condition", () => {
     expect(shouldRenderDialogueText(page([{ id: "ordinary", }]))).toBe(false);
   });
 
+  it("keeps per-region visibility for ordinary inpaint while fill overrides it", () => {
+    const ordinary = page([], [{ id: "inpaint", kind: "inpaint" }]);
+    expect(shouldRenderDialogueText(ordinary, false)).toBe(false);
+    expect(shouldRenderDialogueText(ordinary, true)).toBe(true);
+    const fill = page([], [{ id: "fill", kind: "generative-fill" }]);
+    expect(shouldRenderDialogueText(fill, false)).toBe(true);
+  });
+
+  it("keeps ordinary inpaint page behavior per detection", () => {
+    const ordinary = page([], [{ id: "inpaint", kind: "inpaint" }]);
+    expect(shouldRenderDialogueText(ordinary)).toBe(true);
+    expect(shouldRenderDialogueText(ordinary, false)).toBe(false);
+    expect(shouldRenderDialogueText(ordinary, true)).toBe(true);
+  });
+
   it("keeps legacy fill layers and inpaint masks recognized", () => {
     expect(shouldRenderDialogueText(page([{ id: "generative-fill-old-id" }]))).toBe(true);
     expect(shouldRenderDialogueText(page([{ id: "changed-name", kind: "generative-fill" }]))).toBe(true);
-    expect(shouldRenderDialogueText(page([], [{ id: "inpaint" }]))).toBe(true);
+    expect(shouldRenderDialogueText(page([], [{ id: "inpaint", kind: "inpaint" }]))).toBe(true);
   });
 });

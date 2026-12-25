@@ -342,7 +342,7 @@ function buildPageLayers(
       }
       continue;
     }
-    if (lay.type === "text-dialogue" && !shouldRenderDialogueText(page))
+    if (lay.type === "text-dialogue" && !shouldRenderDialogueText(page, page.textDetections.find((detection) => detection.id === lay.detectionId)?.inpainted))
       continue;
     const text = lay.translation || lay.source || "";
     if (!text) continue;

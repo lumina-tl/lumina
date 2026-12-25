@@ -230,7 +230,7 @@ export async function renderPageToCanvas(
         continue;
       }
       // Dialogue text only renders after inpainting — same rule as the editor.
-      if (lay.type === "text-dialogue" && !shouldRenderDialogueText(page)) {
+      if (lay.type === "text-dialogue" && !shouldRenderDialogueText(page, page.textDetections.find((detection) => detection.id === lay.detectionId)?.inpainted)) {
         continue;
       }
       const text = lay.translation || lay.source || "";

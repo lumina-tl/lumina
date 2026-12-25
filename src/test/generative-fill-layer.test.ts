@@ -113,18 +113,29 @@ describe("generative fill image layers", () => {
   it("replaces old generative-fill layer only after regeneration succeeds", async () => {
     const page = mocks.page!;
     page.inpaintMasks = [{ id: "old-fill", kind: "generative-fill", bbox: { x: 10, y: 15, w: 20, h: 20 }, imagePath: "old.png", visible: true, opacity: 1, selectionShapes: [{ kind: "rect", x: 10, y: 15, w: 20, h: 20 }] }];
-    page.layers.push({ ...page.layers[0], id: "old-fill", type: "image", kind: "generative-fill" });
     const { generativeFill } = await import("../renderer/lib/pipeline/generative-fill");
     mocks.apiPost.mockRejectedValueOnce(new Error("failed"));
     await generativeFill.regenerate("old-fill", "trees");
-    expect(page.layers.map((layer) => layer.id)).toContain("old-fill");
+    expect(page.layers.map((layer) => layer.id)).not.toContain("old-fill");
     expect(page.inpaintMasks.map((mask) => mask.id)).toContain("old-fill");
     mocks.apiPost.mockResolvedValueOnce({ results: [{ bbox: { x: 10, y: 15, w: 20, h: 20 }, imagePath: "generated.png" }] });
     await generativeFill.regenerate("old-fill", "trees");
-    expect(page.layers.map((layer) => layer.id)).not.toContain("old-fill");
-    expect(page.layers.filter((layer) => layer.kind === "generative-fill")).toHaveLength(1);
-    expect(page.layers.filter((layer) => layer.id === page.inpaintMasks[0].id)).toHaveLength(1);
-    expect(page.inpaintMasks[0].kind).toBe("generative-fill");
+    expect(page.layers).toHaveLength(1);
+    expect(page.inpaintMasks).toHaveLength(1);
+    expect(page.layers[0].id).toBe("existing");
+    expect(page.inpaintMasks[0].id).not.toBe("old-fill");
+    expect(page.layers.some((layer) => layer.id === page.inpaintMasks[0].id)).toBe(false);
+  });
+
+  it("replaces image-layer source without adding a mask", async () => {
+    const page = mocks.page!;
+    const oldLayer = { ...page.layers[0], id: "old-layer", kind: "generative-fill" as const, selectionShapes: [{ kind: "rect" as const, x: 10, y: 15, w: 20, h: 20 }] };
+    page.layers = [{ ...oldLayer }];
+    const { generativeFill } = await import("../renderer/lib/pipeline/generative-fill");
+    await generativeFill.regenerate("old-layer", "trees");
+    expect(page.layers).toHaveLength(1);
+    expect(page.layers[0].id).not.toBe("old-layer");
+    expect(page.inpaintMasks).toHaveLength(0);
   });
 
   it("rejects local generation until selected model is ready", async () => {
