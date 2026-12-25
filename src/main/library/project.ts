@@ -71,6 +71,7 @@ async function handleSave(
       textDetections: p.textDetections,
       showDetBoxes: p.showDetBoxes,
       layers,
+      agent: p.agent,
       _pipelineDetectionDone: p._pipelineDetectionDone,
       _pipelineOcrDone: p._pipelineOcrDone,
       _pipelineTranslationDone: p._pipelineTranslationDone,
@@ -93,6 +94,7 @@ async function handleSave(
         visible: m.visible,
         opacity: m.opacity,
         imageEntry: `patches/${String(i).padStart(3, "0")}-${String(j).padStart(3, "0")}.png`,
+        ownerId: m.ownerId,
       })),
       cleanupMask: p.cleanupMask
         ? {
@@ -205,6 +207,7 @@ async function handleOpen(
         sourceType?: string;
         kind?: ProjectPageData["inpaintMasks"][number]["kind"];
         prompt?: string;
+        ownerId?: string;
         selectionShapes?: ProjectPageData["inpaintMasks"][number]["selectionShapes"];
         visible: boolean;
         opacity: number;
@@ -251,6 +254,7 @@ async function handleOpen(
       }),
       inpaintMasks: (inpaintMasks || []).map((m) => ({
         id: m.id,
+        ownerId: m.ownerId,
         bbox: m.bbox,
         sourceBox: m.sourceBox,
         sourceType: m.sourceType,

@@ -15,6 +15,7 @@ function on<T>(channel: string, cb: (msg: T) => void): () => void {
 
 const api: LuminaAPI = {
   getMcpClientConfigs: () => invoke(IPC.mcpClientConfigs),
+  getMcpReadiness: (provider) => invoke(IPC.mcpReadiness, provider),
   setMcpEnabled: (enabled) => invoke(IPC.mcpSetEnabled, enabled),
   onMcpRequest: (cb) => on(IPC.mcpRequest, cb),
   respondMcp: (id, result) => invoke(IPC.mcpRespond, { id, result }),

@@ -34,10 +34,18 @@ function requestApp(method: string, args: unknown): Promise<unknown> {
 
 export function createServer(): McpServer {
   const server = new McpServer({ name: "lumina", version: "0.8.0" });
+  server.registerTool("translate_regions", {
+    description: "Translate regions with source text on a page using Lumina's configured translation provider.",
+    inputSchema: z.object({ page_id: z.string().min(1) }),
+  }, async (args) => { try { return { content: [{ type: "text", text: JSON.stringify(await requestApp("translate_regions", args)) }] }; } catch (error) { return { content: [{ type: "text", text: error instanceof Error ? error.message : String(error) }], isError: true }; } });
   server.registerTool("get_capabilities", {
     description: "Read Lumina and model readiness. Works without an active chapter; returns an error when Lumina is closed or MCP is disabled.",
     inputSchema: z.object({}),
   }, async () => { try { return { content: [{ type: "text", text: JSON.stringify(await requestApp("get_capabilities", {})) }] }; } catch (error) { return { content: [{ type: "text", text: error instanceof Error ? error.message : String(error) }], isError: true }; } });
+  server.registerTool("detect_page", {
+    description: "Run detection on empty page; refuses pages with existing regions or text layers.",
+    inputSchema: z.object({ page_id: z.string().min(1) }),
+  }, async (args) => { try { return { content: [{ type: "text", text: JSON.stringify(await requestApp("detect_page", args)) }] }; } catch (error) { return { content: [{ type: "text", text: error instanceof Error ? error.message : String(error) }], isError: true }; } });
   server.registerTool("get_chapter_status", {
     description: "Read pages and processing status of the open chapter. Requires Lumina running with MCP enabled.",
     inputSchema: z.object({}),

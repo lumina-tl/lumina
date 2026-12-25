@@ -294,10 +294,12 @@ function buildPayload(
           kind: m.kind,
           prompt: m.prompt,
           selectionShapes: m.selectionShapes,
+          ownerId: m.ownerId,
           imagePath: m.imagePath,
           visible: m.visible,
           opacity: m.opacity,
         })),
+        agent: p.agent,
         _pipelineDetectionDone: p._pipelineDetectionDone,
         _pipelineOcrDone: p._pipelineOcrDone,
         _pipelineTranslationDone: p._pipelineTranslationDone,
@@ -530,6 +532,7 @@ export const project = {
           return l;
         }),
         inpaintMasks: pd.inpaintMasks.map((m) => ({ ...m })),
+        agent: pd.agent,
         _pipelineDetectionDone: detectionDone,
         _pipelineOcrDone:
           pd._pipelineOcrDone ??

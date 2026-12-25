@@ -12,6 +12,7 @@ export const IPC = {
   discordStatus: "discord-status",
   mcpSetEnabled: "mcp-set-enabled",
   mcpClientConfigs: "mcp-client-configs",
+  mcpReadiness: "mcp-readiness",
   mcpRequest: "mcp-request",
   mcpRespond: "mcp-respond",
 

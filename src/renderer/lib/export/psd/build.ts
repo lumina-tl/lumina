@@ -1,6 +1,7 @@
 /** Compose PSD document from a Lumina Page. */
 import type { Psd, Layer } from "ag-psd";
 import type { Page } from "../../../types";
+import { shouldRenderDialogueText } from "../text-render-condition";
 import { ensureCleanupCanvas } from "../../canvas/tools/paint/shared";
 import {
   ensureMaskImages,
@@ -341,7 +342,7 @@ function buildPageLayers(
       }
       continue;
     }
-    if (lay.type === "text-dialogue" && page.inpaintMasks.length === 0)
+    if (lay.type === "text-dialogue" && !shouldRenderDialogueText(page))
       continue;
     const text = lay.translation || lay.source || "";
     if (!text) continue;

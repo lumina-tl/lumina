@@ -37,7 +37,6 @@ function applyDetectionResult(page: Page, result: DetectResult): void {
   page._pipelineTranslationDone = false;
   page._pipelineInpaintDone = false;
 
-  // Drop stale dialogue layers before rebuilding them for the new detections.
   page.layers = page.layers.filter((layer) => layer.type !== "text-dialogue");
   ensureDialogueLayers(page);
   page._selectedLayerId = null;
@@ -78,13 +77,8 @@ export const detection = {
     try {
       const model = models.selectedModel("detect") || "rtdetr";
       log.debug("fe", `detect: start model=${model} page=${page.fileName}`);
-      const result = await window.lumina.apiPost<DetectResult>("/detect", {
-        imagePath: page.filePath,
-        model,
-      });
-      if (!result || result.error)
-        throw new Error(result?.detail || "Detection failed");
-
+      const result = await window.lumina.apiPost<DetectResult>("/detect", { imagePath: page.filePath, model });
+      if (!result || result.error) throw new Error(result?.detail || "Detection failed");
       applyDetectionResult(page, result);
       log.debug("fe", `detect: done texts=${page.textDetections.length}`);
 

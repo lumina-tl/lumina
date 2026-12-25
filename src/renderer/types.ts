@@ -258,6 +258,7 @@ export interface InpaintMask {
   sourceType?: string;
   kind?: "inpaint" | "generative-fill";
   prompt?: string;
+  ownerId?: string;
   selectionShapes?: Array<
     | { kind: "rect"; x: number; y: number; w: number; h: number }
     | { kind: "polygon"; points: Array<{ x: number; y: number }> }
@@ -296,6 +297,7 @@ export interface Page {
   image: HTMLImageElement | null;
   /** Small strip thumbnail (data URL), generated once on first decode. */
   _thumbnail?: string;
+  agent?: { status?: "done" | "needs_review" | "failed"; notes: Array<{ regionId?: string; message: string }> };
   naturalWidth: number;
   naturalHeight: number;
   textDetections: TextDetection[];

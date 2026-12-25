@@ -47,6 +47,7 @@ export interface LuminaAPI {
   writeLayerClipboard(text: string): Promise<void>;
   readClipboard(): Promise<ClipboardPayload>;
   getMcpClientConfigs(): Promise<{ command: string; bridge: string; connection: string }>;
+  getMcpReadiness(provider: "custom" | "openrouter" | "grok" | "gemini"): Promise<{ cloudflare: boolean; translation: boolean }>;
   setMcpEnabled(enabled: boolean): Promise<{ enabled: boolean; address?: string }>;
   onMcpRequest(cb: (request: { id: string; method: string; args: unknown }) => void): () => void;
   respondMcp(id: string, result: unknown): Promise<void>;

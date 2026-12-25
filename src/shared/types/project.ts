@@ -6,6 +6,7 @@ export interface ProjectMaskData {
   sourceType?: string;
   kind?: "inpaint" | "generative-fill";
   prompt?: string;
+  ownerId?: string;
   selectionShapes?: Array<
     | { kind: "rect"; x: number; y: number; w: number; h: number }
     | { kind: "polygon"; points: Array<{ x: number; y: number }> }
@@ -25,6 +26,7 @@ export interface ProjectPageData {
   showDetBoxes?: boolean;
   layers: unknown[];
   inpaintMasks: ProjectMaskData[];
+  agent?: { status?: "done" | "needs_review" | "failed"; notes: Array<{ regionId?: string; message: string }> };
   _pipelineDetectionDone?: boolean;
   _pipelineOcrDone?: boolean;
   _pipelineTranslationDone?: boolean;

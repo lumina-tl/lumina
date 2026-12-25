@@ -5,6 +5,7 @@ import net from "node:net";
 import path from "node:path";
 import * as z from "zod/v4";
 import { IPC } from "../../shared/bridge";
+import { getSecret } from "../system/secrets";
 
 const MAX_MESSAGE = 1024 * 1024;
 let server: net.Server | null = null;
@@ -27,6 +28,10 @@ function emitRequest(window: BrowserWindow, method: string, args: unknown): Prom
 }
 
 export function registerMcpHandlers(window: BrowserWindow): void {
+  ipcMain.handle(IPC.mcpReadiness, (_event, provider: string) => ({
+    cloudflare: !!getSecret("generative-fill.cloudflare.account-id") && !!getSecret("generative-fill.cloudflare.api-token"),
+    translation: !!getSecret(({ custom: "llmApiKey", openrouter: "openrouterApiKey", grok: "grokApiKey", gemini: "geminiApiKey" } as const)[provider as "custom" | "openrouter" | "grok" | "gemini"]),
+  }));
   ipcMain.handle(IPC.mcpClientConfigs, () => {
     const bridge = path.join(path.dirname(connectionPath()), "bridge.mjs");
     const command = process.env.APPIMAGE || process.execPath;

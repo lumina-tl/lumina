@@ -16,6 +16,7 @@ from . import postprocess as pp
 from . import preprocess as prep
 from ..mask_utils import (
     build_solid_fill_patch,
+    has_mask_pixels_in_box,
     vary_inpaint_mask,
 )
 
@@ -114,8 +115,8 @@ class LamaMangaModel(BaseInpaintModel):
             )
             if page_mask is not None:
                 mask = page_mask[y0:y1, x0:x1].copy()
-                # Model missed this box (no mask pixels) -> heuristic fallback
-                if cv.countNonZero(mask) < max(1, mask.size // 100):
+                # Judge segmentation coverage inside target, not neighbouring text in padded context.
+                if not has_mask_pixels_in_box(mask, box_rect):
                     log.debug(
                         f"Empty model mask for box {i}, using heuristic mask"
                     )

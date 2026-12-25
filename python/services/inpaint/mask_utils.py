@@ -5,6 +5,11 @@ import cv2 as cv
 import numpy as np
 
 
+def has_mask_pixels_in_box(mask: np.ndarray, box_rect: tuple[int, int, int, int]) -> bool:
+    bx0, by0, bx1, by1 = box_rect
+    target = mask[max(0, by0):min(mask.shape[0], by1), max(0, bx0):min(mask.shape[1], bx1)]
+    return target.size > 0 and cv.countNonZero(target) >= max(1, target.size // 100)
+
 def vary_inpaint_mask(mask: np.ndarray, variant: int) -> np.ndarray:
     """Make up to six retry inputs distinct with subtle mask adjustments."""
     kernel = cv.getStructuringElement(cv.MORPH_ELLIPSE, (3, 3))

@@ -6,14 +6,9 @@ import { history } from "../history";
 import { canvas } from "../canvas/index";
 import { sidebar } from "../sidebar";
 import { models } from "../models";
-import { normalizeAutoText } from "./text-norm";
 import { flushDetBboxes } from "../canvas/detection/groups";
-import {
-  alignDialogueLayerToDet,
-  ensureDialogueLayerForTextIdx,
-} from "../canvas/detection/selection";
-import type { OcrResult } from "../../types";
 import { log } from "../logger";
+import { ocrPageCore } from "./mcp-cores";
 
 export interface PipelineStepInfo {
   current: number;
@@ -51,37 +46,8 @@ export const ocr = {
         "fe",
         `ocr: start model=${model} boxes=${page.textDetections.length}`,
       );
-      const result = await window.lumina.apiPostStream<{
-        results?: OcrResult[];
-        detail?: string;
-      }>(
-        "/ocr/stream",
-        {
-          imagePath: page.filePath,
-          boxes: page.textDetections.map((d) => d.bbox),
-          model,
-        },
-        (p) => {
-          ui.updateToast(
-            loadingToast,
-            `${stepPrefix}${i18n.t("toast.ocrProgress", { current: p.current, total: p.total })}`,
-          );
-        },
-      );
-      if (!result || !result.results)
-        throw new Error(result?.detail || "OCR failed");
-
-      log.debug("fe", `ocr: done ${(result.results || []).length} result(s)`);
-      (result.results || []).forEach(function (r) {
-        const text = normalizeAutoText(r.text || "");
-        const det = page.textDetections[r.index];
-        if (det) det.text = text;
-        const layer = ensureDialogueLayerForTextIdx(page, r.index);
-        if (layer) {
-          layer.source = text;
-          alignDialogueLayerToDet(page, r.index);
-        }
-      });
+      const results = await ocrPageCore(page, page.textDetections.map((_d, index) => index));
+      log.debug("fe", `ocr: done ${results.length} result(s)`);
       page._pipelineOcrDone = true;
       page._pipelineTranslationDone = false;
 
@@ -89,10 +55,10 @@ export const ocr = {
       // disappear once inpainting produces masks.
       canvas.render();
       sidebar.render();
-      history.snapshot();
+      history.snapshotPage(page);
       ui.dismissToast(loadingToast);
       ui.toast(
-        i18n.t("toast.ocrDone", { count: (result.results || []).length }),
+        i18n.t("toast.ocrDone", { count: results.length }),
         "success",
         3000,
       );
@@ -120,16 +86,6 @@ export const ocr = {
     const page = state.getActivePage();
     if (!page || !indices.length || state.isRunning) return;
     flushDetBboxes();
-    const boxes = indices
-      .map(function (i) {
-        return page.textDetections[i];
-      })
-      .filter(Boolean)
-      .map(function (d) {
-        return d.bbox;
-      });
-    if (!boxes.length) return;
-
     // Snapshot of which detections we're OCR-ing so a mid-flight undo/redo
     // can't write text onto different boxes that now occupy those indices.
     const expectedIds = indices
@@ -140,60 +96,26 @@ export const ocr = {
 
     state.isRunning = true;
     const loadingToast = ui.toast(
-      i18n.t("toast.ocrProgress", { current: 0, total: boxes.length }),
+      i18n.t("toast.ocrProgress", { current: 0, total: indices.length }),
       "running",
       0,
     );
 
     try {
-      const model = modelId || models.selectedModel("ocr") || "manga_ocr";
-      log.debug("fe", `ocr boxes: start model=${model} indices=[${indices}]`);
-      const result = await window.lumina.apiPostStream<{
-        results?: OcrResult[];
-        detail?: string;
-      }>(
-        "/ocr/stream",
-        {
-          imagePath: page.filePath,
-          boxes: boxes,
-          model,
-        },
-        (p) => {
-          ui.updateToast(
-            loadingToast,
-            i18n.t("toast.ocrProgress", { current: p.current, total: p.total }),
-          );
-        },
-      );
-      if (!result || !result.results)
-        throw new Error(result?.detail || "OCR failed");
+      log.debug("fe", `ocr boxes: start model=${modelId || "selected"} indices=[${indices}]`);
+      const results = await ocrPageCore(page, indices, modelId);
+      const result = { results };
 
       // Backend indexes results by request position — map back through the
       // original detection indices. Skip if the boxes changed under us.
-      let intact = true;
-      (result.results || []).forEach(function (r, k) {
-        if (!intact) return;
-        const k2 = typeof r.index === "number" ? r.index : k;
-        const detIdx = indices[k2];
-        const det = page.textDetections[detIdx];
-        if (!det || det.id !== expectedIds[k2]) {
-          intact = false;
-          return;
-        }
-        const text = normalizeAutoText(r.text || "");
-        det.text = text;
-        const layer = ensureDialogueLayerForTextIdx(page, detIdx);
-        if (layer) {
-          layer.source = text;
-          alignDialogueLayerToDet(page, detIdx);
-        }
-      });
+      const intact = indices.every((detIdx, index) => page.textDetections[detIdx]?.id === expectedIds[index]);
+      if (!intact) throw new Error("OCR cancelled because page regions changed during the request");
       page._pipelineTranslationDone = false;
 
       canvas.render();
       sidebar.render();
       // Standalone edit — its own undo step restores the previous text.
-      history.snapshot();
+      history.snapshotPage(page);
       ui.dismissToast(loadingToast);
       ui.toast(
         i18n.t("toast.ocrDone", { count: (result.results || []).length }),

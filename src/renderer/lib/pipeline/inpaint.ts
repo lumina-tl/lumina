@@ -62,7 +62,7 @@ async function resolveCompositeImagePath(page: Page): Promise<string> {
   return saved.path;
 }
 
-async function createMasks(
+export async function inpaintPageCore(
   page: Page,
   model: string,
   boxes: Array<BBox & { type?: string }> = page.textDetections.map((d) => ({
@@ -186,7 +186,7 @@ export const inpaint = {
         "fe",
         `inpaint: start model=${model} boxes=${page.textDetections.length}`,
       );
-      const masks = await createMasks(page, model, undefined, (p) => {
+      const masks = await inpaintPageCore(page, model, undefined, (p) => {
         ui.updateToast(
           loadingToast,
           `${stepPrefix}${i18n.t("toast.inpaintProgress", { current: p.current, total: p.total })}`,
@@ -250,7 +250,7 @@ export const inpaint = {
     try {
       const model = models.selectedModel("inpaint") || "lama_manga";
       const imagePath = await resolveCompositeImagePath(page);
-      const masks = await createMasks(
+      const masks = await inpaintPageCore(
         page,
         model,
         validBoxes,
@@ -262,9 +262,12 @@ export const inpaint = {
         },
         { imagePath, maskPath: null },
       );
-      page.inpaintMasks.push(...masks);
-      if (masks.length)
-        page._selectedMaskId = masks[masks.length - 1].id;
+      const ownerId = detectionIds[0];
+      if (ownerId) page.inpaintMasks = page.inpaintMasks.filter((mask) => mask.ownerId !== ownerId);
+      const ownedMasks = masks.map((mask) => ({ ...mask, ownerId }));
+      page.inpaintMasks.push(...ownedMasks);
+      if (ownedMasks.length)
+        page._selectedMaskId = ownedMasks[ownedMasks.length - 1].id;
       if (masks.length && detectionIds.length) {
         const completedIds = new Set(
           masks.flatMap((mask) => {
@@ -291,7 +294,7 @@ export const inpaint = {
       canvas.updateBoxToggle();
       canvas.render();
       sidebar.render();
-      history.snapshot();
+      history.snapshotPage(page);
       ui.dismissToast(loadingToast);
       ui.toast(
         i18n.t("toast.inpaintDone", { count: masks.length }),
@@ -351,7 +354,7 @@ export const inpaint = {
     let toastVisible = true;
     try {
       for (let variant = 0; variant < variantCount; variant++) {
-        const generated = await createMasks(
+        const generated = await inpaintPageCore(
           page,
           model,
           [{ ...sourceBox, type: sourceType }],

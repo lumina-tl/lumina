@@ -393,6 +393,7 @@ async function createPatches(
   page: Page,
   entries: Array<{ bbox: { x: number; y: number; w: number; h: number }; shapes: SelectionShape[] }>,
   prompt: string,
+  mode: "local" | "cloudflare",
 ): Promise<GeneratedPatch[]> {
   const imagePath = await compositeImagePath(page);
   const requestedBoxes = entries.map(({ bbox }) => ({
@@ -410,10 +411,7 @@ async function createPatches(
       boxes: requestedBoxes,
       prompt,
       model: models.selectedModel("generative_fill") || "flux_2_klein_4b",
-      cloud:
-        storage.getItem("generative-fill-mode") === "cloudflare"
-          ? { mode: "cloud", provider: "cloudflare" }
-          : null,
+      cloud: mode === "cloudflare" ? { mode: "cloud", provider: "cloudflare" } : null,
     },
   );
   if (!result || !Array.isArray(result.results) || result.results.length !== entries.length)
@@ -440,26 +438,27 @@ async function createPatches(
   }));
 }
 
+export async function generateCore(page: Page, entries: Array<{ bbox: { x: number; y: number; w: number; h: number }; shapes: SelectionShape[] }>, prompt: string, mode: "local" | "cloudflare", replaceOwnerId?: string): Promise<PageLayer[]> {
+  if (mode === "local" && !models.selectedModel("generative_fill")) throw new Error("Local generative fill model not ready");
+  if (mode === "cloudflare") {
+    const readiness = await window.lumina.getMcpReadiness("gemini");
+    if (!readiness.cloudflare) throw new Error("Cloudflare credentials not configured");
+  }
+  const patches = await createPatches(page, entries, prompt, mode);
+  const layers: PageLayer[] = patches.map(({ mask, imageCanvas }) => ({ id: mask.id, type: "image", name: i18n.t("generativeFill.layerName"), bbox: { ...mask.bbox }, visible: true, opacity: 1, locked: true, typography: defaultTypography(), imageCanvas, imagePath: mask.imagePath }));
+  if (replaceOwnerId) page.layers = page.layers.filter((layer) => layer.id !== replaceOwnerId);
+  page.layers.push(...layers);
+  return layers;
+}
+
 export async function generate(page: Page, entries: Array<{ bbox: { x: number; y: number; w: number; h: number }; shapes: SelectionShape[] }>, prompt: string, clearSelection: boolean): Promise<boolean> {
   if (running || state.isRunning || !entries.length) return false;
   running = true;
   state.isRunning = true;
   const toast = ui.toast(i18n.t("generativeFill.running"), "running", 0);
   try {
-    const patches = await createPatches(page, entries, prompt);
-    const layers: PageLayer[] = patches.map(({ mask, imageCanvas }) => ({
-      id: mask.id,
-      type: "image",
-      name: i18n.t("generativeFill.layerName"),
-      bbox: { ...mask.bbox },
-      visible: true,
-      opacity: 1,
-      locked: true,
-      typography: defaultTypography(),
-      imageCanvas,
-      imagePath: mask.imagePath,
-    }));
-    page.layers.push(...layers);
+    const mode = storage.getItem("generative-fill-mode") === "cloudflare" ? "cloudflare" : "local";
+    const layers = await generateCore(page, entries, prompt, mode);
     page._selectedMaskId = null;
     page._selectedFromDetection = false;
     page._selectedFromSidebar = false;
@@ -526,11 +525,12 @@ export const generativeFill = {
     state.isRunning = true;
     const toast = ui.toast(i18n.t("generativeFill.running"), "running", 0);
     try {
-      const [{ mask: replacement }] = await createPatches(page, [{ bbox, shapes }], prompt);
-      const index = page.inpaintMasks.findIndex((mask) => mask.id === maskId);
-      if (index < 0) return;
-      page.inpaintMasks.splice(index, 1, replacement);
-      page._selectedMaskId = replacement.id;
+      const mode = storage.getItem("generative-fill-mode") === "cloudflare" ? "cloudflare" : "local";
+      const patches = await createPatches(page, [{ bbox, shapes }], prompt, mode);
+      const replacement = patches[0]?.mask;
+      if (!replacement) throw new Error(i18n.t("generativeFill.failed"));
+      page.inpaintMasks = page.inpaintMasks.filter((mask) => mask.id !== maskId);
+      page._selectedLayerId = replacement.id;
       invalidateComposite(page.fileName);
       canvas.render();
       sidebar.render();

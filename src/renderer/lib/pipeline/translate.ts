@@ -9,15 +9,12 @@ import { ui } from "../ui";
 import { history } from "../history";
 import { canvas } from "../canvas/index";
 import { sidebar } from "../sidebar";
+import { textIdxForLayerId } from "../canvas/detection/selection";
 import { normalizeAutoText } from "./text-norm";
-import {
-  ensureDialogueLayerForTextIdx,
-  textIdxForLayerId,
-} from "../canvas/detection/selection";
 import { reflowVerticalLayerBbox } from "../canvas/tools/text/vertical-reflow";
-import type { TextDetection } from "../../types";
 import { log } from "../logger";
 import type { PipelineStepInfo } from "./ocr";
+import { translatePageCore } from "./mcp-cores";
 
 const STORAGE_KEY = "lumina-translate";
 
@@ -167,110 +164,24 @@ export const translate = {
     );
 
     try {
-      // Full config incl. api keys from the encrypted vault
       const config = await translateSettings.loadWithSecrets();
-      log.debug(
-        "fe",
-        `translate: start provider=${config.provider} texts=${withText.length} lang=${config.targetLang}`,
-      );
-      const result = await window.lumina.apiPost<{
-        results?: Array<{ index: number; text: string }>;
-        detail?: string;
-      }>("/translate", {
-        texts: withText.map(function (d) {
-          return d.text;
-        }),
-        // Full continuity context per segment: preceding dialogue from the
-        // previous page (if any) plus ALL preceding lines on the current page
-        // in reading order (already-translated where available), so the model
-        // can complete truncated OCR text and keep names/terms consistent.
-        previousLines: (function () {
-          const ctx: string[] = [];
-          const acc: string[] = [];
-
-          // Multi-page continuity: include last 3-5 lines from previous page
-          if (state.activePageIdx !== null && state.activePageIdx > 0) {
-            const prevPage = state.pages[state.activePageIdx - 1];
-            if (prevPage) {
-              const prevDialogue: string[] = [];
-              const candidateLayers = (prevPage.layers || []).filter(
-                (l) =>
-                  (l.type === "text-dialogue" || l.type === "text-free") &&
-                  (l.translation || l.source || "").trim().length > 0,
-              );
-              const slice = candidateLayers.slice(-5);
-              for (const l of slice) {
-                const t = (l.translation || l.source || "").trim();
-                if (t) prevDialogue.push(t);
-              }
-              if (!prevDialogue.length && prevPage.textDetections) {
-                const sliceDet = prevPage.textDetections
-                  .filter(
-                    (d) => (d.translated || d.text || "").trim().length > 0,
-                  )
-                  .slice(-5);
-                for (const d of sliceDet) {
-                  const t = (d.translated || d.text || "").trim();
-                  if (t) prevDialogue.push(t);
-                }
-              }
-              if (prevDialogue.length > 0) {
-                acc.push(`[Previous page: ${prevDialogue.join(" / ")}]`);
-              }
+      const previousPageLines: string[] = [];
+      if (state.activePageIdx !== null && state.activePageIdx > 0) {
+        const prevPage = state.pages[state.activePageIdx - 1];
+        if (prevPage) {
+          const previousLayers = (prevPage.layers || []).filter((layer) =>
+            (layer.type === "text-dialogue" || layer.type === "text-free") && (layer.translation || layer.source || "").trim().length > 0,
+          );
+          for (const layer of previousLayers.slice(-5)) previousPageLines.push((layer.translation || layer.source || "").trim());
+          if (!previousPageLines.length) {
+            for (const detection of (prevPage.textDetections || []).filter((item) => (item.translated || item.text || "").trim()).slice(-5)) {
+              previousPageLines.push((detection.translated || detection.text || "").trim());
             }
           }
-
-          withText.forEach(function (d) {
-            ctx.push(acc.join(" / "));
-            acc.push(d.translated || d.text || "");
-          });
-          return ctx;
-        })(),
-        // Segment type (dialogue vs narration) so the model can match register
-        types: withText.map(function (d) {
-          return d.type || "";
-        }),
-        config: config,
-      });
-      if (!result || !result.results)
-        throw new Error(result?.detail || "Translation failed");
-      if (
-        !result.results.length ||
-        result.results.length !== withText.length ||
-        result.results.some((item) => !item.text?.trim()) ||
-        withText.some(
-          (_, index) => !result.results?.some((item) => item.index === index),
-        )
-      ) {
-        throw new Error(
-          "The translation provider returned empty text. Check the selected model and API settings.",
-        );
-      }
-
-      log.debug(
-        "fe",
-        `translate: done ${(result.results || []).length} result(s)`,
-      );
-
-      // Map back via identity of filtered items
-      withText.forEach(function (det: TextDetection, i: number) {
-        const r = (result.results || []).find(function (x) {
-          return x.index === i;
-        });
-        if (!r) return;
-        // Fall back to the source text when the model skipped the index, so
-        // no text silently disappears from the page.
-        det.translated = normalizeAutoText(r.text || "") || det.text || "";
-        // Mirror into the unified layer model
-        const detIdx = page.textDetections.indexOf(det);
-        const layer = ensureDialogueLayerForTextIdx(page, detIdx);
-        if (layer) {
-          layer.translation = det.translated;
-          reflowVerticalLayerBbox(layer, page);
         }
-      });
-      page._pipelineTranslationDone = true;
-
+      }
+      const translated = await translatePageCore(page, config, previousPageLines);
+      log.debug("fe", `translate: done ${translated.length} result(s)`);
       if (state.getActivePage() === page) {
         canvas.render();
         sidebar.render();
@@ -278,7 +189,7 @@ export const translate = {
       history.snapshotPage(page);
       ui.dismissToast(loadingToast);
       ui.toast(
-        i18n.t("toast.trDone", { count: (result.results || []).length }),
+        i18n.t("toast.trDone", { count: translated.length }),
         "success",
         3000,
       );

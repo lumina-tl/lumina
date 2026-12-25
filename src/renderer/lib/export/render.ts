@@ -8,6 +8,7 @@ import { ensureCleanupCanvas } from "../canvas/tools/paint/shared";
 import * as pageImages from "../project/page-images";
 import type { Page } from "../../types";
 import { st } from "./state";
+import { shouldRenderDialogueText } from "./text-render-condition";
 
 function fileUrl(p: string): string {
   let norm = p.replace(/\\/g, "/");
@@ -229,7 +230,7 @@ export async function renderPageToCanvas(
         continue;
       }
       // Dialogue text only renders after inpainting — same rule as the editor.
-      if (lay.type === "text-dialogue" && page.inpaintMasks.length === 0) {
+      if (lay.type === "text-dialogue" && !shouldRenderDialogueText(page)) {
         continue;
       }
       const text = lay.translation || lay.source || "";
