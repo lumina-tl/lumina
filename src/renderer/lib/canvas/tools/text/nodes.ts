@@ -75,7 +75,7 @@ export function renderLayerTextNodes(): void {
         if (lay.type === "text-dialogue") {
           const detIdx = textIdxForLayerId(page, lay.id);
           const detection = detIdx === null ? null : page.textDetections[detIdx];
-          if (!detection?.inpainted && !shouldRenderDialogueText(page)) return;
+          if (!shouldRenderDialogueText(page, detection?.inpainted, detection?.bbox)) return;
         }
         const text = lay.translation || lay.source || "";
         if (!text) return;

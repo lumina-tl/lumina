@@ -229,8 +229,8 @@ export async function renderPageToCanvas(
         layer.add(shape);
         continue;
       }
-      // Dialogue text only renders after inpainting — same rule as the editor.
-      if (lay.type === "text-dialogue" && !shouldRenderDialogueText(page, page.textDetections.find((detection) => detection.id === lay.detectionId)?.inpainted)) {
+      // Dialogue visibility follows per-detection inpaint or overlapping visible fill.
+      if (lay.type === "text-dialogue" && !shouldRenderDialogueText(page, page.textDetections.find((detection) => detection.id === lay.detectionId)?.inpainted, page.textDetections.find((detection) => detection.id === lay.detectionId)?.bbox)) {
         continue;
       }
       const text = lay.translation || lay.source || "";
