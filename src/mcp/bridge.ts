@@ -11,7 +11,8 @@ let session: Lease | null = null;
 export function requestApp(method: string, args: unknown, clientName = "Agent"): Promise<unknown> {
   const configPath = process.env.LUMINA_MCP_CONNECTION;
   if (!configPath || !fs.existsSync(configPath)) return Promise.reject(new Error("Open Lumina and enable MCP in Settings → MCP."));
-  if (method === "start_chapter" && session && !session.socket.destroyed) return Promise.reject(new Error("MCP session already requested"));
+  if (method === "start_chapter" && session?.socket.destroyed) session = null;
+  if (method === "start_chapter" && session) return Promise.reject(new Error("MCP session already requested"));
   const connection = JSON.parse(fs.readFileSync(configPath, "utf8")) as { address: string; token: string };
   const leaseId = method === "start_chapter" ? crypto.randomUUID() : session?.id;
   return new Promise((resolve, reject) => {

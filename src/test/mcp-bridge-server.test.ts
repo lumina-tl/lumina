@@ -29,9 +29,11 @@ describe("MCP bridge and app server", () => {
     let approved = false;
     let failed = false;
     let pendingLease: string | undefined;
+    let deferStart = false;
     registerMcpHandlers({ webContents: { send: (channel: string, payload?: { id: string; method: string; args: { client_name?: string }; leaseId?: string } | { leaseId: string; epoch?: number }) => {
       if (channel === IPC.mcpBridgeDisconnected) { disconnects.push(payload as { leaseId: string; epoch?: number }); return; }
       if (!payload || !("method" in payload)) return;
+      if (payload.method === "start_chapter" && deferStart) { pendingLease = payload.leaseId; return; }
       let result: unknown;
       if (payload.method === "start_chapter") {
         clientName = payload.args.client_name;
@@ -80,9 +82,26 @@ describe("MCP bridge and app server", () => {
       expect((await other.callTool({ name: "start_chapter", arguments: {} })).isError).not.toBe(true);
       approved = true;
       await other.callTool({ name: "get_job", arguments: { job_id: "job-4" } });
-      const lastLease = pendingLease;
+      const activeLease = pendingLease;
+      await state.handlers.get(IPC.mcpReleaseLease)?.(undefined as never, activeLease as never);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(disconnects).toEqual([{ leaseId: secondLease, epoch: undefined }]);
+      expect((await other.callTool({ name: "start_chapter", arguments: {} })).isError).not.toBe(true);
+      const finalLease = pendingLease;
+      await other.callTool({ name: "end_chapter", arguments: {} });
+      deferStart = true;
+      const pendingStart = other.callTool({ name: "start_chapter", arguments: {} });
+      await vi.waitFor(() => expect(pendingLease).not.toBe(finalLease));
+      const pendingApprovalLease = pendingLease;
+      await state.handlers.get(IPC.mcpReleaseLease)?.(undefined as never, pendingApprovalLease as never);
+      const cancelledStart = await pendingStart;
+      expect(cancelledStart.isError).toBe(true);
+      deferStart = false;
+      const resumedStart = await other.callTool({ name: "start_chapter", arguments: {} });
+      expect(resumedStart.isError).not.toBe(true);
+      const currentLease = pendingLease;
       await other.close();
-      await vi.waitFor(() => expect(disconnects).toEqual([{ leaseId: secondLease, epoch: undefined }, { leaseId: lastLease, epoch: 4 }]));
+      await vi.waitFor(() => expect(disconnects).toEqual([{ leaseId: secondLease, epoch: undefined }, { leaseId: currentLease, epoch: undefined }]));
     } finally {
       await client.close();
       await other.close();

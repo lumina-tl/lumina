@@ -19,6 +19,7 @@ const api: LuminaAPI = {
   setMcpEnabled: (enabled) => invoke(IPC.mcpSetEnabled, enabled),
   onMcpRequest: (cb) => on(IPC.mcpRequest, cb),
   respondMcp: (id, result) => invoke(IPC.mcpRespond, { id, result }),
+  releaseMcpLease: (leaseId) => invoke(IPC.mcpReleaseLease, leaseId),
   onMcpBridgeDisconnected: (cb) => on(IPC.mcpBridgeDisconnected, cb),
   writeLayerClipboard: (text) => invoke(IPC.clipboardWriteLayer, text),
   readClipboard: () => invoke(IPC.clipboardRead),

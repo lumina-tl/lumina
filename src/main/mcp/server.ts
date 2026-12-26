@@ -15,7 +15,7 @@ let token = "";
 let address = "";
 let sequence = 0;
 const pending = new RequestRegistry<unknown>();
-type Lease = { id: string; socket: net.Socket; generation: number; epoch?: number; jobId?: string };
+type Lease = { id: string; socket: net.Socket; generation: number; epoch?: number; jobId?: string; released?: boolean };
 let onBridgeDisconnect: ((lease: { leaseId: string; epoch?: number }) => void) | null = null;
 let currentLease: Lease | null = null;
 let leaseGeneration = 0;
@@ -94,6 +94,7 @@ export function registerMcpHandlers(window: BrowserWindow): void {
             if (parsed.data.method === "start_chapter") {
               if (typeof leaseId !== "string" || !leaseId) { socket.destroy(); return; }
               lease = { id: leaseId, socket, generation: ++leaseGeneration };
+              if (lease.generation > latestOwnedGeneration) currentLease = lease;
             }
             const requestLease = lease;
             const owner = requestLease ?? socket;
@@ -114,7 +115,7 @@ export function registerMcpHandlers(window: BrowserWindow): void {
       socket.on("error", () => socket.destroy());
       socket.on("close", () => {
         sockets.delete(socket);
-        if (lease && currentLease === lease) { currentLease = null; if (!released) onBridgeDisconnect?.({ leaseId: lease.id, epoch: lease.epoch }); }
+        if (lease && currentLease === lease) { currentLease = null; if (!released && !lease.released) onBridgeDisconnect?.({ leaseId: lease.id, epoch: lease.epoch }); }
         pending.cancelOwner(socket, { error: "Bridge disconnected" });
       });
     });
@@ -125,6 +126,15 @@ export function registerMcpHandlers(window: BrowserWindow): void {
     fs.renameSync(connectionTmp, connectionPath());
     if (process.platform !== "win32") fs.chmodSync(address, 0o600);
     return { enabled: true, address };
+  });
+  ipcMain.handle(IPC.mcpReleaseLease, (_event, leaseId: string) => {
+    const lease = currentLease;
+    if (!lease || lease.id !== leaseId) return false;
+    currentLease = null;
+    lease.released = true;
+    pending.cancelOwner(lease, { error: "MCP session released" });
+    lease.socket.destroy();
+    return true;
   });
   ipcMain.handle(IPC.mcpRespond, (_event, payload: { id: string; result: unknown }) => {
     pending.resolve(payload.id, payload.result);

@@ -32,12 +32,18 @@ function lockUi(): void {
   const stop = document.createElement("button"); stop.id = "mcp-session-stop"; stop.type = "button"; stop.textContent = "Stop MCP session"; stop.addEventListener("click", stopMcpSession); document.body.appendChild(stop);
 }
 export function isMcpSessionActive(): boolean { return mcpSession.active || pendingApprovalCancel !== null; }
+function releaseChapterLease(leaseId: string | null): void {
+  if (leaseId) void window.lumina.releaseMcpLease(leaseId);
+}
+
 export function stopMcpSession(): void {
+  const leaseId = chapterLeaseId;
   const wasActive = mcpSession.active;
   pendingApprovalCancel?.(); pendingApprovalCancel = null;
   if (wasActive) mcpSession.end();
   else mcpSession.approvalCancelled();
   jobByKey.clear(); chapterChoice = null; chapterLeaseId = null;
+  releaseChapterLease(leaseId);
   dismissActiveDialog(false);
   state.isRunning = false; document.getElementById("mcp-session-stop")?.remove(); document.body.classList.remove("mcp-session-active");
 }
@@ -176,13 +182,13 @@ export function initMcpRelay(): void {
             pendingApprovalCancel = cancel;
             void showChapterApproval(args.client_name || "Unknown client", pages.length, () => settled).then((choice) => {
               if (settled) return; settled = true; pendingApprovalCancel = null;
-              if (!choice) { chapterLeaseId = null; mcpSession.reset(); reject(new Error("approval cancelled")); return; }
+              if (!choice) { releaseChapterLease(chapterLeaseId); chapterLeaseId = null; mcpSession.reset(); reject(new Error("approval cancelled")); return; }
               const protectedPages = new Set<Page>();
               const approvedOptions = { pageIds: pages.map(pageId), allowOverwrite: choice.allow_overwrite, clientName: args.client_name || "Unknown client", protected: protectedPages, pageById: (id: string) => state.pages.find((page) => pageId(page) === id) };
-              const version = completeApproval({ isBusy: () => state.isRunning, approve: () => mcpSession.approve(approvalEpoch), begin: () => { const value = mcpSession.begin(approvedOptions); lockUi(); return value; }, reset: () => { mcpSession.reset(); document.getElementById("mcp-session-stop")?.remove(); document.body.classList.remove("mcp-session-active"); } });
+              const version = completeApproval({ isBusy: () => state.isRunning, approve: () => mcpSession.approve(approvalEpoch), begin: () => { const value = mcpSession.begin(approvedOptions); lockUi(); return value; }, reset: () => { releaseChapterLease(chapterLeaseId); chapterLeaseId = null; mcpSession.reset(); document.getElementById("mcp-session-stop")?.remove(); document.body.classList.remove("mcp-session-active"); } });
               chapterChoice = choice;
               resolve({ status: "started", page_ids: pages.map(pageId), ...choice, session_epoch: version, workflow: ["Process one page at a time in order: inspect regions and boxes, add missing dialogue, remove false positives; detect only untouched pages.", "OCR and compare crops; correct source text. Leave unreadable text empty, note it, and never guess.", "Script matching uses supplied translation verbatim; split lines if necessary, skip and note unmatched dialogue. Agent translation follows the guide; Lumina pipeline uses translate_regions.", "Clean only after matching; follow the SFX setting. Inspect crops, retry inpaint once, then use enabled generative fill or retain/restore the better result and note problems.", "Fix overflow, inspect result, inspect doubtful regions, then finish the page."] });
-            }).catch((error: unknown) => { if (chapterLeaseId === request.leaseId) { pendingApprovalCancel = null; chapterLeaseId = null; mcpSession.reset(); } reject(error); });
+            }).catch((error: unknown) => { if (chapterLeaseId === request.leaseId) { releaseChapterLease(chapterLeaseId); pendingApprovalCancel = null; chapterLeaseId = null; mcpSession.reset(); } reject(error); });
           }));
         }
         if (request.method === "end_chapter") { if (!request.leaseId || request.leaseId !== chapterLeaseId) throw new Error("session lease mismatch"); if (!mcpSession.active) throw new Error("session_required"); const result = mcpSession.pages.map(pageStatus); stopMcpSession(); return { status: "ended", pages: result }; }
