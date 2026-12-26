@@ -169,6 +169,12 @@ export function bindPanWhenStageReady(): void {
   // Window-level listeners survive stage destroy — register once
   if (!_panWindowBound) {
     _panWindowBound = true;
+    window.addEventListener("mcp-manual-pan", ((event: CustomEvent<{ dx: number; dy: number }>) => {
+      state._panX = (state._panX || 0) + event.detail.dx;
+      state._panY = (state._panY || 0) + event.detail.dy;
+      _clampPan();
+      canvas.scheduleRender();
+    }) as EventListener);
     window.addEventListener("keydown", function (e) {
       if (
         e.code === "Space" &&

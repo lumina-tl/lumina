@@ -9,7 +9,9 @@ import { tools } from "./lib/ui/tools";
 import { pipeline } from "./lib/pipeline";
 import { DET_BOXES_AFTER_INPAINT_KEY } from "./lib/pipeline/inpaint";
 import { settings } from "./lib/settings";
-import { initMcpRelay, isMcpSessionActive } from "./lib/mcp/relay";
+import { initMcpRelay } from "./lib/mcp/relay";
+import { mcpSession } from "./lib/mcp/session";
+import { installManualEditingGuard } from "./lib/mcp/manual-lock";
 import { models } from "./lib/models";
 import { canvas } from "./lib/canvas/index";
 import { sidebar } from "./lib/sidebar";
@@ -205,18 +207,17 @@ i18n.init().then(function () {
 
   // ── Landing welcome screen (recents + quick actions) ──
   landing.init({
-    importImages: () => isMcpSessionActive() ? Promise.resolve() : importImages(),
-    importFolder: () => isMcpSessionActive() ? Promise.resolve() : importImageFolder(),
-    openProject: (path?: string) => isMcpSessionActive() ? Promise.resolve() : project.open(path),
-    openImagePath: (path: string) => isMcpSessionActive() ? Promise.resolve() : openImagePaths([path]),
+    importImages,
+    importFolder: importImageFolder,
+    openProject: (path?: string) => project.open(path),
+    openImagePath: (path: string) => openImagePaths([path]),
   });
 
   // ── Wire buttons ──
   document
     .getElementById("btn-import")!
-    .addEventListener("click", () => { if (!isMcpSessionActive()) void importImages(); });
+    .addEventListener("click", () => { void importImages(); });
   document.getElementById("btn-open")!.addEventListener("click", function () {
-    if (isMcpSessionActive()) return;
     project.open();
   });
   document
@@ -296,6 +297,7 @@ i18n.init().then(function () {
   });
 
   // ── Settings modal ──
+  installManualEditingGuard(() => mcpSession.active);
   shortcuts.init();
   shortcuts.bindGlobal();
   settings.init();

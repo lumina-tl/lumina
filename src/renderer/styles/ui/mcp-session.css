@@ -1,0 +1,17 @@
+.mcp-session-active #mcp-session-stop {
+  position: fixed;
+  top: 48px;
+  right: 18px;
+  z-index: 2147483647;
+  padding: 10px 16px;
+  border: 2px solid #fff;
+  border-radius: 6px;
+  background: #b42318;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 3px 12px #0009;
+}
+
+#mcp-session-stop:hover { background: #8f1c14; }
+#mcp-session-stop:focus-visible { outline: 3px solid #ffd166; outline-offset: 3px; }

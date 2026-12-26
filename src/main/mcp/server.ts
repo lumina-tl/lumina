@@ -15,25 +15,29 @@ let token = "";
 let address = "";
 let sequence = 0;
 const pending = new RequestRegistry<unknown>();
-let onBridgeDisconnect: (() => void) | null = null;
-const socketSessions = new WeakSet<net.Socket>();
+type Lease = { id: string; socket: net.Socket; generation: number; epoch?: number; jobId?: string };
+let onBridgeDisconnect: ((lease: { leaseId: string; epoch?: number }) => void) | null = null;
+let currentLease: Lease | null = null;
+let leaseGeneration = 0;
+let latestOwnedGeneration = 0;
+const sockets = new Set<net.Socket>();
 
 function connectionPath(): string {
   return path.join(app.getPath("userData"), "mcp", "connection.json");
 }
 
-function emitRequest(window: BrowserWindow, owner: net.Socket, method: string, args: unknown): Promise<unknown> {
+function emitRequest(window: BrowserWindow, owner: object, method: string, args: unknown, leaseId?: string): Promise<unknown> {
   const id = String(++sequence);
   return new Promise((resolve) => {
     const timeout = setTimeout(() => { pending.resolve(id, { error: "Renderer request timed out" }); }, 30000);
     pending.add(id, owner, (value) => { clearTimeout(timeout); resolve(value); });
-    window.webContents.send(IPC.mcpRequest, { id, method, args });
+    window.webContents.send(IPC.mcpRequest, { id, method, args, leaseId });
   });
 }
 
 export function registerMcpHandlers(window: BrowserWindow): void {
-  onBridgeDisconnect = () => window.webContents.send(IPC.mcpBridgeDisconnected);
-  ipcMain.handle(IPC.mcpClientName, () => "Agent");
+  currentLease = null;
+  onBridgeDisconnect = (lease) => window.webContents.send(IPC.mcpBridgeDisconnected, lease);
   ipcMain.handle(IPC.mcpReadiness, (_event, provider: string) => ({
     cloudflare: !!getSecret("generative-fill.cloudflare.account-id") && !!getSecret("generative-fill.cloudflare.api-token"),
     translation: !!getSecret(({ custom: "llmApiKey", openrouter: "openrouterApiKey", grok: "grokApiKey", gemini: "geminiApiKey" } as const)[provider as "custom" | "openrouter" | "grok" | "gemini"]),
@@ -58,9 +62,12 @@ export function registerMcpHandlers(window: BrowserWindow): void {
     if (process.platform !== "win32" && address.length > 100) address = path.join(app.getPath("temp"), `lumina-mcp-${crypto.createHash("sha256").update(app.getPath("userData")).digest("hex").slice(0, 24)}.sock`);
     if (process.platform !== "win32" && fs.existsSync(address)) fs.unlinkSync(address);
     server = net.createServer((socket) => {
+      sockets.add(socket);
       socket.setEncoding("utf8");
       let buffer = "";
       let authenticated = false;
+      let lease: Lease | null = null;
+      let released = false;
       socket.on("data", (chunk) => {
         buffer += chunk;
         if (buffer.length > MAX_MESSAGE) { socket.destroy(); return; }
@@ -68,25 +75,46 @@ export function registerMcpHandlers(window: BrowserWindow): void {
         while ((end = buffer.indexOf("\n")) >= 0) {
           const line = buffer.slice(0, end); buffer = buffer.slice(end + 1);
           try {
-            const message = JSON.parse(line) as { token?: string; id?: string; method?: string; args?: unknown; session?: boolean };
+            const message = JSON.parse(line) as { token?: string; id?: string; method?: string; args?: unknown; leaseId?: string; release?: boolean };
             if (!authenticated) {
               if (message.token !== token) { socket.destroy(); return; }
               authenticated = true;
               socket.write(JSON.stringify({ ready: true }) + "\n");
               continue;
             }
-            if (message.session === true) { socketSessions.add(socket); continue; }
+            if (message.release === true && lease && message.leaseId === lease.id) { released = true; if (currentLease === lease) currentLease = null; continue; }
             if (!message.id || !message.method) continue;
             const parsed = z.object({ id: z.string().min(1), method: z.enum(MCP_TOOL_NAMES), args: z.unknown() }).safeParse(message);
             if (!parsed.success) { socket.destroy(); return; }
-            void emitRequest(window, socket, parsed.data.method, parsed.data.args).then((result) => {
+            if (parsed.data.method === "end_chapter" && (!currentLease || currentLease.id !== message.leaseId)) {
+              socket.write(JSON.stringify({ id: message.id, result: { error: "session lease mismatch" } }) + "\n");
+              continue;
+            }
+            const leaseId = message.leaseId;
+            if (parsed.data.method === "start_chapter") {
+              if (typeof leaseId !== "string" || !leaseId) { socket.destroy(); return; }
+              lease = { id: leaseId, socket, generation: ++leaseGeneration };
+            }
+            const requestLease = lease;
+            const owner = requestLease ?? socket;
+            void emitRequest(window, owner, parsed.data.method, parsed.data.args, leaseId).then((result) => {
+              if (parsed.data.method === "start_chapter" && requestLease && result && typeof result === "object" && "job_id" in result && typeof result.job_id === "string" && !("lease_owned" in result && result.lease_owned === false)) {
+                requestLease.jobId = result.job_id;
+                if (requestLease.generation > latestOwnedGeneration) { latestOwnedGeneration = requestLease.generation; currentLease = requestLease; }
+                if (socket.destroyed && currentLease === requestLease) { currentLease = null; onBridgeDisconnect?.({ leaseId: requestLease.id }); }
+              }
+              if (parsed.data.method === "get_job" && currentLease && currentLease.id === leaseId && parsed.data.args && typeof parsed.data.args === "object" && "job_id" in parsed.data.args && parsed.data.args.job_id === currentLease.jobId && result && typeof result === "object" && "result" in result && result.result && typeof result.result === "object" && "session_epoch" in result.result && typeof result.result.session_epoch === "number") currentLease.epoch = result.result.session_epoch;
+              if (parsed.data.method === "get_job" && currentLease && currentLease.id === leaseId && parsed.data.args && typeof parsed.data.args === "object" && "job_id" in parsed.data.args && parsed.data.args.job_id === currentLease.jobId && result && typeof result === "object" && "status" in result && result.status === "failed") { currentLease.socket.end(); currentLease = null; }
+              if (parsed.data.method === "end_chapter" && currentLease && currentLease.id === leaseId && result && typeof result === "object" && !("error" in result)) { currentLease.socket.end(); currentLease = null; }
               if (!socket.destroyed) socket.write(JSON.stringify({ id: message.id, result }) + "\n");
             });
           } catch { socket.destroy(); return; }
         }
       });
+      socket.on("error", () => socket.destroy());
       socket.on("close", () => {
-        if (socketSessions.has(socket) && onBridgeDisconnect) onBridgeDisconnect();
+        sockets.delete(socket);
+        if (lease && currentLease === lease) { currentLease = null; if (!released) onBridgeDisconnect?.({ leaseId: lease.id, epoch: lease.epoch }); }
         pending.cancelOwner(socket, { error: "Bridge disconnected" });
       });
     });
@@ -106,6 +134,7 @@ export function registerMcpHandlers(window: BrowserWindow): void {
 export async function stopMcpServer(): Promise<void> {
   const current = server; server = null; token = ""; address = "";
   pending.cancelAll({ error: "MCP disabled" });
+  for (const socket of sockets) socket.destroy();
   if (current) await new Promise<void>((resolve) => current.close(() => resolve()));
   try { fs.unlinkSync(connectionPath()); } catch { /* absent */ }
 }

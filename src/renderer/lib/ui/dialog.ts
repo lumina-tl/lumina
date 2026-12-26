@@ -290,7 +290,7 @@ export function showDialog<T = unknown>(options: ShowDialogOptions<T>): Promise<
       if (e.key === "Tab") {
         const focusable = Array.from(
           card.querySelectorAll<HTMLElement>(
-            'button:not(:disabled), input[type="radio"]:checked',
+            'button:not(:disabled), select:not(:disabled), input[type="checkbox"]:not(:disabled), input[type="radio"]:checked',
           ),
         );
         if (focusable.length <= 1) {

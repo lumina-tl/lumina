@@ -119,7 +119,6 @@ export function bindStageInteractions(): void {
     const drag: DragState = { startX: 0, startY: 0, active: false };
 
     stage.on("mousedown touchstart", function (e) {
-      if (document.getElementById("mcp-session-stop")) return;
       if (state.activeTool !== "text") return;
       if (e.evt.button !== 0 && e.type === "mousedown") return;
       if (_createLock) return;

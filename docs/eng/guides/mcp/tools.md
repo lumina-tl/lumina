@@ -12,6 +12,6 @@ Read tools and Phase 3 session-management tools are available when Lumina runs w
 | `view_text_crops` | `page_id`, optional `region_ids` | Returns numbered source-image crops preserving aspect ratio, plus JSON text content with legend, crop origin, and scale |
 | `get_translation_guide` | None | Returns target language and saved instruction or default prompt; never loads secrets |
 
-Read tools use offscreen canvases and do not change active page, selection, or zoom. `start_chapter` requests explicit approval and locks manual editing; `end_chapter`, `get_job`, and `revert_page` manage the approved session. Content-editing tools remain absent until later phases.
+Read tools use offscreen canvases and do not change active page, selection, or zoom. `start_chapter` requests approval for translation source, SFX, generative fill, and optional overwrite; unavailable options show their readiness reason. Manual editing is locked, while Stop, zoom, pan, and page navigation remain available. `end_chapter`, `get_job`, and `revert_page` manage the session; Stop leaves cancelled jobs readable. Content-editing tools remain absent until later phases.
 
 See [implementation status](status.md).

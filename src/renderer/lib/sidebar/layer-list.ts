@@ -521,7 +521,6 @@ export function wireEvents(): void {
     });
 
     el.addEventListener("click", function (e) {
-      if (document.getElementById("mcp-session-stop")) return;
       const target = e.target as HTMLElement;
       if (target.closest(".layer-editor")) return;
 
@@ -756,7 +755,6 @@ export function wireEvents(): void {
             field === "source" ? layer.source || "" : layer.translation || "";
       }
       ta.addEventListener("click", function (e) {
-        if (document.getElementById("mcp-session-stop")) { e.preventDefault(); return; }
         e.stopPropagation();
       });
       ta.addEventListener("blur", function () {
@@ -818,7 +816,6 @@ export function wireEvents(): void {
     .querySelectorAll<HTMLElement>(".layer-row[data-virtual]")
     .forEach(function (el) {
       el.addEventListener("click", function (e) {
-        if (document.getElementById("mcp-session-stop")) return;
         const target = e.target as HTMLElement;
         const eye = target.closest(".layer-eye") as HTMLButtonElement | null;
         if (eye) {

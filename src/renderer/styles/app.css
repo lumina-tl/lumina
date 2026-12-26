@@ -51,4 +51,5 @@
 @import "./settings/translation.css";
 @import "./canvas/viewport-scrollbars.css";
 @import "./canvas/light-background.css";
+@import "./ui/mcp-session.css";
 @import "./modals/font-market.css";

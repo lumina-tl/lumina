@@ -136,7 +136,7 @@ export const shortcuts = {
     const importImageFile = (file: File): void => {
       const reader = new FileReader();
       reader.onload = () => {
-        if (typeof reader.result === "string") canvas.pasteExternalImage(reader.result);
+        if (!isMcpSessionActive() && typeof reader.result === "string") canvas.pasteExternalImage(reader.result);
       };
       reader.readAsDataURL(file);
     };
@@ -175,7 +175,6 @@ export const shortcuts = {
       images.forEach(importImageFile);
     }, true);
     document.addEventListener("keydown", function (e) {
-      if (isMcpSessionActive() && (e.ctrlKey || e.metaKey || e.altKey) && e.key.toLowerCase() !== "s") { e.preventDefault(); return; }
       // Don't hijack typing in inputs
       const target = e.target as HTMLElement;
       const tag = target.tagName;
@@ -202,11 +201,9 @@ export const shortcuts = {
 
       const actions: Record<ActionId, () => void> = {
         undo: function () {
-          if (isMcpSessionActive()) return;
           history.undo();
         },
         redo: function () {
-          if (isMcpSessionActive()) return;
           history.redo();
         },
         copy: function () {

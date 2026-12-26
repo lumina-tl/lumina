@@ -1,6 +1,14 @@
 import { state } from "../state";
 import type { Page } from "../../types";
 import { McpSessionLifecycle } from "./lifecycle";
+import { pageId } from "./page-id";
+
+export type WritableTarget =
+  | { kind: "new-region" }
+  | { kind: "region"; regionId: string }
+  | { kind: "source" | "translation" | "style"; regionId: string }
+  | { kind: "owner"; ownerId: string }
+  | { kind: "cleanup" };
 
 export interface SessionOptions { pageIds: string[]; allowOverwrite: boolean; clientName: string; protected: Set<Page>; pageById: (id: string) => Page | undefined }
 
@@ -11,6 +19,7 @@ const lifecycle = new McpSessionLifecycle();
 let active: { options: SessionOptions; epoch: number; checkpoints: Map<Page, SessionSnapshot> } | null = null;
 const sessionStartCheckpoint = new WeakMap<Page, SessionSnapshot>();
 const jobs = new Map<string, SessionJob>();
+const jobCancellations = new Map<string, () => void>();
 let nextJob = 1;
 
 export function clonePageSnapshot(page: Page): SessionSnapshot {
@@ -34,6 +43,7 @@ export function isMcpSessionActive(): boolean { return lifecycle.locked; }
 export function notifyMcpBridgeDisconnected(sessionSocket: boolean): boolean {
   if (!lifecycle.bridgeDisconnected(sessionSocket)) return false;
   active = null;
+  mcpSession.cancelJobs();
   state.isRunning = false;
   return true;
 }
@@ -47,6 +57,7 @@ export const mcpSession = {
     const disconnected = lifecycle.bridgeDisconnected(sessionSocket);
     if (!disconnected) return false;
     active = null;
+    this.cancelJobs();
     state.isRunning = false;
     return true;
   },
@@ -56,9 +67,8 @@ export const mcpSession = {
     if (!active || !lifecycle.active) return;
     const session = active;
     for (const page of pages) {
-      if (session.options.pageIds.some((id) => session.options.pageById(id) === page)) continue;
-      const id = `session-page-${nextPage++}`;
-      pageIds.set(page, id);
+      if (session.options.pageIds.includes(pageId(page))) continue;
+      const id = pageId(page);
       session.options.pageIds.push(id);
       const snapshot = clonePageSnapshot(page);
       sessionStartCheckpoint.set(page, snapshot);
@@ -91,24 +101,42 @@ export const mcpSession = {
     active = { options: { ...options, pageIds: selected.map(pageId), protected: protectedPages }, epoch: sessionEpoch, checkpoints };
     return sessionEpoch;
   },
-  end(): void { lifecycle.stop(); active = null; },
-  approvalCancelled(): void { lifecycle.stop(); active = null; },
+  end(): void { lifecycle.stop(); active = null; this.cancelJobs(); },
+  reset(): void { lifecycle.stop(); active = null; },
+  approvalCancelled(): void { lifecycle.stop(); active = null; this.cancelJobs(); },
   isCurrent(expected: number): boolean { return !!active && active.epoch === expected && lifecycle.acceptsResult(expected); },
   protect(pages: Page[]): void {
     if (!active) throw new Error("session_required");
     if (!active.options.allowOverwrite) pages.forEach((page) => active?.options.protected.add(page));
   },
-  assertWritable(page: Page): void {
+  assertWritable(page: Page, target: WritableTarget): void {
     if (!active) throw new Error("session_required: start_chapter approval required");
-    if (!active.options.pageIds.includes(pageId(page))) throw new Error("page_not_in_session");
-    if (!active.options.allowOverwrite && active.options.protected.has(page)) throw new Error("protected_content: page existed when chapter session began");
+    if (!active.checkpoints.has(page) && !active.options.pageIds.includes(pageId(page))) throw new Error("page_not_in_session");
+    if (!target) throw new Error("mutation_target_required");
+    if (active.options.allowOverwrite) return;
+    const original = sessionStartCheckpoint.get(page);
+    if (!original) throw new Error("checkpoint_missing");
+    const detection = "regionId" in target ? original.textDetections.find((item) => item.id === target.regionId) : undefined;
+    const layers = "regionId" in target ? original.layers.filter((layer) => layer.id === target.regionId || layer.detectionId === target.regionId) : [];
+    let protectedContent = false;
+    switch (target.kind) {
+      case "new-region": break;
+      case "region": protectedContent = !!detection || layers.length > 0; break;
+      case "style": protectedContent = layers.length > 0; break;
+      case "source": protectedContent = !!detection?.text || layers.some((layer) => !!layer.source); break;
+      case "translation": protectedContent = !!detection?.translated || layers.some((layer) => !!layer.translation); break;
+      case "owner": protectedContent = original.inpaintMasks.some((mask) => mask.id === target.ownerId || mask.ownerId === target.ownerId) || original.layers.some((layer) => layer.id === target.ownerId || layer.detectionId === target.ownerId); break;
+      case "cleanup": protectedContent = !!original.cleanupMask; break;
+      default: throw new Error("invalid_mutation_target");
+    }
+    if (protectedContent) throw new Error("protected_content: content existed when chapter session began");
   },
   checkpoint(page: Page): void {
     if (!active) throw new Error("session_required");
     if (!active.checkpoints.has(page)) active.checkpoints.set(page, clonePageSnapshot(page));
   },
-  async runMutation<T>(page: Page, task: (epoch: number) => Promise<T>): Promise<T> {
-    this.assertWritable(page);
+  async runMutation<T>(page: Page, target: WritableTarget, task: (epoch: number) => Promise<T>): Promise<T> {
+    this.assertWritable(page, target);
     if (state.isRunning) throw new Error("busy: Lumina operation is active");
     const currentEpoch = active!.epoch;
     this.checkpoint(page);
@@ -138,23 +166,28 @@ export const mcpSession = {
     if (!active.options.pageIds.includes(pageId(page))) throw new Error("page_not_in_session");
     const snapshot = active.checkpoints.get(page);
     if (!snapshot) throw new Error("checkpoint_missing");
-    page.textDetections = snapshot.textDetections.map((d) => ({ ...d })); page.layers = snapshot.layers.map((layer) => ({ ...layer }));
-    page.inpaintMasks = snapshot.inpaintMasks.map((mask) => ({ ...mask })); page.cleanupMask = snapshot.cleanupMask ? { ...snapshot.cleanupMask } : null;
+    const restored = clonePageSnapshot({ ...page, textDetections: snapshot.textDetections, layers: snapshot.layers, inpaintMasks: snapshot.inpaintMasks, cleanupMask: snapshot.cleanupMask, agent: snapshot.agent });
+    page.textDetections = restored.textDetections; page.layers = restored.layers;
+    page.inpaintMasks = restored.inpaintMasks; page.cleanupMask = restored.cleanupMask;
     [page._pipelineDetectionDone, page._pipelineOcrDone, page._pipelineTranslationDone, page._pipelineInpaintDone] = snapshot.pipeline;
-    page.agent = snapshot.agent ? { ...snapshot.agent, notes: snapshot.agent.notes.map((note) => ({ ...note })) } : undefined;
-    page.cleanupMask = snapshot.cleanupMask ? { ...snapshot.cleanupMask, cleanupCanvas: snapshot.cleanupMask.cleanupCanvas } : null;
-    active.checkpoints.delete(page);
+    page.agent = restored.agent;
   },
   createJob(promise: Promise<unknown>): SessionJob {
     const id = `job-${nextJob++}`;
     const job: SessionJob = { id, status: "running", promise: Promise.resolve() };
-    job.promise = promise.then((result) => { job.status = "done"; job.result = result; }, (error: unknown) => { job.status = "failed"; job.error = error instanceof Error ? error.message : String(error); });
+    const cancelled = new Promise<void>((resolve) => { jobCancellations.set(id, resolve); });
+    const completion = promise.then((result) => { if (job.status === "running") { job.status = "done"; job.result = result; } }, (error: unknown) => { if (job.status === "running") { job.status = "failed"; job.error = error instanceof Error ? error.message : String(error); } });
+    job.promise = Promise.race([completion, cancelled]).then(() => { jobCancellations.delete(id); });
     jobs.set(id, job);
     return job;
   },
   getJob(id: string): SessionJob | undefined { return jobs.get(id); },
+  cancelJobs(): void {
+    for (const job of jobs.values()) {
+      if (job.status !== "running") continue;
+      job.status = "failed"; job.error = "cancelled: session stopped";
+      jobCancellations.get(job.id)?.();
+    }
+  },
   clearJobs(): void { jobs.clear(); },
 };
-
-const pageIds = new WeakMap<Page, string>(); let nextPage = 1;
-function pageId(page: Page): string { let id = pageIds.get(page); if (!id) { id = `session-page-${nextPage++}`; pageIds.set(page, id); } return id; }

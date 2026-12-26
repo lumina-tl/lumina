@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **MCP.** Lock manual editing during sessions while preserving navigation and a prominent Stop button.
 - **Text layout.** Preview text reflow while resizing box sides on canvas.
 - **Generative fill.** Place new layers at the bottom of the stack and lock them by default.
 - **Free text.** Position new layers by object location, above overlapping objects.
@@ -20,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **MCP.** Keep approved sessions connected and protect existing content while allowing empty fields.
 - **Layered objects.** Include visible image layers, including Generative Fill, in selection snapshots.
 - **Text layout.** Reflow text when resizing box sides with Alt.
 - **Text layout.** Preserve wrapping behavior when changing font size.
