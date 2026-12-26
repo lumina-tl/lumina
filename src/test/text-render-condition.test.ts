@@ -35,7 +35,17 @@ describe("dialogue text render condition", () => {
     expect(shouldRenderDialogueText(ordinary, false, box(1, 1, 2, 2))).toBe(false);
   });
 
-  it("keeps legacy fill layers and inpaint masks recognized", () => {
+  it("requires most of a box to be covered by visible inpaint or fill", () => {
+    const target = box(10, 10, 20, 20);
+    const mask = (kind: "inpaint" | "generative-fill", bbox: ReturnType<typeof box>, selectionShapes?: Array<{ kind: "rect"; x: number; y: number; w: number; h: number }>) => ({ id: kind, kind, bbox, selectionShapes, visible: true, opacity: 1 });
+    expect(shouldRenderDialogueText(page([], [mask("inpaint", box(10, 10, 12, 20))]), false, target)).toBe(true);
+    expect(shouldRenderDialogueText(page([], [mask("inpaint", box(10, 10, 9, 20))]), false, target)).toBe(false);
+    expect(shouldRenderDialogueText(page([], [mask("inpaint", box(10, 10, 20, 20), [{ kind: "rect", x: 10, y: 10, w: 9, h: 20 }])]), false, target)).toBe(false);
+    expect(shouldRenderDialogueText(page([], [mask("generative-fill", box(10, 10, 12, 20))]), false, target)).toBe(true);
+    expect(shouldRenderDialogueText(page([], [mask("generative-fill", box(10, 10, 9, 20))]), false, target)).toBe(false);
+  });
+
+  it("keeps legacy fill layers recognized when they cover most of a box", () => {
     expect(shouldRenderDialogueText(page([{ id: "generative-fill-old-id", bbox: box(0, 0, 10, 10), visible: true, opacity: 1 }]), false, box(1, 1, 2, 2))).toBe(true);
     expect(shouldRenderDialogueText(page([{ id: "changed-name", kind: "generative-fill", bbox: box(0, 0, 10, 10), visible: true, opacity: 1 }]), false, box(1, 1, 2, 2))).toBe(true);
     expect(shouldRenderDialogueText(page([], [{ id: "inpaint", kind: "inpaint" }]), true, box(1, 1, 2, 2))).toBe(true);

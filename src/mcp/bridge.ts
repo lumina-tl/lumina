@@ -46,7 +46,7 @@ export function createServer(): McpServer {
     server.registerTool(name, definition, async (args) => {
       try {
         const result = await requestApp(name, args);
-        if (name === "view_page") return result as { content: Array<{ type: "image"; data: string; mimeType: string }> };
+        if (name === "view_page" || name === "view_region" || name === "view_text_crops") return result as { content: Array<{ type: "image"; data: string; mimeType: string }> };
         return { content: [{ type: "text", text: JSON.stringify(result) }] };
       } catch (error) {
         return { content: [{ type: "text", text: error instanceof Error ? error.message : String(error) }], isError: true };

@@ -7,8 +7,8 @@ Status reflects verified implementation only. Baseline checks ran before MCP cha
 | Phase | Status | Verification |
 | --- | --- | --- |
 | 0 — Skeleton | done | unit: npm test; protocol smoke: SDK client listed tools, received tool result and image, fake socket rejected wrong token, closed-app call returned isError; manual: user verified all three read tools in Codex on Windows with `npm run dev`; build, typecheck, lint passed |
-| 1 — UI-free pipeline cores | done | `npm test` 143 passed; `npm run typecheck`, `npm run lint`, `npm run build`, `npm run test:mcp:smoke`, and `pytest python/tests` passed; focused regression tests cover regeneration, OCR, Windows client config, and fill-layer rendering |
-| 2 — Read tools | not started | unverified |
+| 1 — UI-free pipeline cores | done | `npm test` 146 passed; `npm run typecheck`, `npm run lint`, `npm run build`, `npm run test:mcp:smoke`, and `pytest python/tests` passed; focused regression tests cover regeneration, OCR, Windows client config, and fill-layer rendering |
+| 2 — Read tools | done | unit: coordinate/tiling and text visibility; protocol smoke, typecheck, lint, build, npm test, pytest |
 | 3 — Session and jobs | not started | unverified |
 | 4 — Region, OCR, translation, style tools | not started | unverified |
 | 5 — Inpaint and generative fill | not started | unverified |
@@ -21,8 +21,11 @@ Status reflects verified implementation only. Baseline checks ran before MCP cha
 | --- | --- | --- |
 | `get_capabilities` | done | protocol smoke; live Electron unverified |
 | `get_chapter_status` | done | build/typecheck; live Electron unverified |
+| `get_page` | done | build/typecheck; live Electron unverified |
 | `view_page` | done | protocol image block smoke; live canvas unverified |
-| Other tools | not started | unverified |
+| `view_region` | done | build/typecheck; live canvas unverified |
+| `view_text_crops` | done | build/typecheck; live canvas unverified |
+| `get_translation_guide` | done | build/typecheck; live Electron unverified |
 
 ## Deviations
 
@@ -34,7 +37,7 @@ Status reflects verified implementation only. Baseline checks ran before MCP cha
 - Windows config test confirms paths are JSON-escaped once; bridge reports socket closure before response as an error.
 - Checkout base `origin/main` contains commit `e3dd8c7`; repository version and current source verified before changes.
 - Socket, token-authenticated transport, IPC relay, Settings tab, build and packaging resources, and bridge entry points exist. The smoke test exercises SDK stdio and a fake socket, not Electron IPC or GUI rendering.
-- Current methods expose only capabilities, basic chapter status, and original-image read. No editing, session approval, native-client manual test, or packaged launch was verified.
+- Phase 2 read tools implemented; live Electron rendering, region crop behavior, and packaged launch remain unverified.
 
 ## Decisions made
 
@@ -43,7 +46,7 @@ Status reflects verified implementation only. Baseline checks ran before MCP cha
 
 ## Known issues
 
-- `get_capabilities` reports model readiness and selected provider without verifying provider credentials; status data is basic.
+- Read tools are covered by unit/build/protocol checks, but live Electron output and client image forwarding remain unverified.
 - `@modelcontextprotocol/server` and `@modelcontextprotocol/client` install reported 10 npm audit findings (8 moderate, 1 high, 1 critical); dependencies were not auto-updated.
 
 ## Manual test checklist
