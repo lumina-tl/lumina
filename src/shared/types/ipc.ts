@@ -15,6 +15,8 @@ export const IPC = {
   mcpReadiness: "mcp-readiness",
   mcpRequest: "mcp-request",
   mcpRespond: "mcp-respond",
+  mcpBridgeDisconnected: "mcp-bridge-disconnected",
+  mcpClientName: "mcp-client-name",
 
   // Backend proxy
   apiPost: "api-post",

@@ -17,6 +17,7 @@ import type { BBox, InpaintMask, Page } from "../../types";
 import type { PipelineStepInfo } from "./ocr";
 import { showInpaintVariants } from "./inpaint-variants";
 import { getRetryVariantCount } from "./inpaint-preferences";
+import { mcpSession } from "../mcp/session";
 
 export const DET_BOXES_AFTER_INPAINT_KEY = "lumina-det-boxes-after-inpaint";
 
@@ -162,6 +163,7 @@ export const inpaint = {
   /** Inpaint all text detection boxes of the active page → mask layers */
   run: async function (stepInfo?: PipelineStepInfo): Promise<void> {
     const page = state.getActivePage();
+    if (mcpSession.active) { ui.toast("Stop MCP session before editing", "warn"); return; }
     if (state.isRunning || !page) return;
     if (!page.textDetections.length) {
       ui.toast(i18n.t("toast.inpaintNoText"), "warn");

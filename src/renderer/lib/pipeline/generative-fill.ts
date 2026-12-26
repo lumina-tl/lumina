@@ -1,4 +1,5 @@
 import { state } from "../state";
+import { mcpSession } from "../mcp/session";
 import * as i18n from "../i18n";
 import { ui } from "../ui";
 import { history } from "../history";
@@ -453,6 +454,7 @@ export async function generateCore(page: Page, entries: Array<{ bbox: { x: numbe
 
 export async function generate(page: Page, entries: Array<{ bbox: { x: number; y: number; w: number; h: number }; shapes: SelectionShape[] }>, prompt: string, clearSelection: boolean): Promise<boolean> {
   if (running || state.isRunning || !entries.length) return false;
+  if (mcpSession.active) { ui.toast("Stop MCP session before editing", "warn"); return false; }
   running = true;
   state.isRunning = true;
   const toast = ui.toast(i18n.t("generativeFill.running"), "running", 0);
@@ -494,6 +496,7 @@ export const generativeFill = {
   async run(): Promise<void> {
     const page = state.getActivePage();
     if (!page || !selections.length || state.isRunning) return;
+    if (mcpSession.active) return;
     const picked = await _openPromptPanel();
     if (typeof picked !== "string" || !picked.trim()) return;
     const prompt = picked.trim();
@@ -522,6 +525,7 @@ export const generativeFill = {
       };
     }, { x: Infinity, y: Infinity, w: 0, h: 0 });
     if (running || state.isRunning) return;
+    if (mcpSession.active) return;
     running = true;
     state.isRunning = true;
     const toast = ui.toast(i18n.t("generativeFill.running"), "running", 0);

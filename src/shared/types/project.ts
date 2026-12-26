@@ -27,6 +27,7 @@ export interface ProjectPageData {
   layers: unknown[];
   inpaintMasks: ProjectMaskData[];
   agent?: { status?: "done" | "needs_review" | "failed"; notes: Array<{ regionId?: string; message: string }> };
+
   _pipelineDetectionDone?: boolean;
   _pipelineOcrDone?: boolean;
   _pipelineTranslationDone?: boolean;

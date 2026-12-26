@@ -15,6 +15,8 @@ let token = "";
 let address = "";
 let sequence = 0;
 const pending = new RequestRegistry<unknown>();
+let onBridgeDisconnect: (() => void) | null = null;
+const socketSessions = new WeakSet<net.Socket>();
 
 function connectionPath(): string {
   return path.join(app.getPath("userData"), "mcp", "connection.json");
@@ -30,6 +32,8 @@ function emitRequest(window: BrowserWindow, owner: net.Socket, method: string, a
 }
 
 export function registerMcpHandlers(window: BrowserWindow): void {
+  onBridgeDisconnect = () => window.webContents.send(IPC.mcpBridgeDisconnected);
+  ipcMain.handle(IPC.mcpClientName, () => "Agent");
   ipcMain.handle(IPC.mcpReadiness, (_event, provider: string) => ({
     cloudflare: !!getSecret("generative-fill.cloudflare.account-id") && !!getSecret("generative-fill.cloudflare.api-token"),
     translation: !!getSecret(({ custom: "llmApiKey", openrouter: "openrouterApiKey", grok: "grokApiKey", gemini: "geminiApiKey" } as const)[provider as "custom" | "openrouter" | "grok" | "gemini"]),
@@ -64,13 +68,14 @@ export function registerMcpHandlers(window: BrowserWindow): void {
         while ((end = buffer.indexOf("\n")) >= 0) {
           const line = buffer.slice(0, end); buffer = buffer.slice(end + 1);
           try {
-            const message = JSON.parse(line) as { token?: string; id?: string; method?: string; args?: unknown };
+            const message = JSON.parse(line) as { token?: string; id?: string; method?: string; args?: unknown; session?: boolean };
             if (!authenticated) {
               if (message.token !== token) { socket.destroy(); return; }
               authenticated = true;
               socket.write(JSON.stringify({ ready: true }) + "\n");
               continue;
             }
+            if (message.session === true) { socketSessions.add(socket); continue; }
             if (!message.id || !message.method) continue;
             const parsed = z.object({ id: z.string().min(1), method: z.enum(MCP_TOOL_NAMES), args: z.unknown() }).safeParse(message);
             if (!parsed.success) { socket.destroy(); return; }
@@ -80,7 +85,10 @@ export function registerMcpHandlers(window: BrowserWindow): void {
           } catch { socket.destroy(); return; }
         }
       });
-      socket.on("close", () => pending.cancelOwner(socket, { error: "Bridge disconnected" }));
+      socket.on("close", () => {
+        if (socketSessions.has(socket) && onBridgeDisconnect) onBridgeDisconnect();
+        pending.cancelOwner(socket, { error: "Bridge disconnected" });
+      });
     });
     await new Promise<void>((resolve, reject) => { server?.once("error", reject); server?.listen(address, resolve); });
     const connectionTmp = connectionPath() + ".tmp";

@@ -51,6 +51,8 @@ export interface LuminaAPI {
   setMcpEnabled(enabled: boolean): Promise<{ enabled: boolean; address?: string }>;
   onMcpRequest(cb: (request: { id: string; method: string; args: unknown }) => void): () => void;
   respondMcp(id: string, result: unknown): Promise<void>;
+  onMcpBridgeDisconnected(cb: () => void): () => void;
+  getMcpClientName(): Promise<string>;
   configureDiscord(enabled: boolean, mode: "general" | "detailed"): Promise<void>;
   reconnectDiscord(): Promise<void>;
   setDiscordContext(context: { project?: string; file?: string; activity?: string }): Promise<void>;

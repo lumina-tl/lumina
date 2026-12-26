@@ -12,6 +12,7 @@ import { sidebar } from "../sidebar";
 import { models } from "../models";
 import { translateSettings } from "../pipeline/translate";
 import * as landing from "../ui/landing";
+import { cloneAgentStatus } from "../../../shared/agent-status";
 import { log } from "../logger";
 import {
   getSavePath,
@@ -299,7 +300,7 @@ function buildPayload(
           visible: m.visible,
           opacity: m.opacity,
         })),
-        agent: p.agent,
+        agent: cloneAgentStatus(p.agent),
         _pipelineDetectionDone: p._pipelineDetectionDone,
         _pipelineOcrDone: p._pipelineOcrDone,
         _pipelineTranslationDone: p._pipelineTranslationDone,
@@ -347,6 +348,8 @@ export const project = {
 
   /** Save the native project; `silent` (auto-save) suppresses toasts. */
   async save(opts?: { silent?: boolean }): Promise<boolean> {
+    const { mcpSession } = await import("../mcp/session");
+    if (mcpSession.active) { if (!opts?.silent) ui.toast("Stop MCP session before saving", "warn"); return false; }
     if (state.pages.length === 0) {
       if (!opts?.silent) ui.toast(i18n.t("project.nothingToSave"), "warn");
       return false;
@@ -390,6 +393,8 @@ export const project = {
 
   /** Force the Save dialog regardless of the current target */
   async saveAs(): Promise<boolean> {
+    const { mcpSession } = await import("../mcp/session");
+    if (mcpSession.active) return false;
     const prev = getSavePath();
     const prevPsdMode = getPsdSaveMode();
     const prevPsdPath = getPsdSavePath();
@@ -456,6 +461,8 @@ export const project = {
 
   /** Return to landing after resolving unsaved changes and clearing the session. */
   async backToLanding(): Promise<void> {
+    const { mcpSession } = await import("../mcp/session");
+    if (mcpSession.active) return;
     if (!(await guardUnsavedChanges())) return;
 
     if (state.pages.length > 0) {
@@ -476,6 +483,8 @@ export const project = {
    *  With `path`, opens that file directly (file association /
    *  second-instance launch); without it, shows the native Open dialog. */
   async open(path?: string): Promise<void> {
+    const { mcpSession } = await import("../mcp/session");
+    if (mcpSession.active) { ui.toast("Stop MCP session before opening a project", "warn"); return; }
     if (state.pages.length > 0 && !(await guardUnsavedChanges())) return;
 
     let result;
@@ -532,7 +541,7 @@ export const project = {
           return l;
         }),
         inpaintMasks: pd.inpaintMasks.map((m) => ({ ...m })),
-        agent: pd.agent,
+        agent: cloneAgentStatus(pd.agent),
         _pipelineDetectionDone: detectionDone,
         _pipelineOcrDone:
           pd._pipelineOcrDone ??

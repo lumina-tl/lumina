@@ -87,12 +87,14 @@ canvas.renderPageStrip = function (): void {
     del.title = i18n.t("pages.remove");
     del.addEventListener("click", function (e) {
       e.stopPropagation();
+      if (document.getElementById("mcp-session-stop")) return;
       canvas.removePage(i);
     });
     thumb.appendChild(del);
 
     // Drag and Drop reordering
     thumb.addEventListener("dragstart", function (e) {
+      if (document.getElementById("mcp-session-stop")) { e.preventDefault(); return; }
       e.stopPropagation();
       _dragIdx = i;
       if (e.dataTransfer) {
@@ -151,6 +153,7 @@ canvas.renderPageStrip = function (): void {
 
     // Click to switch page
     thumb.addEventListener("click", function () {
+      if (document.getElementById("mcp-session-stop")) return;
       canvas.switchPage(i);
     });
 

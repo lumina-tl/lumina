@@ -4,6 +4,7 @@ import { state } from "../state";
 import { log } from "../logger";
 import { contextMenu } from "../ui/context-menu";
 import { consumeRotateClick } from "./rotate-click-guard";
+import { isMcpSessionActive } from "../mcp/session";
 export interface CanvasAPI {
   render(): void;
   /** rAF-coalesced render — prefer during high-frequency interactions */
@@ -197,6 +198,7 @@ export function notifyStageCreated(stage: Konva.Stage): void {
 /** Keyboard shortcuts for canvas */
 canvas._initKeyboard = function (): void {
   document.addEventListener("keydown", function (e) {
+    if (isMcpSessionActive()) return;
     if (
       e.target instanceof HTMLInputElement ||
       e.target instanceof HTMLTextAreaElement

@@ -216,6 +216,7 @@ export function bindStageInteractions(): void {
     };
 
     stage.on("mousedown touchstart", function (e) {
+      if (document.getElementById("mcp-session-stop")) return;
       if (state.activeTool === "select" && e.evt.button === 0 && selections.length > 0) {
         clearSelections();
         refreshOverlay();

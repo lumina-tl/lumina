@@ -56,6 +56,8 @@ function _loadImageAsPage(
 
 // ── Import: single or multi ──
 export async function importImages(): Promise<void> {
+  const { isMcpSessionActive } = await import("../mcp/session");
+  if (isMcpSessionActive()) return;
   // Try multi-file import first
   let filePaths: string[] | null;
   try {
@@ -75,6 +77,8 @@ export async function importImages(): Promise<void> {
 
 /** Import every supported image under a selected folder. */
 export async function importImageFolder(): Promise<void> {
+  const { isMcpSessionActive } = await import("../mcp/session");
+  if (isMcpSessionActive()) return;
   try {
     const imported = await window.lumina.importImageFolder();
     if (!imported) return;
@@ -97,6 +101,8 @@ export async function openImagePaths(
   filePaths: string[],
   sourceFolderName?: string,
 ): Promise<void> {
+  const { isMcpSessionActive } = await import("../mcp/session");
+  if (isMcpSessionActive()) return;
   const firstImportedIdx = L.state.pages.length;
   for (let i = 0; i < filePaths.length; i++) {
     const fp = filePaths[i];
@@ -131,6 +137,8 @@ export async function openImagePaths(
 
   // Activate the first newly imported image, not the previously active page.
   if (L.state.pages.length > firstImportedIdx) {
+    const { mcpSession } = await import("../mcp/session");
+    mcpSession.protectNewPages(L.state.pages.slice(firstImportedIdx));
     models.setHasImage(true);
     await canvas.switchPage(firstImportedIdx);
   }

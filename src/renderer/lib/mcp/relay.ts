@@ -5,6 +5,36 @@ import { translateSettings } from "../pipeline/translate";
 import { renderPageToCanvas } from "../export/render";
 import { imageMetadataContent, pageTiles, regionLegend, type Rect } from "./view-geometry";
 import type { Page } from "../../types";
+import { dismissActiveDialog, showDialog } from "../ui/dialog";
+import { mcpSession } from "./session";
+import { history } from "../history";
+import { sidebar } from "../sidebar";
+import { canvas } from "../canvas/index";
+import { markDirty } from "../project/dirty";
+import { invalidateComposite } from "../canvas/render";
+
+let pendingApprovalCancel: (() => void) | null = null;
+const jobByKey = new Map<string, string>();
+function createJob<T>(key: string, task: Promise<T>): { job_id: string; status: "running" } {
+  const existing = jobByKey.get(key); if (existing) return { job_id: existing, status: "running" };
+  const job = mcpSession.createJob(task); jobByKey.set(key, job.id); void job.promise.then(() => jobByKey.delete(key)); return { job_id: job.id, status: "running" };
+}
+function lockUi(): void {
+  document.body.classList.add("mcp-session-active");
+  if (document.getElementById("mcp-session-stop")) return;
+  const stop = document.createElement("button"); stop.id = "mcp-session-stop"; stop.type = "button"; stop.textContent = "Stop MCP session"; stop.addEventListener("click", stopMcpSession); document.body.appendChild(stop);
+}
+export function isMcpSessionActive(): boolean { return mcpSession.active || pendingApprovalCancel !== null; }
+export function stopMcpSession(): void {
+  const wasActive = mcpSession.active;
+  pendingApprovalCancel?.(); pendingApprovalCancel = null;
+  if (wasActive) mcpSession.end();
+  else mcpSession.approvalCancelled();
+  jobByKey.clear(); mcpSession.clearJobs();
+  dismissActiveDialog(false);
+  state.isRunning = false; document.getElementById("mcp-session-stop")?.remove(); document.body.classList.remove("mcp-session-active");
+}
+function pageStatus(page: Page): unknown { return { page_id: pageId(page), status: page.agent?.status ?? null, notes: page.agent?.notes ?? [] }; }
 
 const ids = new WeakMap<object, string>();
 let nextPageId = 1;
@@ -47,6 +77,7 @@ function cropCanvas(source: HTMLCanvasElement, rect: Rect): HTMLCanvasElement {
 }
 
 export function initMcpRelay(): void {
+  window.lumina.onMcpBridgeDisconnected(() => { mcpSession.bridgeDisconnected(true); stopMcpSession(); });
   window.lumina.onMcpRequest((request) => {
     void (async () => {
       try {
@@ -91,6 +122,34 @@ export function initMcpRelay(): void {
                     return imageResult(output, { legend: regionLegend(items.map((d) => d.id)), crop_origin: { x: 0, y: 0 }, scale: 1 });
         }
         if (request.method === "get_translation_guide") { const config = translateSettings.load(); return { target_language: config.targetLang, llmInstruction: config.llmInstruction || await window.lumina.loadDefaultInstruction() }; }
+        if (request.method === "start_chapter") {
+          const args = request.args as { page_ids?: string[]; client_name?: string };
+          args.client_name ||= await window.lumina.getMcpClientName();
+          const pendingKey = `start:${args.page_ids?.slice().sort().join(",") ?? "all"}`;
+          const duplicateId = jobByKey.get(pendingKey);
+          if (duplicateId) return { job_id: duplicateId, status: "running" };
+          if (isMcpSessionActive()) throw new Error("busy: MCP session or approval already active");
+          const pages = args.page_ids?.length ? args.page_ids.map((id) => getPage(id)) : [...state.pages];
+          if (!pages.length) throw new Error("No chapter pages selected");
+          return createJob(pendingKey, new Promise((resolve, reject) => {
+            let settled = false;
+            const cancel = () => { if (!settled) { settled = true; dismissActiveDialog(false); reject(new Error("approval cancelled")); } };
+            const approvalEpoch = mcpSession.requestApproval(cancel);
+            pendingApprovalCancel = cancel;
+            void showDialog<string | false>({ title: "Approve MCP chapter", message: `${args.client_name || "Agent"} requests access to ${pages.length} page(s). Existing page content will be protected.`, detail: "Lumina locks manual editing until session ends or Stop is pressed.", type: "warning", cancelValue: false, choices: [{ label: "Protect existing content", description: "Pages with existing content stay protected.", value: "protect", icon: "shield" }, { label: "Allow overwriting existing content", description: "Agent may edit content present when session starts.", value: "overwrite", icon: "alert-triangle" }], buttons: [{ label: "Cancel", value: false }, { label: "Approve and lock editing", value: "__submit__" as never, variant: "primary", submit: true }] }).then((choice) => {
+              if (settled) return; settled = true; pendingApprovalCancel = null;
+              if (choice === false || !choice) { mcpSession.approvalCancelled(); reject(new Error("approval cancelled")); return; }
+              if (!mcpSession.approve(approvalEpoch)) { reject(new Error("approval cancelled")); return; }
+              const allowOverwrite = choice === "overwrite";
+              const protectedPages = new Set<Page>(allowOverwrite ? [] : pages.filter((page) => page.textDetections.length > 0 || page.layers.length > 0 || page.inpaintMasks.length > 0 || !!page.cleanupMask));
+              const approvedOptions = { pageIds: pages.map(pageId), allowOverwrite, clientName: args.client_name || "Agent", protected: protectedPages, pageById: (id: string) => state.pages.find((page) => pageId(page) === id) };
+              const version = mcpSession.begin(approvedOptions); lockUi(); resolve({ status: "started", page_ids: pages.map(pageId), allow_overwrite: allowOverwrite, session_epoch: version, translation_source: "script matching", sfx: "leave", generative_fill: "off", workflow: "Process pages in order; preserve source text exactly; never guess unreadable text; inspect result before finishing page." });
+            }).catch(reject);
+          }));
+        }
+        if (request.method === "end_chapter") { if (!mcpSession.active) throw new Error("session_required"); const result = mcpSession.pages.map(pageStatus); stopMcpSession(); return { status: "ended", pages: result }; }
+        if (request.method === "get_job") { const args = request.args as { job_id: string; wait_seconds?: number }; const job = mcpSession.getJob(args.job_id); if (!job) throw new Error("job_not_found"); if (job.status === "running" && (args.wait_seconds ?? 0) > 0) await Promise.race([job.promise, new Promise((resolve) => setTimeout(resolve, Math.min(45, args.wait_seconds ?? 0) * 1000))]); return { job_id: job.id, status: job.status, ...(job.result === undefined ? {} : { result: job.result }), ...(job.error ? { error: job.error } : {}) }; }
+        if (request.method === "revert_page") { const args = request.args as { page_id: string }; const page = getPage(args.page_id); mcpSession.revert(page); history.snapshotPage(page); invalidateComposite(null); canvas.render(); sidebar.render(); markDirty(); return { page_id: args.page_id, reverted: true }; }
         throw new Error("Unknown MCP method");
       } catch (error) { return { error: error instanceof Error ? error.message : String(error) }; }
     })().then((result) => window.lumina.respondMcp(request.id, result));

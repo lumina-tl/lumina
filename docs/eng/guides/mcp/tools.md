@@ -1,6 +1,6 @@
 # MCP tools
 
-These read-only tools are available when Lumina runs with MCP enabled. Editing tools remain deferred until session, approval, and checkpoint support exist. Names, schemas, and descriptions come from `src/shared/mcp/tools.ts`.
+Read tools and Phase 3 session-management tools are available when Lumina runs with MCP enabled. Content-editing tools remain deferred until session, approval, and checkpoint support exist. Names, schemas, and descriptions come from `src/shared/mcp/tools.ts`.
 
 | Tool | Input | Current behavior |
 | --- | --- | --- |
@@ -12,6 +12,6 @@ These read-only tools are available when Lumina runs with MCP enabled. Editing t
 | `view_text_crops` | `page_id`, optional `region_ids` | Returns numbered source-image crops preserving aspect ratio, plus JSON text content with legend, crop origin, and scale |
 | `get_translation_guide` | None | Returns target language and saved instruction or default prompt; never loads secrets |
 
-All tools are read-only. Rendering uses offscreen canvases and does not change active page, selection, or zoom. `detect_page` and `translate_regions` remain absent until session, approval, and checkpoint support exists.
+Read tools use offscreen canvases and do not change active page, selection, or zoom. `start_chapter` requests explicit approval and locks manual editing; `end_chapter`, `get_job`, and `revert_page` manage the approved session. Content-editing tools remain absent until later phases.
 
 See [implementation status](status.md).

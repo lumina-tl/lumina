@@ -104,6 +104,7 @@ function _serializePage(p: Page): string {
   });
 
   return JSON.stringify({
+    agent: p.agent,
     textDetections: p.textDetections,
     showDetBoxes: p.showDetBoxes !== false,
     _pipelineDetectionDone: p._pipelineDetectionDone,
@@ -143,6 +144,7 @@ function _serializePage(p: Page): string {
 }
 
 interface PageSnapshot {
+  agent?: Page["agent"];
   textDetections: unknown;
   showDetBoxes?: boolean;
   _pipelineDetectionDone?: boolean;
@@ -410,6 +412,7 @@ export const history = {
 
     const dets = (snap.textDetections as TextDetection[]) || [];
     page.textDetections = dets;
+    page.agent = snap.agent ? { ...snap.agent, notes: snap.agent.notes.map((note) => ({ ...note })) } : undefined;
     if (typeof snap.showDetBoxes === "boolean") page.showDetBoxes = snap.showDetBoxes;
     page._pipelineDetectionDone = snap._pipelineDetectionDone;
     page._pipelineOcrDone = snap._pipelineOcrDone;

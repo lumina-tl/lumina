@@ -20,6 +20,7 @@ import { handle, windowFromEvent } from "../core/ipc";
 import { log } from "../core/logger";
 import { recordRecent, saveProjectThumb } from "./recents";
 import { zipRead, zipWrite } from "./zip";
+import { cloneAgentStatus } from "../../shared/agent-status";
 
 function ext(name: string): string {
   const e = path.extname(name);
@@ -71,7 +72,7 @@ async function handleSave(
       textDetections: p.textDetections,
       showDetBoxes: p.showDetBoxes,
       layers,
-      agent: p.agent,
+      agent: cloneAgentStatus(p.agent),
       _pipelineDetectionDone: p._pipelineDetectionDone,
       _pipelineOcrDone: p._pipelineOcrDone,
       _pipelineTranslationDone: p._pipelineTranslationDone,
@@ -243,6 +244,7 @@ async function handleOpen(
     const { imageEntry, inpaintMasks, cleanupMask, ...rest } = p;
     return {
       ...rest,
+      agent: cloneAgentStatus(rest.agent),
       filePath: path.join(extractDir, imageEntry as string),
       layers: (rest.layers as Array<Record<string, unknown>>).map((layer) => {
         if (layer.type !== "image") return layer;

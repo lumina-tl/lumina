@@ -10,6 +10,7 @@ import { models } from "../models";
 import type { DetectResult, TextDetection } from "../../types";
 import { sortReadingOrder } from "../utils/reading-order";
 import { log } from "../logger";
+import { mcpSession } from "../mcp/session";
 import type { Page } from "../../types";
 import type { PipelineStepInfo } from "./ocr";
 
@@ -47,6 +48,7 @@ export const detection = {
   /** Run detection on active page */
   run: async function (stepInfo?: PipelineStepInfo): Promise<void> {
     const page = state.getActivePage();
+    if (mcpSession.active) { ui.toast("Stop MCP session before editing", "warn"); return; }
     if (state.isRunning || !page) return;
     state.isRunning = true;
 

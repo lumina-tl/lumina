@@ -4,6 +4,7 @@
  */
 import * as storage from "../storage";
 import { state } from "../state";
+import { mcpSession } from "../mcp/session";
 import * as i18n from "../i18n";
 import { ui } from "../ui";
 import { history } from "../history";
@@ -146,6 +147,7 @@ export const translate = {
   /** Translate all text detections of the active page */
   run: async function (stepInfo?: PipelineStepInfo): Promise<void> {
     const page = state.getActivePage();
+    if (mcpSession.active) { ui.toast("Stop MCP session before editing", "warn"); return; }
     if (state.isTranslating || !page) return;
     const withText = page.textDetections.filter(function (d) {
       return (d.text || "").trim().length > 0;

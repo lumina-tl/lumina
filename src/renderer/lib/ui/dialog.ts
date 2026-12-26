@@ -30,6 +30,7 @@ export interface ShowDialogOptions<T = unknown> {
   buttons: DialogButton<T>[];
   choices?: DialogChoice<T>[];
   selectedChoice?: T;
+  onCreate?: (overlay: HTMLElement) => void;
   cancelValue?: T;
   splitActions?: boolean;
   input?: {
@@ -63,6 +64,7 @@ export interface ConfirmDiscardOptions {
 export type DiscardChoice = "save" | "discard" | "cancel";
 
 let _activeDialogClose: ((val: unknown) => void) | null = null;
+export function dismissActiveDialog(value?: unknown): void { _activeDialogClose?.(value); }
 
 /**
  * Show a general modal dialog.
@@ -250,6 +252,7 @@ export function showDialog<T = unknown>(options: ShowDialogOptions<T>): Promise<
     card.appendChild(actions);
     overlay.appendChild(card);
     document.body.appendChild(overlay);
+    options.onCreate?.(overlay);
 
     createIcons({
       nameAttr: "data-lucide",

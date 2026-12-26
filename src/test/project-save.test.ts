@@ -3,6 +3,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { IPC, type OpenProjectResult, type ProjectSavePayload, type ProjectSaveResult } from "../shared/bridge";
+import { cloneAgentStatus } from "../shared/agent-status";
 
 const { handlers, cacheHolder } = vi.hoisted(() => ({
   handlers: new Map<string, (...args: unknown[]) => Promise<unknown>>(),
@@ -50,6 +51,14 @@ afterEach(async () => {
 });
 
 describe("project save and open (.lmi)", () => {
+  it("preserves renderer agent status and notes when cloning page data", () => {
+    const agent = { status: "failed" as const, notes: [{ regionId: "r2", message: "Review source" }] };
+    const copied = cloneAgentStatus(agent);
+    expect(copied).toEqual(agent);
+    expect(copied).not.toBe(agent);
+    expect(copied?.notes[0]).not.toBe(agent.notes[0]);
+  });
+
   it("preserves pipeline and clean-only completion flags across save and open", async () => {
     const dir = await mkdtemp(path.join(os.tmpdir(), "lumina-proj-test-"));
     tempDirs.push(dir);
@@ -70,6 +79,7 @@ describe("project save and open (.lmi)", () => {
             naturalHeight: 1200,
             textDetections: [{ id: "one", visible: false }, { id: "two" }],
             showDetBoxes: false,
+            agent: { status: "needs_review", notes: [{ regionId: "two", message: "Check lettering" }] },
             layers: [
               { id: "legacy", type: "text-dialogue", autoFit: true, layoutLines: ["one", "two"] },
               { id: "edited", type: "text-dialogue", autoFit: false, wrapMode: "bubble", wrapWidth: 136.32 },
@@ -98,6 +108,7 @@ describe("project save and open (.lmi)", () => {
     expect(opened.pages).toHaveLength(1);
     expect(opened.pages[0]).toMatchObject({
       showDetBoxes: false,
+      agent: { status: "needs_review", notes: [{ regionId: "two", message: "Check lettering" }] },
       textDetections: [{ id: "one", visible: false }, { id: "two" }],
       layers: [
         { id: "legacy", type: "text-dialogue", autoFit: true, layoutLines: ["one", "two"] },
@@ -110,6 +121,18 @@ describe("project save and open (.lmi)", () => {
       _cleanOnlyProcessed: true,
       _cleanOnlyDetectionDone: true,
     });
+  });
+
+  it("round-trips per-page agent status and notes through main project archive", async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), "lumina-agent-project-"));
+    tempDirs.push(dir);
+    const pageImg = path.join(dir, "page.png");
+    const lmiPath = path.join(dir, "chapter.lmi");
+    await writeFile(pageImg, Buffer.from([137, 80, 78, 71]));
+    const payload: ProjectSavePayload = { savePath: lmiPath, project: { activePageIdx: 0, settings: null, pages: [{ fileName: "page.png", filePath: pageImg, naturalWidth: 40, naturalHeight: 60, textDetections: [], layers: [], inpaintMasks: [], agent: { status: "done", notes: [{ regionId: "r1", message: "Verified translation" }] }, backgroundVisible: true }] } };
+    await handlers.get(IPC.saveProject)!({}, payload);
+    const opened = await handlers.get(IPC.openProject)!({}, lmiPath) as OpenProjectResult;
+    expect(opened.pages[0].agent).toEqual({ status: "done", notes: [{ regionId: "r1", message: "Verified translation" }] });
   });
 
   it("preserves dotted filenames when appending or swapping .lmi and .psd extensions", () => {

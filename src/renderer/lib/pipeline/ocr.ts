@@ -9,6 +9,7 @@ import { models } from "../models";
 import { flushDetBboxes } from "../canvas/detection/groups";
 import { log } from "../logger";
 import { ocrPageCore } from "./mcp-cores";
+import { mcpSession } from "../mcp/session";
 
 export interface PipelineStepInfo {
   current: number;
@@ -19,6 +20,7 @@ export const ocr = {
   /** Run OCR on all text detections of the active page */
   run: async function (stepInfo?: PipelineStepInfo): Promise<void> {
     const page = state.getActivePage();
+    if (mcpSession.active) { ui.toast("Stop MCP session before editing", "warn"); return; }
     if (state.isRunning || !page) return;
     if (!page.textDetections.length) {
       ui.toast(i18n.t("toast.ocrNoText"), "warn");

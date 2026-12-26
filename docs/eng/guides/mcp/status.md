@@ -9,7 +9,7 @@ Status reflects verified implementation only. Baseline checks ran before MCP cha
 | 0 — Skeleton | done | unit: npm test; protocol smoke: SDK client listed tools, received tool result and image, fake socket rejected wrong token, closed-app call returned isError; manual: user verified all three read tools in Codex on Windows with `npm run dev`; build, typecheck, lint passed |
 | 1 — UI-free pipeline cores | done | `npm test` 150 passed; `npm run typecheck`, `npm run lint`, `npm run build`, `npm run test:mcp:smoke`, and `pytest python/tests` passed; focused regression tests cover regeneration, OCR, Windows client config, and fill-layer rendering |
 | 2 — Read tools | done | unit: coordinate/tiling, mask coverage, and request ownership; protocol smoke, typecheck, lint, build, npm test, pytest |
-| 3 — Session and jobs | not started | unverified |
+| 3 — Session and jobs | done | Latest run: `npm test` 160 passed; `npm run typecheck`, `npm run lint`, `npm run build`, `npm run test:mcp:smoke`, `pytest python/tests` (60 passed), and `git diff --check` passed. Electron-free lifecycle regression covers approval, Stop, late results, and session-vs-request disconnect; project agent status round-trip tested in renderer serialization and main archive save/open. Live GUI lifecycle unverified. |
 | 4 — Region, OCR, translation, style tools | not started | unverified |
 | 5 — Inpaint and generative fill | not started | unverified |
 | 6 — Workspace presence | not started | unverified |
@@ -37,6 +37,7 @@ Status reflects verified implementation only. Baseline checks ran before MCP cha
 - Windows config test confirms paths are JSON-escaped once; bridge reports socket closure before response as an error.
 - Checkout base `origin/main` contains commit `e3dd8c7`; repository version and current source verified before changes.
 - Socket, token-authenticated transport, IPC relay, Settings tab, build and packaging resources, and bridge entry points exist. The smoke test exercises SDK stdio and a fake socket, not Electron IPC or GUI rendering.
+- Each MCP tool call uses its own short-lived request socket. Bridge liveness uses a separate authenticated session socket, marked `{ session: true }` after authentication; only its close event signals bridge disconnect to renderer. Request-socket close cancels only requests owned by that socket and never ends the chapter session.
 - Phase 2 read tools implemented; live Electron rendering, region crop behavior, and packaged launch remain unverified.
 
 ## Decisions made

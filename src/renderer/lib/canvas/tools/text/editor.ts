@@ -394,6 +394,7 @@ export function startEdit(layerId: string): void {
   };
 
   ta.addEventListener("input", function () {
+    if (document.getElementById("mcp-session-stop")) return;
     delete lay.layoutLines;
     delete lay.wrapWidth;
     notifyTyping();

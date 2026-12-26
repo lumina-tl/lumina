@@ -5,6 +5,7 @@ import { history } from "./history";
 import { tools } from "./ui/tools";
 import { canvas } from "./canvas/index";
 import { project } from "./project";
+import { isMcpSessionActive } from "./mcp/session";
 import { state } from "./state";
 import { exitMaskEditMode } from "./canvas/tools/paint/mask-edit";
 import * as exportModule from "./export";
@@ -174,6 +175,7 @@ export const shortcuts = {
       images.forEach(importImageFile);
     }, true);
     document.addEventListener("keydown", function (e) {
+      if (isMcpSessionActive() && (e.ctrlKey || e.metaKey || e.altKey) && e.key.toLowerCase() !== "s") { e.preventDefault(); return; }
       // Don't hijack typing in inputs
       const target = e.target as HTMLElement;
       const tag = target.tagName;
@@ -200,9 +202,11 @@ export const shortcuts = {
 
       const actions: Record<ActionId, () => void> = {
         undo: function () {
+          if (isMcpSessionActive()) return;
           history.undo();
         },
         redo: function () {
+          if (isMcpSessionActive()) return;
           history.redo();
         },
         copy: function () {

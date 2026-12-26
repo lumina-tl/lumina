@@ -1,6 +1,7 @@
 /** Periodically persist session to current .lmi (skips during pipeline/download). */
 import * as storage from "../storage";
 import { state } from "../state";
+import { isMcpSessionActive } from "../mcp/session";
 import { isDirty, getSavePath } from "./dirty";
 import { models } from "../models";
 import { project } from ".";
@@ -50,7 +51,7 @@ function tick(): void {
   if (!isDirty()) return;
   if (state.pages.length === 0) return;
   if (!getSavePath()) return; // first save must pick a location manually
-  if (state.isRunning) return; // pipeline op in flight
+  if (state.isRunning || isMcpSessionActive()) return;
   if (models.isDownloading()) return;
   project.save({ silent: true });
 }

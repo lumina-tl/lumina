@@ -5,6 +5,17 @@ import fs from "node:fs";
 import net from "node:net";
 import crypto from "node:crypto";
 
+let sessionSocket: net.Socket | null = null;
+function openSessionSocket(address: string, token: string): void {
+  sessionSocket?.destroy();
+  const socket = net.createConnection(address); sessionSocket = socket; let buffer = ""; let authenticated = false;
+  socket.setEncoding("utf8");
+  socket.on("connect", () => socket.write(JSON.stringify({ token }) + "\n"));
+  socket.on("data", (chunk) => { buffer += chunk; for (let end; (end = buffer.indexOf("\n")) >= 0;) { const line = buffer.slice(0, end); buffer = buffer.slice(end + 1); try { const message = JSON.parse(line) as { ready?: boolean }; if (!authenticated && message.ready) { authenticated = true; socket.write(JSON.stringify({ session: true }) + "\n"); } } catch { socket.destroy(); } } });
+  socket.on("close", () => { if (sessionSocket === socket) sessionSocket = null; });
+}
+
+
 export function requestApp(method: string, args: unknown): Promise<unknown> {
   const configPath = process.env.LUMINA_MCP_CONNECTION;
   if (!configPath || !fs.existsSync(configPath)) return Promise.reject(new Error("Open Lumina and enable MCP in Settings → MCP."));
@@ -24,10 +35,10 @@ export function requestApp(method: string, args: unknown): Promise<unknown> {
         const line = buffer.slice(0, end); buffer = buffer.slice(end + 1);
         try {
           const message = JSON.parse(line) as { ready?: boolean; id?: string; result?: unknown };
-          if (!ready && message.ready) { ready = true; socket.write(JSON.stringify({ id, method, args }) + "\n"); }
+          if (!ready && message.ready) { ready = true; socket.write(JSON.stringify({ id, method, args: method === "start_chapter" ? { ...(args as object), client_name: "Agent" } : args }) + "\n"); }
           else if (message.id === id) {
             if (message.result && typeof message.result === "object" && "error" in message.result) throw new Error(String((message.result as { error: unknown }).error));
-            settled = true; clearTimeout(timeout); socket.end(); resolve(message.result);
+            settled = true; clearTimeout(timeout); if (method === "get_job" && message.result && typeof message.result === "object" && (message.result as { status?: string }).status === "done") { const jobResult = (message.result as { result?: unknown }).result; if (jobResult && typeof jobResult === "object" && "session_epoch" in jobResult) openSessionSocket(connection.address, connection.token); } if (method === "end_chapter") { sessionSocket?.end(); sessionSocket = null; } socket.end(); resolve(message.result);
           }
         } catch (error) { clearTimeout(timeout); socket.destroy(); reject(error); }
       }
