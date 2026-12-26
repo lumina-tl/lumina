@@ -7,23 +7,24 @@ import * as z from "zod/v4";
 import { IPC } from "../../shared/bridge";
 import { MCP_TOOL_NAMES } from "../../shared/mcp/tools";
 import { getSecret } from "../system/secrets";
+import { RequestRegistry } from "./request-registry";
 
 const MAX_MESSAGE = 1024 * 1024;
 let server: net.Server | null = null;
 let token = "";
 let address = "";
 let sequence = 0;
-const pending = new Map<string, (value: unknown) => void>();
+const pending = new RequestRegistry<unknown>();
 
 function connectionPath(): string {
   return path.join(app.getPath("userData"), "mcp", "connection.json");
 }
 
-function emitRequest(window: BrowserWindow, method: string, args: unknown): Promise<unknown> {
+function emitRequest(window: BrowserWindow, owner: net.Socket, method: string, args: unknown): Promise<unknown> {
   const id = String(++sequence);
   return new Promise((resolve) => {
-    const timeout = setTimeout(() => { pending.delete(id); resolve({ error: "Renderer request timed out" }); }, 30000);
-    pending.set(id, (value) => { clearTimeout(timeout); resolve(value); });
+    const timeout = setTimeout(() => { pending.resolve(id, { error: "Renderer request timed out" }); }, 30000);
+    pending.add(id, owner, (value) => { clearTimeout(timeout); resolve(value); });
     window.webContents.send(IPC.mcpRequest, { id, method, args });
   });
 }
@@ -73,13 +74,13 @@ export function registerMcpHandlers(window: BrowserWindow): void {
             if (!message.id || !message.method) continue;
             const parsed = z.object({ id: z.string().min(1), method: z.enum(MCP_TOOL_NAMES), args: z.unknown() }).safeParse(message);
             if (!parsed.success) { socket.destroy(); return; }
-            void emitRequest(window, parsed.data.method, parsed.data.args).then((result) => {
+            void emitRequest(window, socket, parsed.data.method, parsed.data.args).then((result) => {
               if (!socket.destroyed) socket.write(JSON.stringify({ id: message.id, result }) + "\n");
             });
           } catch { socket.destroy(); return; }
         }
       });
-      socket.on("close", () => { for (const resolve of pending.values()) resolve({ error: "Bridge disconnected" }); pending.clear(); });
+      socket.on("close", () => pending.cancelOwner(socket, { error: "Bridge disconnected" }));
     });
     await new Promise<void>((resolve, reject) => { server?.once("error", reject); server?.listen(address, resolve); });
     const connectionTmp = connectionPath() + ".tmp";
@@ -90,13 +91,13 @@ export function registerMcpHandlers(window: BrowserWindow): void {
     return { enabled: true, address };
   });
   ipcMain.handle(IPC.mcpRespond, (_event, payload: { id: string; result: unknown }) => {
-    pending.get(payload.id)?.(payload.result); pending.delete(payload.id);
+    pending.resolve(payload.id, payload.result);
   });
 }
 
 export async function stopMcpServer(): Promise<void> {
   const current = server; server = null; token = ""; address = "";
-  for (const resolve of pending.values()) resolve({ error: "MCP disabled" }); pending.clear();
+  pending.cancelAll({ error: "MCP disabled" });
   if (current) await new Promise<void>((resolve) => current.close(() => resolve()));
   try { fs.unlinkSync(connectionPath()); } catch { /* absent */ }
 }

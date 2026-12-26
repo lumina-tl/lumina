@@ -7,8 +7,8 @@ Status reflects verified implementation only. Baseline checks ran before MCP cha
 | Phase | Status | Verification |
 | --- | --- | --- |
 | 0 — Skeleton | done | unit: npm test; protocol smoke: SDK client listed tools, received tool result and image, fake socket rejected wrong token, closed-app call returned isError; manual: user verified all three read tools in Codex on Windows with `npm run dev`; build, typecheck, lint passed |
-| 1 — UI-free pipeline cores | done | `npm test` 146 passed; `npm run typecheck`, `npm run lint`, `npm run build`, `npm run test:mcp:smoke`, and `pytest python/tests` passed; focused regression tests cover regeneration, OCR, Windows client config, and fill-layer rendering |
-| 2 — Read tools | done | unit: coordinate/tiling and text visibility; protocol smoke, typecheck, lint, build, npm test, pytest |
+| 1 — UI-free pipeline cores | done | `npm test` 150 passed; `npm run typecheck`, `npm run lint`, `npm run build`, `npm run test:mcp:smoke`, and `pytest python/tests` passed; focused regression tests cover regeneration, OCR, Windows client config, and fill-layer rendering |
+| 2 — Read tools | done | unit: coordinate/tiling, mask coverage, and request ownership; protocol smoke, typecheck, lint, build, npm test, pytest |
 | 3 — Session and jobs | not started | unverified |
 | 4 — Region, OCR, translation, style tools | not started | unverified |
 | 5 — Inpaint and generative fill | not started | unverified |
@@ -46,7 +46,7 @@ Status reflects verified implementation only. Baseline checks ran before MCP cha
 
 ## Known issues
 
-- Read tools are covered by unit/build/protocol checks, but live Electron output and client image forwarding remain unverified.
+- Live Electron output and client image forwarding remain unverified; Phase 2 unit/build/protocol gates pass.
 - `@modelcontextprotocol/server` and `@modelcontextprotocol/client` install reported 10 npm audit findings (8 moderate, 1 high, 1 critical); dependencies were not auto-updated.
 
 ## Manual test checklist
