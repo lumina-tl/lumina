@@ -240,8 +240,8 @@ canvas.renderPageStrip = function (): void {
 
 /** Reorder page from one index to another */
 canvas.reorderPage = function (fromIdx: number, toIdx: number): void {
-  if (!reorderPage(state.pages, fromIdx, toIdx)) return;
   const activePage = state.getActivePage();
+  if (!reorderPage(state.pages, fromIdx, toIdx)) return;
   if (activePage) state.activePageIdx = state.pages.indexOf(activePage);
   history.snapshotPageOrder();
   canvas.renderPageStrip();
