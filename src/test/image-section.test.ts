@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { defaultTypography, type PageLayer } from "../renderer/types";
 
-const mock = vi.hoisted(() => ({ page: null as { layers: PageLayer[]; _selectedLayerId: string | null } | null, render: vi.fn(), thumbnails: vi.fn(), snapshot: vi.fn() }));
+const mock = vi.hoisted(() => ({ page: null as { layers: PageLayer[]; _selectedLayerId: string | null } | null, render: vi.fn(), scheduleRender: vi.fn(), thumbnails: vi.fn(), snapshot: vi.fn() }));
 vi.mock("../renderer/lib/state", () => ({ state: { getActivePage: () => mock.page } }));
-vi.mock("../renderer/lib/canvas/index", () => ({ canvas: { render: mock.render } }));
+vi.mock("../renderer/lib/canvas/index", () => ({ canvas: { render: mock.render, scheduleRender: mock.scheduleRender } }));
 vi.mock("../renderer/lib/history", () => ({ history: { snapshot: mock.snapshot } }));
 vi.mock("../renderer/lib/ui/icons", () => ({ createIcons: vi.fn() }));
 vi.mock("../renderer/lib/ui/dropdown", () => ({ createDropdown: vi.fn() }));
@@ -130,6 +130,8 @@ describe("image inspector modal", () => {
       addEventListener: vi.fn(), removeEventListener: vi.fn(),
     });
     mock.thumbnails.mockClear();
+    mock.scheduleRender.mockClear();
+    mock.render.mockClear();
     const slider = new FakeNode();
     slider.dataset.adjust = "temperature";
     slider.value = "10";
@@ -144,6 +146,10 @@ describe("image inspector modal", () => {
     button.listeners.get("click")?.({} as Event);
     slider.listeners.get("input")?.({} as Event);
     slider.listeners.get("input")?.({} as Event);
+    expect(mock.scheduleRender).toHaveBeenCalledTimes(2);
+    expect(mock.render).not.toHaveBeenCalled();
+    slider.listeners.get("change")?.({} as Event);
+    expect(mock.render).toHaveBeenCalledTimes(1);
     expect(frames).toHaveLength(1);
     expect(mock.thumbnails).not.toHaveBeenCalled();
     frames[0](0);

@@ -182,8 +182,8 @@ function openAdjustments(initialLayer: PageLayer, initialTab: "basic" | "color" 
   };
   const sync = () => { if (activeAdjustments?.close === close) activeAdjustments.sync(); };
   document.addEventListener("pointerdown", onOutsidePointerDown, true);
-  const refreshCanvas = () => { canvas.render(); sync(); scheduleImagePreview(layer); };
-  const commit = () => { refreshCanvas(); history.snapshot(); };
+  const syncPreview = () => { sync(); scheduleImagePreview(layer); };
+  const commit = () => { canvas.render(); syncPreview(); history.snapshot(); };
   const render = () => {
     const controls: Array<[string, number, number, number]> = tab === "basic"
       ? [["exposure", adjustments.basic.exposure, -5, 5], ["brightness", adjustments.basic.brightness, -100, 100], ["contrast", adjustments.basic.contrast, -100, 100], ["saturation", adjustments.basic.saturation, -100, 100]]
@@ -208,7 +208,8 @@ function openAdjustments(initialLayer: PageLayer, initialTab: "basic" | "color" 
         (target as unknown as Record<string, number>)[key] = Number(input.value);
         if (tab === "color") adjustments.color.enabled = true;
         input.parentElement?.querySelector("output")?.replaceChildren(input.value);
-        refreshCanvas();
+        canvas.scheduleRender();
+        syncPreview();
       });
       input.addEventListener("change", commit);
     });
@@ -272,7 +273,7 @@ function wireCurve(graph: HTMLCanvasElement, adjustments: ImageAdjustments, chan
     graph.setPointerCapture(event.pointerId);
     draw();
   });
-  graph.addEventListener("pointermove", (event) => { if (active < 0) return; const p = position(event); points[active].y = p.y; if (active > 0 && active < points.length - 1) points[active].x = Math.max(points[active - 1].x + 1, Math.min(points[active + 1].x - 1, p.x));   draw(); canvas.render(); schedulePreview(); });
+  graph.addEventListener("pointermove", (event) => { if (active < 0) return; const p = position(event); points[active].y = p.y; if (active > 0 && active < points.length - 1) points[active].x = Math.max(points[active - 1].x + 1, Math.min(points[active + 1].x - 1, p.x)); draw(); canvas.scheduleRender(); schedulePreview(); });
   graph.addEventListener("pointerup", () => { if (active >= 0) { active = -1; commit(); } });
   graph.addEventListener("click", (event) => { if (event.detail === 1) relocatedOnFirstClick = relocatedOnPointerDown; });
   graph.addEventListener("dblclick", (event) => { if (relocatedOnFirstClick) { relocatedOnFirstClick = false; return; } const index = nearest(position(event)); if (index > 0 && index < points.length - 1) { points.splice(index, 1); draw(); commit(); } });
