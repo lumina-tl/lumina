@@ -1,6 +1,7 @@
 /** Stage & render — composite: bg image → inpaint patches → text layers. */
 import Konva from "konva";
 import { state } from "../state";
+import { invalidateAdjustedSource } from "./image-adjustments";
 import {
   canvas,
   notifyStageCreated,
@@ -45,7 +46,10 @@ let _renderQueued = false;
 const _dirtySources = new Set<unknown>();
 
 export function markSourcesDirty(sources: Iterable<unknown>): void {
-  for (const s of sources) _dirtySources.add(s);
+  for (const source of sources) {
+    _dirtySources.add(source);
+    if (source instanceof HTMLCanvasElement || source instanceof HTMLImageElement) invalidateAdjustedSource(source);
+  }
 }
 
 /** Destroy the Konva stage and null all references so a fresh one is created on next render. */
