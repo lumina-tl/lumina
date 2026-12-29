@@ -207,7 +207,19 @@ i18n.init().then(function () {
     importImages: () => importImages(),
     importFolder: () => importImageFolder(),
     openProject: (path?: string) => project.open(path),
-    openImagePath: (path: string) => openImagePaths([path]),
+    openImagePath: async (path: string, archive = false) => {
+      try {
+        const paths = archive
+          ? await window.lumina.openRecentImage(path)
+          : [path];
+        if (paths?.length) await openImagePaths(paths);
+      } catch (err) {
+        ui.toast(
+          err instanceof Error ? err.message : i18n.t("toast.importFailed"),
+          "error",
+        );
+      }
+    },
   });
 
   // ── Wire buttons ──

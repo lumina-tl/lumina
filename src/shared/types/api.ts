@@ -52,6 +52,7 @@ export interface LuminaAPI {
   onDiscordStatus(cb: (status: { status: "disabled" | "connecting" | "connected" | "offline"; lastConnected: number | null; mode: "general" | "detailed" }) => void): void;
   importImage(): Promise<string | null>;
   importImages(): Promise<string[] | null>;
+  openRecentImage(path: string): Promise<string[] | null>;
   importImageFolder(): Promise<{
     filePaths: string[];
     folderName: string;

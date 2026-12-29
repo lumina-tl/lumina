@@ -53,6 +53,7 @@ function pushEntry(
   kind: RecentKind,
   p: string,
   thumbPath?: string,
+  source?: "archive",
 ): void {
   const prev = list.find((e) => e.path === p);
   const resolvedThumb =
@@ -66,6 +67,7 @@ function pushEntry(
     name: path.basename(p),
     ts: Date.now(),
     ...(resolvedThumb ? { thumbPath: resolvedThumb } : {}),
+    ...(source ? { source } : {}),
   };
   const rest = list.filter((e) => e.path !== p);
   list.length = 0;
@@ -76,10 +78,11 @@ export function recordRecent(
   kind: RecentKind,
   p: string,
   thumbPath?: string,
+  source?: "archive",
 ): void {
   if (!p) return;
   const data = readAll();
-  pushEntry(data[kind === "project" ? "projects" : "images"], kind, p, thumbPath);
+  pushEntry(data[kind === "project" ? "projects" : "images"], kind, p, thumbPath, source);
   writeAll(data);
 }
 
@@ -94,6 +97,15 @@ function listRecents(): RecentsData {
     ),
     images: data.images.filter(exists),
   };
+}
+
+export function isRecentArchive(p: string): boolean {
+  return readAll().images.some(
+    (entry) =>
+      entry.path === p &&
+      /\.(zip|cbz|rar)$/i.test(entry.path) &&
+      fs.existsSync(entry.path),
+  );
 }
 
 export function removeRecent(p: string): void {

@@ -7,6 +7,7 @@ export interface RecentEntry {
   name: string;
   ts: number;
   thumbPath?: string;
+  source?: "archive";
 }
 
 export interface RecentsData {

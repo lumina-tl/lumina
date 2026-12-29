@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Recent archives.** Reopen imported ZIP, CBZ, and RAR files from landing recents.
 - **History.** Undo and redo page reorders and active-page edits in chronological order.
 - **Layered objects.** Include visible image layers, including Generative Fill, in selection snapshots.
 - **Text layout.** Reflow text when resizing box sides with Alt.

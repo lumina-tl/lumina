@@ -4,6 +4,7 @@ export const IPC = {
   importImage: "import-image",
   importImages: "import-images",
   importImageFolder: "import-image-folder",
+  openRecentImage: "open-recent-image",
   clipboardWriteLayer: "clipboard-write-layer",
   clipboardRead: "clipboard-read",
   discordConfigure: "discord-configure",

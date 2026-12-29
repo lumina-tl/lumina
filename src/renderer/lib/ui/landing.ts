@@ -12,7 +12,7 @@ export interface LandingHandlers {
   /** Open a .lmi project — no path → native Open dialog */
   openProject: (path?: string) => Promise<void>;
   /** Load an image path directly (clicking a recent image) */
-  openImagePath: (path: string) => Promise<void>;
+  openImagePath: (path: string, archive?: boolean) => Promise<void>;
 }
 
 let _root: HTMLElement | null = null;
@@ -37,7 +37,13 @@ const MAX_PER_GROUP = 4;
 
 function _grid(
   kind: "project" | "image",
-  list: { path: string; name: string; ts: number; thumbPath?: string }[],
+  list: {
+    path: string;
+    name: string;
+    ts: number;
+    thumbPath?: string;
+    source?: "archive";
+  }[],
 ): string {
   if (list.length === 0) {
     return (
@@ -70,6 +76,8 @@ function _grid(
         kind +
         '" data-path="' +
         _esc(e.path) +
+        '" data-source="' +
+        (e.source ?? "") +
         '">' +
         thumb +
         '<div class="landing-grid-name" title="' +
@@ -175,9 +183,12 @@ function _onClick(e: MouseEvent): void {
   if (!row) return;
   const path = row.getAttribute("data-path");
   const kind = row.getAttribute("data-kind");
+  const archive =
+    row.getAttribute("data-source") === "archive" ||
+    /\.(zip|cbz|rar)$/i.test(path ?? "");
   if (!path) return;
   if (kind === "project") void _handlers.openProject(path);
-  else void _handlers.openImagePath(path);
+  else void _handlers.openImagePath(path, archive);
 }
 
 export function init(handlers: LandingHandlers): void {

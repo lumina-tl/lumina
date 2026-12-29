@@ -3,7 +3,7 @@ import { BrowserWindow, dialog } from "electron";
 import { readdir } from "node:fs/promises";
 import path from "node:path";
 import { extractArchive } from "./archive";
-import { recordRecent } from "./recents";
+import { isRecentArchive, recordRecent } from "./recents";
 import { IPC } from "../../shared/bridge";
 import { handle } from "../core/ipc";
 
@@ -61,7 +61,7 @@ export function registerImportHandlers(win: BrowserWindow): void {
     const paths: string[] = [];
     for (const selected of result.filePaths) {
       if (/\.(zip|cbz|rar)$/i.test(selected)) {
-        recordRecent("image", selected);
+        recordRecent("image", selected, undefined, "archive");
         paths.push(...(await extractArchive(selected)));
       }
       else {
@@ -70,6 +70,10 @@ export function registerImportHandlers(win: BrowserWindow): void {
       }
     }
     return paths;
+  });
+  handle(IPC.openRecentImage, async (_event, filePath: string) => {
+    if (isRecentArchive(filePath)) return extractArchive(filePath);
+    return [filePath];
   });
   handle(IPC.importImageFolder, async () => {
     const result = await dialog.showOpenDialog(win, {

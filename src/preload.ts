@@ -22,6 +22,7 @@ const api: LuminaAPI = {
   onDiscordStatus: (cb) => { on(IPC.discordStatus, cb); },
   importImage: () => invoke(IPC.importImage),
   importImages: () => invoke(IPC.importImages),
+  openRecentImage: (path) => invoke(IPC.openRecentImage, path),
   importImageFolder: () => invoke(IPC.importImageFolder),
   setGenerativeFillCredentials: (credentials) =>
     invoke(IPC.setGenerativeFillCredentials, credentials),
