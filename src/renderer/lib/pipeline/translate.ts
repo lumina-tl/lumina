@@ -363,6 +363,7 @@ export const translate = {
 
       const translated = normalizeAutoText(result.results[0].text || "");
       layer.translation = translated;
+      delete layer.layoutLines;
       reflowVerticalLayerBbox(layer, page);
       // Mirror into the parallel detection model
       const detIdx = textIdxForLayerId(page, id);
