@@ -19,18 +19,16 @@ function _fileUrl(p: string): string {
 
 const MAX_STACK = 50;
 
-/** In-memory cache of mask images across undo/redo to avoid reload failure or flicker. */
-const _maskImageCache = new Map<
-  string,
-  HTMLImageElement | HTMLCanvasElement
->();
-/** In-memory cache of image layer canvases across undo/redo. */
-const _layerImageCache = new Map<string, HTMLCanvasElement>();
-const _layerCanvasCache = new Map<string, HTMLCanvasElement>();
-const _cleanupCanvasCache = new Map<string, HTMLCanvasElement>();
+interface PageRevision {
+  sequence: number;
+  data: string;
+  layerCanvases: PageLayer["imageCanvas"][];
+  maskImages: Page["inpaintMasks"][number]["image"][];
+  cleanup?: { path: string; canvas: HTMLCanvasElement };
+}
 
 interface HistoryEntry {
-  stack: string[];
+  stack: PageRevision[];
   idx: number;
 }
 
@@ -55,8 +53,9 @@ export function setSelectionHistoryHandlers(
   _restoreSelections = restore;
 }
 
-const _entries = new Map<Page, HistoryEntry>();
-const _pageOrderHistory: Page[][] = [];
+let _sequence = 0;
+const _entries = new WeakMap<Page, HistoryEntry>();
+const _pageOrderHistory: { pages: Page[]; sequence: number }[] = [];
 let _pageOrderIndex = -1;
 
 function _entry(page: Page): HistoryEntry {
@@ -68,33 +67,40 @@ function _entry(page: Page): HistoryEntry {
   return e;
 }
 
+function _copyCanvas(source: HTMLCanvasElement): HTMLCanvasElement | undefined {
+  const copy = document.createElement("canvas");
+  copy.width = source.width;
+  copy.height = source.height;
+  const ctx = copy.getContext("2d");
+  if (!ctx) return undefined;
+  ctx.drawImage(source, 0, 0);
+  return copy;
+}
+
+function _captureCleanup(page: Page, previous?: PageRevision): PageRevision["cleanup"] {
+  const mask = page.cleanupMask;
+  if (!mask?.imagePath) return undefined;
+  if (previous?.cleanup?.path === mask.imagePath) return previous.cleanup;
+  if (!mask.cleanupCanvas || mask._hydrated === false) return undefined;
+  const canvas = _copyCanvas(mask.cleanupCanvas);
+  return canvas && { path: mask.imagePath, canvas };
+}
+
+function _capturePage(page: Page, data: string, sequence: number, previous?: PageRevision): PageRevision {
+  return {
+    sequence, data,
+    layerCanvases: page.layers.map(layer => layer.imageCanvas),
+    maskImages: page.inpaintMasks.map(mask => mask.image),
+    cleanup: _captureCleanup(page, previous),
+  };
+}
+
 /** Serialize one page's editable state (images not serialized). */
 function _serializePage(p: Page): string {
-  if (p.cleanupMask?.imagePath && p.cleanupMask.cleanupCanvas) {
-    const copy = document.createElement("canvas");
-    copy.width = p.cleanupMask.cleanupCanvas.width;
-    copy.height = p.cleanupMask.cleanupCanvas.height;
-    copy.getContext("2d")?.drawImage(p.cleanupMask.cleanupCanvas, 0, 0);
-    _cleanupCanvasCache.set(p.cleanupMask.imagePath, copy);
-  }
-  (p.inpaintMasks || []).forEach((m) => {
-    if (m.image && m.imagePath) {
-      _maskImageCache.set(m.imagePath, m.image);
-    }
-  });
-  (p.layers || []).forEach((l) => {
+  const serializedLayers = (p.layers || []).map((l) => {
     if (l.type === "image" && !l.imageOriginalTransform) {
       l.imageOriginalTransform = { bbox: { ...l.bbox }, rotation: l.typography?.rotation || 0, mirror: l.mirror };
     }
-    if (l.type === "image" && l.imageCanvas instanceof HTMLCanvasElement) {
-      _layerCanvasCache.set(l.id, l.imageCanvas);
-      if (l.imagePath) {
-        _layerImageCache.set(l.imagePath, l.imageCanvas);
-      }
-    }
-  });
-
-  const serializedLayers = (p.layers || []).map((l) => {
     if (l.type === "image" && l.imageCanvas) {
       const copy = { ...l };
       delete copy.imageCanvas;
@@ -178,15 +184,11 @@ interface PageSnapshot {
 /** Re-hydrate mask PNGs from imagePath after deserialization. */
 export function hydrateMaskImages(page: Page): void {
   (page.inpaintMasks || []).forEach((m) => {
-    if (!m.image && m.imagePath && _maskImageCache.has(m.imagePath)) {
-      m.image = _maskImageCache.get(m.imagePath);
-    }
     if (m.image) return;
     const img = new Image();
     img.onload = function () {
-      _maskImageCache.set(m.imagePath, img);
-      const live = page.inpaintMasks.find((lm) => lm.id === m.id);
-      if (live) live.image = img;
+      if (!page.inpaintMasks.includes(m)) return;
+      m.image = img;
       if (state.getActivePage() === page) {
         invalidateComposite(page.fileName);
         canvas.render();
@@ -207,9 +209,6 @@ export function hydrateLayerImages(page: Page): void {
       if (!(l.imageCanvas instanceof HTMLCanvasElement)) {
         delete l.imageCanvas;
       }
-      if (!l.imageCanvas && _layerImageCache.has(l.imagePath)) {
-        l.imageCanvas = _layerImageCache.get(l.imagePath);
-      }
       if (l.imageCanvas instanceof HTMLCanvasElement) return;
       const img = new Image();
       img.onload = function () {
@@ -218,7 +217,6 @@ export function hydrateLayerImages(page: Page): void {
         c.height = img.naturalHeight;
         const ctx = c.getContext("2d");
         ctx?.drawImage(img, 0, 0);
-        _layerImageCache.set(l.imagePath!, c);
         l.imageCanvas = c;
         l.imageMissing = false;
         if (state.getActivePage() === page) {
@@ -234,7 +232,7 @@ export function hydrateLayerImages(page: Page): void {
       };
       img.src = _fileUrl(l.imagePath);
     } else if (l.type === "image") {
-      l.imageMissing = true;
+      l.imageMissing = !l.imageCanvas;
     }
   });
 }
@@ -244,7 +242,7 @@ export const history = {
 
   _activeEntry(): HistoryEntry | null {
     const page = state.getActivePage();
-    return page ? _entry(page) : null;
+    return page ? _entries.get(page) ?? null : null;
   },
 
   /** Ensure every page has a baseline snapshot. */
@@ -252,11 +250,11 @@ export const history = {
     state.pages.forEach(function (p) {
       const e = _entry(p);
       if (e.stack.length === 0) {
-        e.stack = [_serializePage(p)];
+        e.stack = [_capturePage(p, _serializePage(p), 0)];
         e.idx = 0;
       }
     });
-    _pageOrderHistory.splice(0, _pageOrderHistory.length, state.pages.slice());
+    _pageOrderHistory.splice(0, _pageOrderHistory.length, { pages: state.pages.slice(), sequence: 0 });
     _pageOrderIndex = 0;
     this._updateButtons();
   },
@@ -265,10 +263,14 @@ export const history = {
   snapshotPageOrder(): void {
     if (this._restoring) return;
     const order = state.pages.slice();
-    const current = _pageOrderHistory[_pageOrderIndex];
+    const current = _pageOrderHistory[_pageOrderIndex]?.pages;
     if (current && current.length === order.length && current.every((page, i) => page === order[i])) return;
     _pageOrderHistory.length = _pageOrderIndex + 1;
-    _pageOrderHistory.push(order);
+    for (const page of order) {
+      const entry = _entries.get(page);
+      if (entry) entry.stack.length = entry.idx + 1;
+    }
+    _pageOrderHistory.push({ pages: order, sequence: ++_sequence });
     if (_pageOrderHistory.length > MAX_STACK) _pageOrderHistory.shift();
     _pageOrderIndex = _pageOrderHistory.length - 1;
     markDirty();
@@ -277,18 +279,8 @@ export const history = {
 
   /** Push a snapshot for the active page after a mutation. */
   snapshot(opts?: { dirty?: boolean }): void {
-    if (this._restoring) return;
     const page = state.getActivePage();
-    if (!page) return;
-    const e = _entry(page);
-    const data = _serializePage(page);
-    if (e.stack[e.idx] === data) return; // no change
-    e.stack.length = e.idx + 1; // drop redo tail
-    e.stack.push(data);
-    if (e.stack.length > MAX_STACK) e.stack.shift();
-    e.idx = e.stack.length - 1;
-    if (!opts || opts.dirty !== false) markDirty();
-    this._updateButtons();
+    if (page) this.snapshotPage(page, opts);
   },
 
   /** Push a snapshot for a page that may not be active. */
@@ -296,9 +288,11 @@ export const history = {
     if (this._restoring) return;
     const e = _entry(page);
     const data = _serializePage(page);
-    if (e.stack[e.idx] === data) return;
+    const current = e.stack[e.idx];
+    if (current?.data === data) return;
+    _pageOrderHistory.length = _pageOrderIndex + 1;
     e.stack.length = e.idx + 1;
-    e.stack.push(data);
+    e.stack.push(_capturePage(page, data, ++_sequence, current));
     if (e.stack.length > MAX_STACK) e.stack.shift();
     e.idx = e.stack.length - 1;
     if (!opts || opts.dirty !== false) markDirty();
@@ -313,50 +307,41 @@ export const history = {
     const e = _entry(page);
     if (e.idx !== e.stack.length - 1) return; // only the newest entry
     const data = _serializePage(page);
-    if (e.stack[e.idx] === data) return; // no change
-    e.stack[e.idx] = data;
+    const current = e.stack[e.idx];
+    if (!current || current.data === data) return;
+    e.stack[e.idx] = _capturePage(page, data, current.sequence, current);
     markDirty();
     this._updateButtons();
   },
 
   undo(): void {
-    if (_pageOrderIndex > 0) {
-      const activePage = state.getActivePage();
-      _pageOrderIndex--;
-      state.pages.splice(0, state.pages.length, ..._pageOrderHistory[_pageOrderIndex]);
-      if (activePage) state.activePageIdx = state.pages.indexOf(activePage);
-      markDirty();
-      canvas.renderPageStrip();
-      ui.updatePageIndicator();
-      this._updateButtons();
-      return;
-    }
-    const e = this._activeEntry();
-    const page = state.getActivePage();
-    if (!e || !page || e.idx <= 0) return;
-    e.idx--;
-    this._applyPage(page, e.stack[e.idx]);
-    markDirty();
-    this._updateButtons();
+    this._step(-1);
   },
 
   redo(): void {
-    if (_pageOrderIndex < _pageOrderHistory.length - 1) {
-      const activePage = state.getActivePage();
-      _pageOrderIndex++;
-      state.pages.splice(0, state.pages.length, ..._pageOrderHistory[_pageOrderIndex]);
-      if (activePage) state.activePageIdx = state.pages.indexOf(activePage);
-      markDirty();
+    this._step(1);
+  },
+
+  _step(direction: -1 | 1): void {
+    const page = state.getActivePage();
+    const entry = this._activeEntry();
+    const undo = direction === -1;
+    const order = undo
+      ? (_pageOrderIndex > 0 ? _pageOrderHistory[_pageOrderIndex] : undefined)
+      : _pageOrderHistory[_pageOrderIndex + 1];
+    const edit = entry && (undo
+      ? (entry.idx > 0 ? entry.stack[entry.idx] : undefined)
+      : entry.stack[entry.idx + 1]);
+    if (order && (!edit || (undo ? order.sequence > edit.sequence : order.sequence < edit.sequence))) {
+      _pageOrderIndex += direction;
+      state.pages.splice(0, state.pages.length, ..._pageOrderHistory[_pageOrderIndex].pages);
+      if (page) state.activePageIdx = state.pages.indexOf(page);
       canvas.renderPageStrip();
       ui.updatePageIndicator();
-      this._updateButtons();
-      return;
-    }
-    const e = this._activeEntry();
-    const page = state.getActivePage();
-    if (!e || !page || e.idx >= e.stack.length - 1) return;
-    e.idx++;
-    this._applyPage(page, e.stack[e.idx]);
+    } else if (edit && entry && page) {
+      entry.idx += direction;
+      this._applyPage(page, entry.stack[entry.idx]);
+    } else return;
     markDirty();
     this._updateButtons();
   },
@@ -374,27 +359,27 @@ export const history = {
   /** Drop a page's history when the page is removed */
   forgetPage(page: Page): void {
     _entries.delete(page);
-    _pageOrderHistory.splice(0, _pageOrderHistory.length, state.pages.slice());
+    const pages = state.pages.filter(p => _entries.has(p));
+    _pageOrderHistory.splice(0, _pageOrderHistory.length, { pages, sequence: 0 });
     _pageOrderIndex = 0;
     this._updateButtons();
   },
 
   /** Restore a serialized snapshot into live state for one page */
-  _applyPage(page: Page, data: string): void {
-    const snap = JSON.parse(data) as PageSnapshot;
+  _applyPage(page: Page, revision: PageRevision): void {
+    const snap = JSON.parse(revision.data) as PageSnapshot;
     this._restoring = true;
     state.editingPerspectiveLayerId = null;
 
+    const prevLayerImages = new Map(
+      page.layers.filter(layer => layer.imagePath && layer.imageCanvas)
+        .map(layer => [layer.imagePath, layer.imageCanvas]),
+    );
     const layers = (snap.layers as PageLayer[]) || [];
     page.layers = layers;
-    page.layers.forEach((l) => {
-      if (l.type === "image") {
-        if (_layerCanvasCache.has(l.id)) {
-          l.imageCanvas = _layerCanvasCache.get(l.id);
-        } else if (l.imagePath && _layerImageCache.has(l.imagePath)) {
-          l.imageCanvas = _layerImageCache.get(l.imagePath);
-        }
-      }
+    page.layers.forEach((layer, index) => {
+      if (layer.type !== "image") return;
+      layer.imageCanvas = revision.layerCanvases[index] ?? prevLayerImages.get(layer.imagePath);
     });
     const validLayerIds = new Set(layers.map((l) => l.id));
     const rawLayerIds =
@@ -437,14 +422,13 @@ export const history = {
     if (typeof snap.backgroundVisible === "boolean")
       page.backgroundVisible = snap.backgroundVisible;
 
-    // Preserve existing mask images from memory cache or current page
     const prevMaskImages = new Map(
       (page.inpaintMasks || []).map((m) => [m.imagePath, m.image]),
     );
-    const masks = (snap.inpaintMasks || []).map((m) => ({
+    const masks = (snap.inpaintMasks || []).map((m, index) => ({
       ...m,
       image:
-        _maskImageCache.get(m.imagePath) ??
+        revision.maskImages[index] ??
         prevMaskImages.get(m.imagePath) ??
         undefined,
     }));
@@ -453,18 +437,15 @@ export const history = {
     // Cleanup raster layer: preserve the runtime canvas when the imagePath
     // hasn't changed; only drop + rehydrate when it points to a different file.
     if (snap.cleanupMask) {
-      const samePath =
-        page.cleanupMask?.imagePath === snap.cleanupMask.imagePath;
+      const reusableCanvas =
+        page.cleanupMask?.imagePath === snap.cleanupMask.imagePath &&
+        page.cleanupMask?._hydrated !== false && page.cleanupMask?.cleanupCanvas;
       page.cleanupMask = {
         id: snap.cleanupMask.id,
         visible: snap.cleanupMask.visible,
         opacity: snap.cleanupMask.opacity,
         imagePath: snap.cleanupMask.imagePath,
-        cleanupCanvas: samePath
-          ? page.cleanupMask?.cleanupCanvas
-          : snap.cleanupMask.imagePath
-            ? _cleanupCanvasCache.get(snap.cleanupMask.imagePath)
-            : undefined,
+        cleanupCanvas: reusableCanvas || (revision.cleanup ? _copyCanvas(revision.cleanup.canvas) : undefined),
       };
     } else {
       page.cleanupMask = null;
