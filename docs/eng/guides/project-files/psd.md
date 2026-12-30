@@ -15,4 +15,6 @@ Each page becomes a Photoshop artboard, arranged in a grid of up to four columns
 
 Fonts are written using their PostScript names when available. If Lumina cannot find the PostScript name, it derives one from the family name; missing family information falls back to Arial. The font must be installed in the application that opens the PSD for the text to render as intended.
 
-PSD preserves page composition and editable text, but not Lumina's full project structure or separate editable mask data. Keep an `.lmi` project as well when you need to continue editing the original Lumina project. See [Working with projects](working-with-projects.md) for saving an editable Lumina project.
+Perspective transforms are not preserved as native Photoshop transforms. Image and shape layers export as raster layers using their current bounds and rotation; text exports as editable Photoshop text using its bounds and rotation, plus a raster preview. The perspective distortion itself is not applied, so the PSD may not visually match a perspective-transformed layer in Lumina. Keep an `.lmi` project to preserve and continue editing the Lumina perspective transform.
+
+PSD also does not preserve Lumina's full project structure or separate editable mask data. Keep an `.lmi` project when you need to continue editing the original Lumina project. See [Working with projects](working-with-projects.md) for saving an editable Lumina project.
