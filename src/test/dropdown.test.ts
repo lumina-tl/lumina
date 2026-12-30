@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createDropdown } from "../renderer/lib/ui/dropdown";
+import { createDropdown, dropdownTriggerForTarget } from "../renderer/lib/ui/dropdown";
 
 class ElementStub extends EventTarget {
   tagName: string;
@@ -87,6 +87,13 @@ function setup() {
 }
 
 describe("shared dropdown", () => {
+  it("identifies the owner of popup options without treating other controls as popup targets", () => {
+    const { doc, button, popup, api } = setup();
+    expect(dropdownTriggerForTarget(popup.children[0] as unknown as Element)).toBe(button);
+    expect(dropdownTriggerForTarget(button as unknown as Element)).toBeNull();
+    api.destroy();
+    expect(dropdownTriggerForTarget(doc.body as unknown as Element)).toBeNull();
+  });
   it("tracks programmatic selection, disabled state and dynamic options", () => {
     const { select, button, popup, api } = setup();
     select.selectedIndex = 1;

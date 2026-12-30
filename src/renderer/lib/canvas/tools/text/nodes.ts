@@ -42,8 +42,11 @@ import {
   restoreEditorSelection,
 } from "./editor";
 import { contextMenu, type MenuItem } from "../../../ui/context-menu";
-import { addPerspectiveHandles, addPerspectiveImage, beginPerspectiveEdit, finishPerspectiveEdit } from "./perspective";
+import { addPerspectiveImage } from "./perspective";
+import { beginPerspectiveEdit, finishPerspectiveEdit, setPerspectivePreviewFactory } from "./perspective-editor";
 import * as i18n from "../../../i18n";
+
+setPerspectivePreviewFactory((layer) => layer.type === "image" ? makeImageLayerNode(layer) : layer.type === "shape" ? makeShapeLayerNode(layer) : makeNode(layer, layer.translation || layer.source || ""), () => sidebar.render());
 
 function paintBlocked(): boolean {
   return ["brush", "clone-stamp", "eraser", "bucket", "eyedropper"].includes(state.activeTool);
@@ -78,7 +81,7 @@ export function renderLayerTextNodes(): void {
         }
         const text = lay.translation || lay.source || "";
         if (!text) return;
-        node = makeNode(lay, text);
+        node = makeNode(state.editingPerspectiveLayerId === lay.id ? { ...lay, bbox: { ...lay.bbox }, typography: { ...lay.typography } } : lay, text);
       }
       if (lay.locked) {
         node.draggable(false);
@@ -126,14 +129,8 @@ export function renderLayerTextNodes(): void {
               action: () => {
                 if (state.editingPerspectiveLayerId === single.id) {
                   finishPerspectiveEdit();
-                } else if (single.perspective) {
-                  beginPerspectiveEdit(single);
-                  canvas.render();
                 } else {
                   beginPerspectiveEdit(single);
-                  single.perspective = [[0, 0], [1, 0], [1, 1], [0, 1]];
-                  history.snapshot();
-                  canvas.render();
                 }
               },
             },
@@ -141,8 +138,8 @@ export function renderLayerTextNodes(): void {
               ? [{
                   label: i18n.t("ctx.resetPerspective"),
                   action: () => {
+                    if (state.editingPerspectiveLayerId === single.id) finishPerspectiveEdit(true);
                     delete single.perspective;
-                    state.editingPerspectiveLayerId = null;
                     canvas.render();
                     history.snapshot();
                   },
@@ -400,7 +397,6 @@ export function renderLayerTextNodes(): void {
       addPerspectiveImage(lay, node);
       konvaLayer.add(node);
       layerTextNodes.push(node);
-      addPerspectiveHandles(lay, konvaLayer, node);
     });
 
   syncTransformerSelection();

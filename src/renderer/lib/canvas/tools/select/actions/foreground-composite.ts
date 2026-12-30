@@ -1,6 +1,7 @@
 import type { PageLayer } from "../../../../../types";
 import { adjustedImageSource, imageCompositeOperation, imageFlips } from "../../../image-adjustments";
 import { warpPerspective } from "../../text/perspective";
+import { limitedPerspectiveScale } from "../../text/perspective-math";
 
 export function drawForegroundImages(ctx: CanvasRenderingContext2D, layers: PageLayer[]): void {
   for (const layer of [...layers].reverse()) {
@@ -19,10 +20,12 @@ export function drawForegroundImages(ctx: CanvasRenderingContext2D, layers: Page
     let warped: ReturnType<typeof warpPerspective> = null;
     if (layer.perspective) {
       const local = document.createElement("canvas");
-      local.width = Math.max(1, Math.ceil(w));
-      local.height = Math.max(1, Math.ceil(h));
+      const scale = limitedPerspectiveScale(w, h, 1, 4096);
+      local.width = Math.max(1, Math.floor(w * scale));
+      local.height = Math.max(1, Math.floor(h * scale));
       const localCtx = local.getContext("2d");
-      if (localCtx) {
+      if (localCtx && scale) {
+        localCtx.scale(local.width / w, local.height / h);
         localCtx.translate(flips.x ? w : 0, flips.y ? h : 0);
         localCtx.scale(flips.x ? -1 : 1, flips.y ? -1 : 1);
         localCtx.drawImage(adjusted, 0, 0, w, h);

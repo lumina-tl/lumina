@@ -9,6 +9,7 @@ import { groupRegistry } from "./group-registry";
 import { detBoxRect, layoutDetGroup } from "./groups";
 import { syncTransformerSelection } from "../tools/text/transformer";
 import { syncFormatBarFromSelection } from "../tools/text/format-bar";
+import { finishPerspectiveEdit } from "../tools/text/perspective-editor";
 import {
   defaultTypography,
   loadGlobalTypography,
@@ -239,6 +240,7 @@ canvas.selectTextDetection = function (
   idx: number | null,
   opts?: { toggle?: boolean; range?: boolean },
 ): void {
+  if (state.editingPerspectiveLayerId) finishPerspectiveEdit();
   const page = state.getActivePage();
   if (!page) return;
 

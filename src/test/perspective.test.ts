@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { inverseHomography, isConvexPerspective, perspectiveOutputBounds } from "../renderer/lib/canvas/tools/text/perspective-math";
+import { inverseHomography, isConvexPerspective, limitedPerspectiveScale, perspectiveOutputBounds } from "../renderer/lib/canvas/tools/text/perspective-math";
 
 describe("perspective geometry", () => {
+  it("limits raster scale without changing aspect ratio or enlarging small inputs", () => {
+    expect(limitedPerspectiveScale(200, 100, 2, 8192)).toBe(2);
+    expect(limitedPerspectiveScale(10000, 5000, 4, 8192)).toBeCloseTo(4096 / 10000);
+    expect(limitedPerspectiveScale(5000, 10000, 4, 1024)).toBeCloseTo(1024 / 10000);
+    expect(limitedPerspectiveScale(0, 100, 1, 4096)).toBe(0);
+    expect(limitedPerspectiveScale(100, 100, Infinity, 4096)).toBe(0);
+    const scale = limitedPerspectiveScale(100000, 99999, 10, 4096);
+    expect(Math.ceil(100000 * scale) * Math.ceil(99999 * scale)).toBeLessThanOrEqual(16_777_216);
+  });
   it("accepts convex quads and rejects crossed or collinear points", () => {
     expect(isConvexPerspective([[0, 0], [1, 0], [1, 1], [0, 1]])).toBe(true);
     expect(isConvexPerspective([[0, 0], [1, 1], [1, 0], [0, 1]])).toBe(false);

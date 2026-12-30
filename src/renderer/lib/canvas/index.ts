@@ -286,9 +286,13 @@ canvas._initDeselectClick = function (): void {
   _deselectBound = true;
   stage.on("click tap", function (e) {
     if (consumeRotateClick()) return;
+    if (state.editingPerspectiveLayerId) return;
     const t = state.activeTool;
     if (t === "brush" || t === "clone-stamp" || t === "eraser" || t === "bucket" || t === "eyedropper")
       return;
+    if (
+      e.target.name().split(/\s+/).some((part) => part.startsWith("perspective-"))
+    ) return;
     if (e.target === stage || e.target.getParent() === canvas.getLayer()) {
       canvas.selectTextDetection(null);
     }

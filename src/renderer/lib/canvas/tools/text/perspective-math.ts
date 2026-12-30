@@ -1,5 +1,11 @@
 import type { PageLayer } from "../../../../types";
 
+export function limitedPerspectiveScale(width: number, height: number, scale: number, maxTextureSize: number): number {
+  const side = Math.floor(Math.min(4096, maxTextureSize));
+  if (![width, height, scale, side].every(Number.isFinite) || width <= 0 || height <= 0 || scale <= 0 || side < 1) return 0;
+  return Math.min(scale, side / width, side / height, Math.sqrt(16_777_216 / (width * height)));
+}
+
 function cross(a: [number, number], b: [number, number], c: [number, number]): number {
   return (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
 }

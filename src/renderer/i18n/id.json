@@ -1,4 +1,13 @@
 {
+  "perspective.pickHint": "Klik sudut permukaan ({{count}}/4)",
+  "perspective.adjustManually": "Atur manual",
+  "perspective.pickAgain": "Pilih 4 lagi",
+  "perspective.undo": "Urungkan",
+  "perspective.margin": "Margin",
+  "perspective.reset": "Reset",
+  "perspective.cancel": "Batal",
+  "perspective.done": "Selesai",
+  "perspective.invalidQuad": "Sudut harus membentuk segi empat cembung",
   "app.title": "Lumina",
   "header.detect": "Deteksi",
   "header.ocr": "OCR",

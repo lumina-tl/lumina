@@ -9,6 +9,7 @@ import {
 } from "./index";
 import { bindPanWhenStageReady, resetPanBinding } from "./viewport";
 import { renderLayerTextNodes } from "./tools/text";
+import { renderPerspectiveEditor } from "./tools/text/perspective-editor";
 import { addDetGroupToLayer } from "./detection/groups";
 import { groupRegistry } from "./detection/group-registry";
 import {
@@ -433,6 +434,7 @@ function _render(): void {
   // Handles must sit above detection groups AND text layers.
   const tr = canvas._getTextTransformer();
   if (tr) tr.moveToTop();
+  renderPerspectiveEditor(_layer);
 
   canvas._updateStatus();
   canvas.updateBoxToggle();

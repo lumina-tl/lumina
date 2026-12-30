@@ -1,6 +1,15 @@
 type DropdownEntry = { select: HTMLSelectElement; button: HTMLElement; popup: HTMLElement; refresh(): void; destroy(): void; position(): void; close(): void; connected: boolean };
 type DropdownManager = { entries: Set<DropdownEntry>; style: HTMLStyleElement; dispose(): void };
 const managers = new WeakMap<Document, DropdownManager>();
+
+export function dropdownTriggerForTarget(target: Element): HTMLElement | null {
+  const manager = managers.get(target.ownerDocument);
+  if (!manager) return null;
+  for (const entry of manager.entries) {
+    if (entry.popup.contains(target)) return entry.button;
+  }
+  return null;
+}
 const styles = `
 
 .lumina-dropdown-trigger { box-sizing: border-box; padding: 4px 18px 4px 6px; text-align: left; position: relative; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

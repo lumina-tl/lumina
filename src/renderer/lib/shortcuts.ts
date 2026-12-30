@@ -8,6 +8,7 @@ import { project } from "./project";
 import { state } from "./state";
 import { exitMaskEditMode } from "./canvas/tools/paint/mask-edit";
 import * as exportModule from "./export";
+import { beginPerspectiveEdit } from "./canvas/tools/text/perspective-editor";
 
 export type ActionId =
   | "undo"
@@ -25,6 +26,7 @@ export type ActionId =
   | "toolRect"
   | "toolPen"
   | "toolText"
+  | "perspective"
   | "toolBrush"
   | "toolCloneStamp"
   | "toolEraser"
@@ -54,6 +56,7 @@ export const shortcuts = {
     toolRect: "R",
     toolPen: "P",
     toolText: "T",
+    perspective: "Shift+P",
     toolBrush: "B",
     toolCloneStamp: "S",
     toolEraser: "E",
@@ -174,6 +177,12 @@ export const shortcuts = {
       images.forEach(importImageFile);
     }, true);
     document.addEventListener("keydown", function (e) {
+      if (!state.editingPerspectiveLayerId) return;
+      const combo = shortcuts.eventToCombo(e)?.toLowerCase();
+      if (combo && combo === shortcuts.get("undo")?.toLowerCase()) { e.preventDefault(); e.stopImmediatePropagation(); history.undo(); }
+      else if (combo && combo === shortcuts.get("redo")?.toLowerCase()) { e.preventDefault(); e.stopImmediatePropagation(); }
+    }, true);
+    document.addEventListener("keydown", function (e) {
       // Don't hijack typing in inputs
       const target = e.target as HTMLElement;
       const tag = target.tagName;
@@ -243,6 +252,12 @@ export const shortcuts = {
         },
         toolText: function () {
           tools.setActive("text");
+        },
+        perspective: function () {
+          const page = state.getActivePage();
+          const ids = page?._selectedLayerIds?.length ? page._selectedLayerIds : page?._selectedLayerId ? [page._selectedLayerId] : [];
+          const layer = ids.length === 1 ? page?.layers.find((item) => item.id === ids[0]) : undefined;
+          if (layer && !layer.locked && (layer.type === "text-free" || layer.type === "text-dialogue" || layer.type === "image" || layer.type === "shape")) beginPerspectiveEdit(layer);
         },
         toolBrush: function () {
           tools.setActive("brush");

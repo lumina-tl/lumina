@@ -1,6 +1,7 @@
 /** Text Tool — in-place editing (textarea overlay) */
 import Konva from "konva";
 import { state } from "../../../state";
+import { dropdownTriggerForTarget } from "../../../ui/dropdown";
 import { canvas } from "../../index";
 import {
   imgToStage,
@@ -206,11 +207,8 @@ export function syncEditorSpans(lay: PageLayer): void {
 /** Check if click target belongs to typography inspector, font picker, or floating toolbar */
 export function isFormattingTarget(target: EventTarget | null): boolean {
   if (!target || !(target instanceof Element)) return false;
-  return Boolean(
-    target.closest(
-      "#type-section, .font-picker-panel, .font-picker, #text-format-bar, input[type='color']",
-    ),
-  );
+  const selector = "#type-section, .font-picker-panel, .font-picker, #text-format-bar, input[type='color']";
+  return Boolean(target.closest(selector) || dropdownTriggerForTarget(target)?.closest(selector));
 }
 
 /** Commit and remove editor. Empty text on existing layer deletes it. */

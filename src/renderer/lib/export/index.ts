@@ -1,5 +1,6 @@
 /** Export modal — thumbnail sidebar, preview, page info. */
 import { state } from "../state";
+import { finishPerspectiveEdit } from "../canvas/tools/text/perspective-editor";
 import * as i18n from "../i18n";
 import { ui } from "../ui";
 import type { Page } from "../../types";
@@ -8,6 +9,7 @@ import { buildModal } from "./modal";
 import { ensureLayerImages } from "./render";
 
 async function _open(pages: Page[]): Promise<void> {
+  finishPerspectiveEdit();
   if (!pages.length) {
     ui.toast(i18n.t("export.noPages"), "warn");
     return;
@@ -46,6 +48,7 @@ export function openAll(): void {
 
 /** Save recognized dialogue text in page and layer order. */
 export async function exportOcrText(): Promise<void> {
+  finishPerspectiveEdit();
   const content = state.pages
     .map((page) => {
       const dialogueLayers = page.layers

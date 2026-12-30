@@ -7,6 +7,7 @@ import { history } from "../../history";
 import { tools } from "../../ui/tools";
 import { textIdxForLayerId, applyTextSelection, ensureDialogueLayers } from "../detection/selection";
 import { syncFormatBarFromSelection } from "../tools/text/format-bar";
+import { finishPerspectiveEdit } from "../tools/text/perspective-editor";
 import { reflowVerticalLayerBbox } from "../tools/text/vertical-reflow";
 import {
   getEditingShapeId,
@@ -209,6 +210,7 @@ canvas.selectLayer = function (
 ): void {
   const page = state.getActivePage();
   if (!page) return;
+  if (state.editingPerspectiveLayerId && (id !== state.editingPerspectiveLayerId || opts?.toggle || opts?.range)) finishPerspectiveEdit();
   page._selectedFromDetection = false;
   page._selectedFromSidebar = opts?.origin === "sidebar";
 
@@ -278,6 +280,7 @@ canvas.selectLayer = function (
 };
 
 canvas.selectMultipleLayers = function (ids: string[]): void {
+  if (state.editingPerspectiveLayerId && (ids.length !== 1 || ids[0] !== state.editingPerspectiveLayerId)) finishPerspectiveEdit();
   const page = state.getActivePage();
   if (!page) return;
 
@@ -343,6 +346,7 @@ canvas.setLayerText = function (id, field, text): void {
 };
 
 canvas.toggleLayerVisible = function (id): void {
+  if (state.editingPerspectiveLayerId === id) finishPerspectiveEdit();
   const page = state.getActivePage();
   const i = _findLayer(page, id);
   if (!page || i < 0) return;
@@ -358,6 +362,7 @@ canvas.toggleAllDialogues = function (): void {
   if (!page) return;
   const dialogues = page.layers.filter((layer) => layer.type === "text-dialogue");
   if (dialogues.length === 0) return;
+  if (dialogues.some((layer) => layer.id === state.editingPerspectiveLayerId)) finishPerspectiveEdit();
   const show = !dialogues.some((layer) => layer.visible);
   dialogues.forEach((layer) => {
     layer.visible = show;
@@ -393,6 +398,7 @@ canvas.toggleBackgroundVisible = function (): void {
 };
 
 canvas.toggleLayerLocked = function (id): void {
+  if (state.editingPerspectiveLayerId === id) finishPerspectiveEdit();
   const page = state.getActivePage();
   const i = _findLayer(page, id);
   if (!page || i < 0) return;
@@ -412,6 +418,7 @@ canvas.deleteLayer = function (id): void {
   if (!page || i < 0) return;
   const layer = page.layers[i];
   if (layer.locked) return;
+  if (state.editingPerspectiveLayerId === id) finishPerspectiveEdit(true);
   const detIdx = textIdxForLayerId(page, id);
   page.layers.splice(i, 1);
   // Mirror deletion into the parallel detection model
@@ -458,6 +465,7 @@ canvas.deleteMultipleLayers = function (ids): void {
     }),
   );
   if (toDelete.size === 0) return;
+  if (state.editingPerspectiveLayerId && toDelete.has(state.editingPerspectiveLayerId)) finishPerspectiveEdit(true);
   // Find all detection indices to remove
   const detIndicesToRemove: number[] = [];
   page.layers.forEach((l) => {

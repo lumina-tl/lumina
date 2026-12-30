@@ -18,6 +18,7 @@ import type { Page } from "../../types";
 import { reorderPage } from "./page-order";
 import { removeEditor } from "./tools/text/editor";
 import { hideFormatBar } from "./tools/text/format-bar";
+import { finishPerspectiveEdit } from "./tools/text/perspective-editor";
 
 /* ── Drag-and-drop reorder state ── */
 let _dragIdx: number | null = null;
@@ -262,6 +263,7 @@ export function setRendererImport(
 
 /** Switch active page by index */
 canvas.switchPage = async function (idx: number): Promise<void> {
+  finishPerspectiveEdit();
   removeEditor(true);
   hideFormatBar();
   canvas._clearGroups();
@@ -293,6 +295,7 @@ canvas.closePages = async function (
   indices: number[],
   keepPage?: Page,
 ): Promise<void> {
+  finishPerspectiveEdit();
   const validIndices = Array.from(new Set(indices))
     .filter((idx) => idx >= 0 && idx < state.pages.length)
     .sort((a, b) => a - b);

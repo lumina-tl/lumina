@@ -32,6 +32,7 @@ function _isTextOrDetTarget(target: unknown, stage: unknown): boolean {
   while (node && node !== stage) {
     const name = node.name ? node.name() : "";
     if (
+      name.split(/\s+/).some((part) => part.startsWith("perspective-")) ||
       name === "layer-text" ||
       name === "layer-text-box" ||
       name === "layer-text-glyphs" ||
@@ -55,6 +56,7 @@ export function bindRubberband(): void {
   _bound = true;
 
   stage.on("mousedown touchstart", function (e) {
+    if (state.editingPerspectiveLayerId) return;
     if (state.activeTool !== "select") return;
     if (e.evt && e.evt.button !== 0 && e.evt.button !== undefined) return;
     if (isSpacePressed()) return;

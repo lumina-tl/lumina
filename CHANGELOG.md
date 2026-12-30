@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Perspective.** Add surface picking, edge handles, margin, and session-based undo.
 - **Image adjustments.** Reuse unchanged previews and group slider updates by frame.
 - **Text layout.** Preview text reflow while resizing box sides on canvas.
 - **Generative fill.** Place new layers at the bottom of the stack and lock them by default.
@@ -17,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Text formatting.** Preserve text selection when choosing typography dropdown options.
+- **Perspective.** Correct vertical warp geometry and retain previews for large layers and high zoom.
+- **Perspective.** Keep corner handles above layers and prevent accidental selection while dragging.
 - **Retranslation.** Fix canvas not showing updated text after retranslating a line.
 - **Recent archives.** Reopen imported ZIP, CBZ, and RAR files from landing recents.
 - **History.** Undo and redo page reorders and active-page edits in chronological order.

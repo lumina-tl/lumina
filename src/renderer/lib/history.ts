@@ -8,6 +8,7 @@ import { markDirty } from "./project/dirty";
 import { hydrateCleanupCanvas } from "./canvas/tools/paint/shared";
 import { resetTransformer } from "./canvas/tools/text/transformer";
 import { applyTextSelection } from "./canvas/detection/selection";
+import { undoPerspectiveEdit, perspectiveCanUndo, perspectiveEditing } from "./canvas/tools/text/perspective-editor";
 import type { Page, PageLayer, TextDetection } from "../types";
 
 /** Convert a Windows path to a loadable file:// URL */
@@ -315,10 +316,12 @@ export const history = {
   },
 
   undo(): void {
+    if (undoPerspectiveEdit()) return;
     this._step(-1);
   },
 
   redo(): void {
+    if (perspectiveEditing()) return;
     this._step(1);
   },
 
@@ -347,11 +350,13 @@ export const history = {
   },
 
   canUndo(): boolean {
+    if (perspectiveEditing()) return perspectiveCanUndo();
     const e = this._activeEntry();
     return _pageOrderIndex > 0 || (!!e && e.idx > 0);
   },
 
   canRedo(): boolean {
+    if (perspectiveEditing()) return false;
     const e = this._activeEntry();
     return _pageOrderIndex < _pageOrderHistory.length - 1 || (!!e && e.idx < e.stack.length - 1);
   },
