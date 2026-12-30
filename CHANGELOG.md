@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Text formatting.** Preserve text selection when choosing typography dropdown options.
 - **Perspective.** Correct vertical warp geometry and retain previews for large layers and high zoom.
 - **Perspective.** Keep corner handles above layers and prevent accidental selection while dragging.
 - **Retranslation.** Fix canvas not showing updated text after retranslating a line.
