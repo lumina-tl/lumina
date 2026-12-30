@@ -7,6 +7,7 @@ import { paintSettings, setPaintSize } from "../canvas/tools/paint/shared";
 import { exitMaskEditMode } from "../canvas/tools/paint/mask-edit";
 import { setSliderFill } from "./slider";
 import { shortcuts, type ActionId } from "../shortcuts";
+import { finishPerspectiveEdit } from "../canvas/tools/text/perspective-editor";
 
 interface ToolItem {
   id:
@@ -68,6 +69,7 @@ export const tools = {
   },
 
   setActive(toolId: string): void {
+    if (state.editingPerspectiveLayerId && state.activeTool !== toolId) finishPerspectiveEdit();
     state.activeTool = toolId as never;
     const isPaint =
       toolId === "brush" ||

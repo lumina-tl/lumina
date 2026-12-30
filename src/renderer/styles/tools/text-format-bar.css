@@ -246,3 +246,24 @@
   cursor: not-allowed;
 }
 
+
+.perspective-session-bar {
+  position: absolute;
+  z-index: 50;
+  left: 50%;
+  top: 12px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid #555;
+  border-radius: 8px;
+  background: #25252b;
+  color: #fff;
+  box-shadow: 0 4px 16px #0008;
+}
+.perspective-session-bar button { padding: 5px 8px; border-radius: 4px; background: #3b3b44; color: inherit; white-space: nowrap; }
+.perspective-session-bar button:hover { background: #555560; }
+.perspective-session-bar label { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.perspective-session-bar input { width: 70px; }

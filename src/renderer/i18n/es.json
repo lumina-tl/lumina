@@ -1,4 +1,13 @@
 {
+  "perspective.pickHint": "Haz clic en las esquinas de la superficie ({{count}}/4)",
+  "perspective.adjustManually": "Ajustar manualmente",
+  "perspective.pickAgain": "Elegir 4 de nuevo",
+  "perspective.undo": "Deshacer",
+  "perspective.margin": "Margen",
+  "perspective.reset": "Restablecer",
+  "perspective.cancel": "Cancelar",
+  "perspective.done": "Hecho",
+  "perspective.invalidQuad": "Las esquinas deben formar un cuadrilátero convexo",
   "app.title": "Lumina",
 
   "header.detect": "Detectar",

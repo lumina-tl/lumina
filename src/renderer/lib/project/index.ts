@@ -1,5 +1,6 @@
 /** Project save (.lmi) — serialize session and hand off to main process. */
 import { state } from "../state";
+import { finishPerspectiveEdit } from "../canvas/tools/text/perspective-editor";
 import * as i18n from "../i18n";
 import { ui } from "../ui";
 import { history, hydrateMaskImages, hydrateLayerImages } from "../history";
@@ -345,6 +346,7 @@ export const project = {
 
   /** Save the native project; `silent` (auto-save) suppresses toasts. */
   async save(opts?: { silent?: boolean }): Promise<boolean> {
+    finishPerspectiveEdit();
     if (state.pages.length === 0) {
       if (!opts?.silent) ui.toast(i18n.t("project.nothingToSave"), "warn");
       return false;
@@ -388,6 +390,7 @@ export const project = {
 
   /** Force the Save dialog regardless of the current target */
   async saveAs(): Promise<boolean> {
+    finishPerspectiveEdit();
     const prev = getSavePath();
     const prevPsdMode = getPsdSaveMode();
     const prevPsdPath = getPsdSavePath();

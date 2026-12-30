@@ -43,6 +43,7 @@ export const shortcutsTab = {
       toolRect: i18n.t("tools.rect"),
       toolPen: i18n.t("tools.pen"),
       toolText: i18n.t("tools.text"),
+      perspective: i18n.t("ctx.perspective"),
       toolBrush: i18n.t("tools.brush"),
       toolCloneStamp: i18n.t("tools.cloneStamp"),
       toolEraser: i18n.t("tools.eraser"),

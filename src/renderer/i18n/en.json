@@ -1,4 +1,13 @@
 {
+  "perspective.pickHint": "Click the surface corners ({{count}}/4)",
+  "perspective.adjustManually": "Adjust manually",
+  "perspective.pickAgain": "Pick 4 again",
+  "perspective.undo": "Undo",
+  "perspective.margin": "Margin",
+  "perspective.reset": "Reset",
+  "perspective.cancel": "Cancel",
+  "perspective.done": "Done",
+  "perspective.invalidQuad": "Corners must form a convex quadrilateral",
   "app.title": "Lumina",
   "header.detect": "Detect",
   "header.ocr": "OCR",

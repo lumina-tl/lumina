@@ -1,10 +1,13 @@
-# Perspective transform (preview)
+# Perspective transform
 
-Perspective transform reshapes a text, image, or shape layer to fit a slanted surface such as a sign or banner. It is a preview feature and currently uses four corner handles.
+Perspective fits a text, image, or shape layer to a slanted surface such as a sign or banner.
 
-1. Select a text, image, or shape layer on the canvas.
-2. Right-click the layer and choose **Perspective**.
-3. Drag the four corner handles to fit the layer to the surface. Keep the corners in a convex, non-crossing order.
-4. Press `Enter` or choose **Done Editing Perspective** to keep the change. Press `Escape` to cancel and restore the perspective state from when editing began.
+1. Select a layer. Choose **Perspective** from its context menu, press `Shift+P`, or use the text format bar button. The shortcut can be changed in settings.
+2. For a new perspective, click the four surface corners in any order. A non-convex set is rejected; click a different fourth point. Choose **Adjust manually** to start with the current bounding box instead.
+3. Drag corner handles to adjust individual corners, edge handles to move an edge, or the interior to move the whole surface. Hold `Shift` to constrain movement; hold `Alt` while dragging a corner to mirror its horizontal partner. Arrow keys nudge the last used handle by one image pixel, or ten with `Shift`.
+4. Set **Margin** from 0–25% to inset the content within the surface. Text placed with four points starts at 8%; images, shapes, and manual adjustment start at 0%. **Pick 4 again**, **Undo**, and **Reset** are available in the session bar.
+5. Press `Enter`, choose **Done**, or click outside the surface to apply. Press `Escape` or choose **Cancel** to restore the previous state. Undo during editing affects only the current session; one undo after applying reverses the whole session.
 
-The perspective is non-destructive and remains part of the layer. Choose **Reset Perspective** from the layer context menu to remove it. This preview currently has no side handles, and editing text uses the layer's unwarped text editor before the perspective preview is rebuilt.
+Wheel zoom, Space-drag, and middle-button pan remain available while editing. Changing tools or pages, selecting another layer, saving, or exporting applies the current session first.
+
+Perspective is saved with the layer. Margin is baked into the saved corners; reopening starts with margin at 0%. Choose **Reset Perspective** from the context menu to remove the transform. Double-click text to edit its unwarped content.

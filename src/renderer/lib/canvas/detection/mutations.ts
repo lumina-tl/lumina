@@ -5,6 +5,7 @@ import { sidebar } from "../../sidebar";
 import { history } from "../../history";
 import { dialogueLayerForTextIdx, layerIdForTextIdx, textIdxForLayerId } from "./selection";
 import { syncFormatBarFromSelection } from "../tools/text/format-bar";
+import { finishPerspectiveEdit } from "../tools/text/perspective-editor";
 
 // Deletion splices the array and re-renders: badge numbers (T1, B2, ...) are
 // derived from array index, so they renumber automatically.
@@ -18,6 +19,7 @@ canvas.deleteTextDetection = function (idx: number): void {
   page._pipelineInpaintDone = false;
   // Resolve before splice; detection indices shift after removal.
   const layer = dialogueLayerForTextIdx(page, idx);
+  if (layer && state.editingPerspectiveLayerId === layer.id) finishPerspectiveEdit(true);
   const selectedFromDetection = page._selectedFromDetection === true;
   page.textDetections.splice(idx, 1);
   // Mirror deletion into the unified layer model
@@ -89,6 +91,7 @@ canvas.deleteMultipleTextDetections = function (indices: number[]): void {
     .sort((a, b) => b - a);
 
   const deleted = new Set(unique);
+  if (state.editingPerspectiveLayerId && unique.some((idx) => dialogueLayerForTextIdx(page, idx)?.id === state.editingPerspectiveLayerId)) finishPerspectiveEdit(true);
   const oldSelectedTextIndices = page._selectedTextIndices ??
     (page._selectedTextIdx === null || page._selectedTextIdx === undefined
       ? []
