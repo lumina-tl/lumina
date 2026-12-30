@@ -132,5 +132,5 @@
 - [ ] healing brush tool
 - [x] image properties panel
 - [x] improve perspective transform tool
-- [ ] warp tool
+- [ ] perspective compatibility in psd export
 - [ ] testing and hunt another bugs
