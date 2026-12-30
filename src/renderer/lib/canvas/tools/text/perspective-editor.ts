@@ -5,10 +5,12 @@ import { canvas } from "../../index";
 import { isSpacePressed } from "../../viewport";
 import { history } from "../../../history";
 import * as i18n from "../../../i18n";
+import { createIcons } from "../../../ui/icons";
 import type { PageLayer } from "../../../../types";
 import { insetQuad, orderQuad, placeQuad } from "./perspective-geometry";
 import { addPerspectiveImage } from "./perspective";
 import { layerTextNodes } from "./shared";
+import { acquirePerspectiveFormatBar, releasePerspectiveFormatBar } from "./format-bar";
 
 let makePreviewNode: ((layer: PageLayer) => Konva.Group) | null = null;
 let refreshSidebar: (() => void) | null = null;
@@ -44,7 +46,8 @@ export class PerspectiveEditor {
     this.options = options;
     this.magnifier = document.createElement("canvas");
     this.magnifier.width = 120; this.magnifier.height = 120;
-    Object.assign(this.magnifier.style, { position: "fixed", pointerEvents: "none", display: "none", border: "2px solid #e94560", borderRadius: "50%", zIndex: "10000" });
+    this.magnifier.className = "perspective-magnifier";
+    Object.assign(this.magnifier.style, { position: "fixed", pointerEvents: "none", display: "none", zIndex: "10000" });
     document.body.appendChild(this.magnifier);
     options.host.getStage()?.container().addEventListener("mouseleave", this.hideMagnifierOnLeave);
     window.addEventListener("keyup", this.restoreCursor);
@@ -56,6 +59,17 @@ export class PerspectiveEditor {
   private schedule(): void {
     if (this.frame !== null) return;
     this.frame = requestAnimationFrame(() => { this.frame = null; this.options.preview(this.result(), this.dragging); });
+  }
+  private startPicking(): void {
+    this.session.startPicking();
+    this.options.preview(null, false);
+    this.render();
+  }
+  private cancelPicking(): void {
+    this.session.stopPicking();
+    delete this.options.toolbar.dataset.error;
+    this.render();
+    this.options.preview(this.result(), false);
   }
   private result(): Quad | null { return this.session.quad ? (this.session.margin === 0 ? structuredClone(this.session.quad) : this.options.insetQuad(this.session.quad, this.session.margin)) : null; }
   private showMagnifier(point: Point): void {
@@ -74,12 +88,16 @@ export class PerspectiveEditor {
   private restoreCursor = (): void => {
     requestAnimationFrame(() => {
       const container = document.getElementById("canvas-container");
-      if (!this.closed && container && !isSpacePressed()) container.style.cursor = this.session.quad ? "default" : "crosshair";
+      if (!this.closed && container && !isSpacePressed()) container.style.cursor = this.session.picking ? "crosshair" : "default";
     });
   };
   private keydown = (event: KeyboardEvent): void => {
     if (event.target instanceof HTMLElement && (event.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) && !this.options.toolbar.contains(event.target)) return;
-    if (event.key === "Escape") { event.preventDefault(); event.stopImmediatePropagation(); this.close(true); }
+    if (event.key === "Escape") {
+    event.preventDefault(); event.stopImmediatePropagation();
+    if (this.session.picking) this.cancelPicking();
+    else this.close(true);
+    }
     else if (event.key === "Enter") { event.preventDefault(); event.stopImmediatePropagation(); this.close(false); }
     else {
       if (event.target instanceof HTMLInputElement && this.options.toolbar.contains(event.target)) return;
@@ -94,14 +112,14 @@ export class PerspectiveEditor {
     if (this.session.quad) this.hideMagnifier();
     this.overlay?.destroy(); this.options.host = host;
     const group = new Konva.Group({ name: "perspective-overlay" }); this.overlay = group; host.add(group);
-    const points = this.session.quad || this.session.picks;
+    const points = this.session.picking ? this.session.picks : this.session.quad || [];
     const stagePoints = points.map(p => this.options.imageToStage(p));
+    if (this.session.picking) group.add(new Konva.Rect({ name: "perspective-pick-surface", width: host.getStage()?.width() ?? 0, height: host.getStage()?.height() ?? 0, fill: "rgba(0,0,0,0.001)" }));
     if (stagePoints.length > 1) group.add(new Konva.Line({ points: stagePoints.flatMap(p => [p.x, p.y]), closed: !!this.session.quad, stroke: "#e94560", strokeWidth: 2, dash: [5, 4], listening: false, name: "perspective-outline" }));
-    group.add(new Konva.Rect({ name: "perspective-pick-surface", width: host.getStage()?.width() ?? 0, height: host.getStage()?.height() ?? 0, fill: "rgba(0,0,0,0.001)" }));
     if (!this.session.quad) {
       stagePoints.forEach((point) => group.add(new Konva.Circle({ ...point, radius: 4, fill: "#e94560", listening: false, name: "perspective-pick-point" })));
     }
-    if (this.session.quad) {
+    if (this.session.quad && !this.session.picking) {
       const area = new Konva.Line({ points: stagePoints.flatMap(p => [p.x, p.y]), closed: true, fill: "rgba(233,69,96,0.01)", draggable: true, name: "perspective-interior" });
       group.add(area); this.bindDrag(area, { kind: "interior" });
       stagePoints.forEach((p, i) => {
@@ -120,7 +138,7 @@ export class PerspectiveEditor {
       if ((event.evt instanceof MouseEvent && event.evt.button !== 0) || isSpacePressed()) return;
       event.cancelBubble = true;
       const point = host.getStage()?.getPointerPosition();
-      if (point && this.pointerDown && Math.hypot(point.x - this.pointerDown.x, point.y - this.pointerDown.y) <= 3 && event.target.name() === "perspective-pick-surface") this.click(point);
+      if (point && this.pointerDown && Math.hypot(point.x - this.pointerDown.x, point.y - this.pointerDown.y) <= 3 && (this.session.picking ? event.target.name() === "perspective-pick-surface" : event.target.name() === "perspective-interior")) this.click(point);
       this.pointerDown = null;
     });
     group.on("mousemove touchmove", () => {
@@ -128,9 +146,10 @@ export class PerspectiveEditor {
       if (point) this.pointerMove(point);
     });
     const container = document.getElementById("canvas-container");
-    if (container && !isSpacePressed()) container.style.cursor = this.session.quad ? "default" : "crosshair";
+    if (container && !isSpacePressed()) container.style.cursor = this.session.picking ? "crosshair" : "default";
     if (this.session.quad) delete this.options.toolbar.dataset.error;
     this.renderToolbar(); history._updateButtons(); host.batchDraw();
+    this.positionToolbar();
   }
   private bindDrag(node: Konva.Node, handle: Handle): void {
     let start: Point = { x: 0, y: 0 };
@@ -161,30 +180,72 @@ export class PerspectiveEditor {
   /** Integrator forwards unmodified primary clicks; wheel, pan and Space remain untouched. */
   click(point: Point): void {
     if (this.closed) return;
-    if (this.session.quad) { this.close(false); return; }
+    if (!this.session.picking) return;
     if (!this.session.pick(this.options.stageToImage(point), this.options.orderQuad, this.options.isText)) {
       this.options.toolbar.dataset.error = this.options.t("perspective.invalidQuad");
     } else delete this.options.toolbar.dataset.error;
-    this.render(); this.schedule();
+    this.render();
+    if (this.session.quad && !this.session.picking) this.schedule();
+    else this.options.preview(this.result(), false);
   }
-  pointerMove(point: Point): void { if (!this.session.quad && !isSpacePressed()) this.showMagnifier(point); }
-  refreshPreview(): void { this.schedule(); }
+  pointerMove(point: Point): void { if (this.session.picking && !isSpacePressed()) this.showMagnifier(point); }
+  refreshPreview(): void {
+    const quad = this.result();
+    if (quad) this.options.preview(quad, this.dragging);
+  }
   undo(): boolean { const changed = this.session.undo(); if (changed) { delete this.options.toolbar.dataset.error; this.render(); this.schedule(); } return changed; }
+  private positionToolbar(): void {
+    const stage = this.options.host.getStage();
+    const container = document.getElementById("canvas-container");
+    if (!stage || !container) return;
+    const points = (this.session.picking ? this.session.picks : this.session.quad || []).map(point => this.options.imageToStage(point));
+    const rect = stage.container().getBoundingClientRect();
+    const centerX = points.length ? points.reduce((sum, point) => sum + point.x, 0) / points.length : stage.width() / 2;
+    const ys = points.map(point => point.y);
+    const scaleX = rect.width / Math.max(1, stage.width());
+    const scaleY = rect.height / Math.max(1, stage.height());
+    const topEdge = ys.length ? Math.min(...ys) : 0;
+    const bottomEdge = ys.length ? Math.max(...ys) : 0;
+    const containerRect = container.getBoundingClientRect();
+    const localCenterX = rect.left - containerRect.left + centerX * scaleX;
+    const localTop = rect.top - containerRect.top;
+    const bar = this.options.toolbar;
+    const barWidth = bar.offsetWidth;
+    const left = Math.max(8, Math.min(container.clientWidth - barWidth - 8, localCenterX - barWidth / 2));
+    let top = this.session.quad ? localTop + bottomEdge * scaleY + 18 : 8;
+    if (top + bar.offsetHeight > container.clientHeight - 4) top = Math.max(4, localTop + topEdge * scaleY - bar.offsetHeight - 12);
+    bar.style.left = `${left}px`;
+    bar.style.top = `${Math.max(4, Math.min(container.clientHeight - bar.offsetHeight - 4, top))}px`;
+  }
   private renderToolbar(): void {
     const bar = this.options.toolbar; bar.replaceChildren();
-    const button = (key: string, action: () => void) => { const el = document.createElement("button"); el.type = "button"; el.textContent = this.options.t(key); el.addEventListener("click", action); bar.appendChild(el); };
-    if (!this.session.quad) {
-      const hint = document.createElement("span"); hint.textContent = bar.dataset.error || this.options.t("perspective.pickHint", { count: this.session.picks.length }); bar.appendChild(hint);
-      button("perspective.adjustManually", () => { this.session.manual(this.options.manualQuad()); this.render(); this.schedule(); });
+    const button = (key: string, action: () => void, icon: string, title = this.options.t(key)) => {
+      const el = document.createElement("button"); el.type = "button"; el.className = "text-format-btn"; el.title = title; el.setAttribute("aria-label", title);
+      el.innerHTML = `<i data-lucide="${icon}" class="w-3.5 h-3.5 shrink-0"></i>`;
+      el.addEventListener("mousedown", event => event.preventDefault()); el.addEventListener("click", action); bar.appendChild(el);
+    };
+    const divider = () => { const el = document.createElement("div"); el.className = "text-format-divider"; bar.appendChild(el); };
+    if (this.session.picking) {
+      const hint = document.createElement("span"); hint.className = "perspective-hint"; hint.textContent = bar.dataset.error || this.options.t("perspective.pickHint", { count: this.session.picks.length }); bar.appendChild(hint);
+      button("perspective.cancel", () => this.cancelPicking(), "x", this.options.t("perspective.cancel"));
+    } else {
+      button("perspective.pickAgain", () => this.startPicking(), "vector-square", this.options.t("perspective.pickAgain"));
+      const pickLabel = bar.lastElementChild as HTMLButtonElement;
+      pickLabel.append(` ${this.options.t("perspective.pickAgain")}`);
+      pickLabel.setAttribute("aria-label", this.options.t("perspective.pickAgain"));
+      button("perspective.undo", () => { this.undo(); }, "undo");
+      button("perspective.reset", () => { this.session.reset(this.options.manualQuad()); this.render(); this.schedule(); }, "rotate-ccw");
+      divider();
+      const label = document.createElement("label"); label.textContent = this.options.t("perspective.margin");
+      const margin = document.createElement("input"); margin.type = "range"; margin.min = "0"; margin.max = "25"; margin.value = String(this.session.margin * 100); margin.setAttribute("aria-label", this.options.t("perspective.margin"));
+      const value = document.createElement("span"); value.textContent = `${margin.value}%`;
+      margin.addEventListener("input", () => { this.session.setMargin(Number(margin.value) / 100); value.textContent = `${margin.value}%`; history._updateButtons(); this.schedule(); });
+      label.appendChild(margin); label.appendChild(value); bar.appendChild(label);
+      divider();
+      button("perspective.done", () => this.close(false), "check", this.options.t("perspective.done"));
+      button("perspective.cancel", () => this.close(true), "x", this.options.t("perspective.cancel"));
     }
-    button("perspective.pickAgain", () => { delete bar.dataset.error; this.session.pickAgain(); this.render(); this.schedule(); });
-    button("perspective.undo", () => { this.undo(); });
-    const label = document.createElement("label"); label.textContent = this.options.t("perspective.margin");
-    const margin = document.createElement("input"); margin.type = "range"; margin.min = "0"; margin.max = "25"; margin.value = String(this.session.margin * 100); margin.disabled = !this.session.quad;
-    const value = document.createElement("span"); value.textContent = `${margin.value}%`;
-    margin.addEventListener("change", () => { this.session.setMargin(Number(margin.value) / 100); value.textContent = `${margin.value}%`; history._updateButtons(); this.schedule(); }); label.appendChild(margin); label.appendChild(value); bar.appendChild(label);
-    button("perspective.reset", () => { this.session.manual(this.options.manualQuad()); this.render(); this.schedule(); });
-    button("perspective.cancel", () => this.close(true)); button("perspective.done", () => this.close(false));
+    createIcons({ root: bar });
   }
   /** Caller applies final quad and creates one history entry only if state changed. */
   close(cancel: boolean): void {
@@ -221,11 +282,10 @@ export function beginPerspectiveEdit(layer: PageLayer): void {
   const manualQuad = layerQuad({ ...layer, perspective: undefined });
   const manual = (): Quad => structuredClone(manualQuad);
   sessionLayer = layer;
-  activeSession = new PerspectiveSession(layer.id, layer.perspective ? originalQuad : null);
+  activeSession = new PerspectiveSession(layer.id, originalQuad);
   state.editingPerspectiveLayerId = layer.id;
-  const toolbar = document.createElement("div");
-  toolbar.className = "perspective-session-bar";
-  container.appendChild(toolbar);
+  const toolbar = acquirePerspectiveFormatBar();
+  toolbar.classList.add("perspective-session-bar");
   const imageToStage = (point: Point): Point => { const off = canvas.getOffset(), sr = canvas.getScaleRatio(); return { x: off.x + point.x * sr, y: off.y + point.y * sr }; };
   const stageToImage = (point: Point): Point => { const off = canvas.getOffset(), sr = canvas.getScaleRatio(); return { x: (point.x - off.x) / sr, y: (point.y - off.y) / sr }; };
   activeEditor = new PerspectiveEditor({
@@ -233,6 +293,7 @@ export function beginPerspectiveEdit(layer: PageLayer): void {
     isText: layer.type === "text-free" || layer.type === "text-dialogue", t: i18n.t,
     preview: (quad, dragging) => {
       if (!baseline || !sessionLayer) return;
+      if (!quad) { canvas.render(); return; }
       const source = { ...layer, bbox: { ...baseline.bbox }, typography: { ...baseline.typography }, perspective: baseline.perspective, pathNodes: baseline.pathNodes ? structuredClone(baseline.pathNodes) : undefined, wrapWidth: baseline.wrapWidth, layoutLines: baseline.layoutLines ? structuredClone(baseline.layoutLines) : undefined };
       if (quad && !(baseline.perspective && activeSession?.baseline && JSON.stringify(quad) === JSON.stringify(activeSession.baseline))) placeQuad(source, quad);
       const index = layerTextNodes.findIndex((item) => item.getAttr("layerId") === layer.id);
@@ -265,7 +326,7 @@ export function beginPerspectiveEdit(layer: PageLayer): void {
       const changed = !cancel && stillExists && original && JSON.stringify({ bbox: layer.bbox, typography: layer.typography, perspective: layer.perspective, pathNodes: layer.pathNodes, wrapWidth: layer.wrapWidth, layoutLines: layer.layoutLines }) !== JSON.stringify(original);
       activeEditor = null; activeSession = null; sessionLayer = null; baseline = null;
       state.editingPerspectiveLayerId = null;
-      toolbar.remove(); container.style.cursor = "";
+      toolbar.classList.remove("perspective-session-bar"); releasePerspectiveFormatBar(); container.style.cursor = "";
       canvas.render();
       if (changed) { history.snapshot(); refreshSidebar?.(); }
       history._updateButtons();

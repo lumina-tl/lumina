@@ -19,6 +19,7 @@ let _bar: HTMLDivElement | null = null;
 let _lastLayerId: string | null = null;
 let _targetLayerId: string | null = null;
 let _editingMode = false;
+let _perspectiveFormatBarOwned = false;
 let _customOffset: { dx: number; dy: number } | null = null;
 let _flipBottom = false;
 let _typingTimer: number | null = null;
@@ -479,7 +480,7 @@ export function updateFormatBarPosition(): void {
 }
 
 export function syncFormatBarFromSelection(): void {
-  if (_editingMode) return;
+  if (_editingMode || _perspectiveFormatBarOwned) return;
   const page = state.getActivePage();
   const ids = page?._selectedLayerIds?.length
     ? page._selectedLayerIds
@@ -500,7 +501,24 @@ export function syncFormatBarFromSelection(): void {
   }
 }
 
+export function acquirePerspectiveFormatBar(): HTMLDivElement {
+  _perspectiveFormatBarOwned = true;
+  const bar = _getBar();
+  _targetLayerId = null;
+  _editingMode = false;
+  bar.classList.remove("text-format-typing", "text-format-dim");
+  bar.style.display = "flex";
+  return bar;
+}
+
+export function releasePerspectiveFormatBar(): void {
+  _perspectiveFormatBarOwned = false;
+  if (_bar) _bar.replaceChildren();
+  syncFormatBarFromSelection();
+}
+
 export function hideFormatBar(): void {
+  if (_perspectiveFormatBarOwned) return;
   _targetLayerId = null;
   _editingMode = false;
   if (_bar) {

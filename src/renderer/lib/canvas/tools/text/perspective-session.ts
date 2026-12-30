@@ -1,7 +1,7 @@
 export type Point = { x: number; y: number };
 export type Quad = [Point, Point, Point, Point];
 export type Handle = { kind: "corner" | "edge"; index: number } | { kind: "interior" };
-type Snapshot = { quad: Quad | null; picks: Point[]; margin: number };
+type Snapshot = { quad: Quad | null; picks: Point[]; margin: number; picking: boolean };
 const copy = <T>(value: T): T => structuredClone(value);
 
 export function convex(quad: Quad): boolean {
@@ -18,6 +18,7 @@ export class PerspectiveSession {
   readonly baseline: Quad | null;
   quad: Quad | null;
   picks: Point[] = [];
+  picking = false;
   margin = 0;
   lastHandle: Handle = { kind: "corner", index: 0 };
   private undoStack: Snapshot[] = [];
@@ -27,13 +28,16 @@ export class PerspectiveSession {
     this.baseline = copy(existing);
     this.quad = copy(existing);
   }
-  private snapshot(): Snapshot { return copy({ quad: this.quad, picks: this.picks, margin: this.margin }); }
-  private restore(s: Snapshot): void { this.quad = copy(s.quad); this.picks = copy(s.picks); this.margin = s.margin; }
+  private snapshot(): Snapshot { return copy({ quad: this.quad, picks: this.picks, margin: this.margin, picking: this.picking }); }
+  private restore(s: Snapshot): void { this.quad = copy(s.quad); this.picks = copy(s.picks); this.margin = s.margin; this.picking = s.picking; }
   private record(before: Snapshot): void {
     if (JSON.stringify(before) !== JSON.stringify(this.snapshot())) this.undoStack.push(before);
   }
+  startPicking(): void { this.picks = []; this.picking = true; }
+  stopPicking(): void { this.picks = []; this.picking = false; }
+  pickAgain(): void { this.startPicking(); }
   pick(point: Point, order: (points: Point[]) => Quad | null, text: boolean): boolean {
-    if (this.quad || this.picks.length >= 4) return false;
+    if (!this.picking || this.picks.length >= 4) return false;
     const before = this.snapshot();
     const next = [...this.picks, copy(point)];
     if (next.length === 4) {
@@ -41,12 +45,13 @@ export class PerspectiveSession {
       if (!quad || !convex(quad)) return false;
       this.quad = copy(quad);
       this.margin = text ? 0.08 : 0;
-    }
-    this.picks = next;
+      this.picks = [];
+      this.picking = false;
+    } else this.picks = next;
     this.record(before);
     return true;
   }
-  pickAgain(): void { const before = this.snapshot(); this.quad = null; this.picks = []; this.margin = 0; this.record(before); }
+  reset(quad: Quad): void { if (!convex(quad)) return; const before = this.snapshot(); this.quad = copy(quad); this.picks = []; this.picking = false; this.margin = 0; this.record(before); }
   manual(quad: Quad): void { if (!convex(quad)) return; const before = this.snapshot(); this.quad = copy(quad); this.picks = []; this.margin = 0; this.record(before); }
   setMargin(value: number): void { if (!Number.isFinite(value)) return; const before = this.snapshot(); this.margin = Math.max(0, Math.min(0.25, value)); this.record(before); }
   beginMove(handle: Handle): void { if (!this.quad) return; this.lastHandle = copy(handle); this.gesture = this.snapshot(); }

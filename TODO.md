@@ -131,6 +131,6 @@
 - [x] refactor css file
 - [ ] healing brush tool
 - [x] image properties panel
-- [ ] improve perspective transform tool
+- [x] improve perspective transform tool
 - [ ] warp tool
 - [ ] testing and hunt another bugs
