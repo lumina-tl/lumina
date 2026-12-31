@@ -1,5 +1,6 @@
 import type { PageLayer } from "../../../../types";
 import { fitTextToBox, getTextWrapWidth, measureLineWidth, usesBubbleWrap, wordWrap } from "./font-fit";
+import { layoutText } from "./layout";
 import { resolveSpans } from "./spans";
 
 export function fitBoxToText(layer: PageLayer): boolean {
@@ -7,10 +8,10 @@ export function fitBoxToText(layer: PageLayer): boolean {
   if (!text) return false;
   const typo = layer.typography;
   const wrapW = layer.wrapWidth ?? getTextWrapWidth(layer.bbox.w, layer.bbox.h, text, usesBubbleWrap(layer));
-  const fontSize = typo.fontSize === null
-    ? fitTextToBox(text, layer.bbox.w, layer.bbox.h, typo).fontSize
-    : typo.fontSize;
-  const lines = wordWrap(text, fontSize, typo, wrapW);
+  const v2 = layer.layoutVersion === 2;
+  const layout = v2 ? layoutText({ text, boxWidth: layer.bbox.w, boxHeight: layer.bbox.h, typography: typo, spans: layer.spans, wrapWidth: wrapW, fixedSize: typo.fontSize }, measureLineWidth) : null;
+  const fontSize = typo.fontSize ?? layout?.fontSize ?? fitTextToBox(text, layer.bbox.w, layer.bbox.h, typo).fontSize;
+  const lines = layer.layoutLines ?? layout?.lines ?? wordWrap(text, fontSize, typo, wrapW);
   let width: number;
   let height: number;
   if (layer.spans?.length) {

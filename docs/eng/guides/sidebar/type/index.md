@@ -7,4 +7,4 @@ Select a dialogue or free-text layer to edit its typography in the **Type** insp
 - [Style text](styling.md) — adjust font weight, italic style, and character-level formatting.
 - [Color and effects](color-and-effects.md) — use solid color, borders, gradients, and glow.
 
-The inspector can be collapsed from its header or resized by dragging the divider below it. See [Text layers](../../layers/text.md) for editing source and translated content.
+For supported bubble text, the **Layout** strip previews alternate line arrangements. Hover or focus a thumbnail to preview it on the canvas; select it to apply. Select **Auto** to restore automatic layout. The strip can be collapsed independently. See [Text layers](../../layers/text.md) for editing source and translated content.

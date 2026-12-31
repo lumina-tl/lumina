@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Text layouts.** Preview and choose alternate bubble-text line arrangements from Type inspector.
 - **Perspective.** Add surface picking, edge handles, margin, and session-based undo.
 - **Image adjustments.** Reuse unchanged previews and group slider updates by frame.
 - **Text layout.** Preview text reflow while resizing box sides on canvas.
@@ -26,7 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **History.** Undo and redo page reorders and active-page edits in chronological order.
 - **Layered objects.** Include visible image layers, including Generative Fill, in selection snapshots.
 - **Text layout.** Reflow text when resizing box sides with Alt.
-- **Text layout.** Preserve wrapping behavior when changing font size.
+- **Text layout.** Preserve chosen line breaks when adjusting font size and prevent duplicate active variants.
 - **Text layout.** Prevent excessive widening and displacement of translated vertical text boxes.
 - **Detection boxes.** Preserve overlay visibility when reopening projects.
 - **Pipeline.** Prevent inpaint model loading from delaying concurrent translation requests.

@@ -473,6 +473,13 @@
   "text.placeholder": "Escribe aquí",
 
   "type.title": "Tipografía",
+  "type.layout": "Disposición",
+  "type.layoutAuto": "Auto",
+  "type.layoutCurrent": "Actual",
+  "type.layoutPrev": "Disposiciones anteriores",
+  "type.layoutNext": "Disposiciones siguientes",
+  "shortcuts.nextLayout": "Siguiente disposición",
+  "shortcuts.prevLayout": "Disposición anterior",
   "type.font": "Fuente",
   "type.color": "Color",
   "type.size": "Tamaño",

@@ -53,6 +53,8 @@ function wireSplitter(
       document.removeEventListener("mousemove", onMove);
       document.removeEventListener("mouseup", onUp);
       _typeHeight = typeHost.offsetHeight;
+      _typeHeight = typeHost.offsetHeight - Number(typeHost.dataset.layoutExtraHeight || 0);
+      typeHost.dataset.baseHeight = String(_typeHeight);
       storage.setItem(TYPE_STORAGE_KEY, String(_typeHeight));
     };
     document.addEventListener("mousemove", onMove);
@@ -219,10 +221,17 @@ export const sidebar = {
     }
 
     if (_typeHeight && !typeSection.isCollapsed()) {
-      // Clamp to the current sidebar height; use maxHeight so shorter tabs
-      // (like Shape) shrink-wrap and let Layers | Masks slide up.
+      // Keep the splitter's saved height as base; visible Layout strip borrows height from the layer list.
       const max = scroll.clientHeight - 48;
-      const h = Math.max(TYPE_MIN_HEIGHT, Math.min(_typeHeight, max));
+      const currentStrip = typeHost.querySelector<HTMLElement>(".layout-strip");
+      const stripHeight = _inspectorTab === "type" && currentStrip && !currentStrip.hidden && !currentStrip.classList.contains("collapsed")
+        ? currentStrip.offsetHeight
+        : 0;
+      const base = Math.max(TYPE_MIN_HEIGHT, Math.min(_typeHeight, max - stripHeight));
+      const extra = stripHeight;
+      const h = Math.min(max, base + extra);
+      typeHost.dataset.baseHeight = String(base);
+      typeHost.dataset.layoutExtraHeight = String(extra);
       typeHost.style.maxHeight = h + "px";
       typeHost.style.height = _inspectorTab === "type" ? h + "px" : "auto";
     }

@@ -21,6 +21,7 @@ export function createLayer(
   const layer: PageLayer = {
     id: "layer-free-" + Date.now(),
     type: "text-free",
+    layoutVersion: 2,
     bbox: bbox,
     source: "",
     translation: text,

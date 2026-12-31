@@ -22,6 +22,7 @@ let _multiDragStarts: Map<Konva.Node, { x: number; y: number }> | null = null;
 let _dragPointerStart: { x: number; y: number } | null = null;
 let _singleDragStart: { x: number; y: number } | null = null;
 import { makeNode, makeImageLayerNode, makeShapeLayerNode } from "./node-factory";
+import { getLayoutPreview } from "./layout-preview";
 import { startShapePathEdit } from "../pen/direct-select";
 import {
   textIdxForLayerId,
@@ -81,7 +82,9 @@ export function renderLayerTextNodes(): void {
         }
         const text = lay.translation || lay.source || "";
         if (!text) return;
-        node = makeNode(state.editingPerspectiveLayerId === lay.id ? { ...lay, bbox: { ...lay.bbox }, typography: { ...lay.typography } } : lay, text);
+        const preview = getLayoutPreview(lay.id);
+        const target = state.editingPerspectiveLayerId === lay.id ? { ...lay, bbox: { ...lay.bbox }, typography: { ...lay.typography } } : lay;
+        node = makeNode(preview ? { ...target, layoutLines: preview.lines, layoutVersion: 2, typography: { ...target.typography, fontSize: preview.fontSize } } : target, text);
       }
       if (lay.locked) {
         node.draggable(false);

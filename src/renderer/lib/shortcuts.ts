@@ -9,6 +9,7 @@ import { state } from "./state";
 import { exitMaskEditMode } from "./canvas/tools/paint/mask-edit";
 import * as exportModule from "./export";
 import { beginPerspectiveEdit } from "./canvas/tools/text/perspective-editor";
+import { cycleLayout } from "./sidebar/type-section/layout-strip";
 
 export type ActionId =
   | "undo"
@@ -34,6 +35,8 @@ export type ActionId =
   | "toolEyedropper"
   | "brushSizeDown"
   | "brushSizeUp"
+  | "nextLayout"
+  | "prevLayout"
   | "zoomIn"
   | "zoomOut"
   | "zoomFit"
@@ -64,6 +67,8 @@ export const shortcuts = {
     toolEyedropper: "I",
     brushSizeDown: "[",
     brushSizeUp: "]",
+    nextLayout: "Alt+]",
+    prevLayout: "Alt+[",
     zoomIn: "Ctrl+=",
     zoomOut: "Ctrl+-",
     zoomFit: "Ctrl+0",
@@ -280,6 +285,8 @@ export const shortcuts = {
         brushSizeUp: function () {
           tools.adjustBrushSize(1);
         },
+        nextLayout: function () { cycleLayout(1); },
+        prevLayout: function () { cycleLayout(-1); },
         zoomIn: function () {
           canvas.zoomIn();
         },

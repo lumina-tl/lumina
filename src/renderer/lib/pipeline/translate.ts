@@ -4,6 +4,7 @@
  */
 import * as storage from "../storage";
 import { state } from "../state";
+import { invalidateLayout } from "../canvas/tools/text/layout";
 import * as i18n from "../i18n";
 import { ui } from "../ui";
 import { history } from "../history";
@@ -265,6 +266,7 @@ export const translate = {
         const detIdx = page.textDetections.indexOf(det);
         const layer = ensureDialogueLayerForTextIdx(page, detIdx);
         if (layer) {
+          invalidateLayout(layer);
           layer.translation = det.translated;
           reflowVerticalLayerBbox(layer, page);
         }
@@ -362,8 +364,8 @@ export const translate = {
       }
 
       const translated = normalizeAutoText(result.results[0].text || "");
+      invalidateLayout(layer);
       layer.translation = translated;
-      delete layer.layoutLines;
       reflowVerticalLayerBbox(layer, page);
       // Mirror into the parallel detection model
       const detIdx = textIdxForLayerId(page, id);

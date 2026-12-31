@@ -1,17 +1,20 @@
 import { describe, expect, it, vi } from "vitest";
 
+vi.stubGlobal("document", { addEventListener: () => {}, createElement: () => ({ getContext: () => ({ measureText: () => ({ width: 8 }) }) }) });
+
 const mock = vi.hoisted(() => ({ undo: vi.fn(), redo: vi.fn() }));
-vi.mock("../renderer/lib/storage", () => ({}));
-vi.mock("../renderer/lib/i18n", () => ({}));
+vi.mock("../renderer/lib/storage", () => ({ getItem: () => null, setItem: () => {}, removeItem: () => {} }));
+vi.mock("../renderer/lib/i18n", () => ({ onLanguageChange: () => () => {}, t: (key: string) => key }));
 vi.mock("../renderer/lib/history", () => ({ history: mock }));
 vi.mock("../renderer/lib/ui/tools", () => ({ tools: {} }));
 vi.mock("../renderer/lib/canvas/index", () => ({ canvas: {} }));
+vi.mock("../renderer/lib/canvas/tools/text/perspective-editor", () => ({ beginPerspectiveEdit: vi.fn() }));
 vi.mock("../renderer/lib/project", () => ({ project: {} }));
 vi.mock("../renderer/lib/state", () => ({ state: {} }));
 vi.mock("../renderer/lib/canvas/tools/paint/mask-edit", () => ({ exitMaskEditMode: vi.fn() }));
 vi.mock("../renderer/lib/export", () => ({}));
 
-import { shortcuts } from "../renderer/lib/shortcuts";
+const { shortcuts } = await import("../renderer/lib/shortcuts");
 
 describe("image adjustment shortcuts", () => {
   it("handles configured undo and redo on modal sliders without intercepting other inputs", () => {

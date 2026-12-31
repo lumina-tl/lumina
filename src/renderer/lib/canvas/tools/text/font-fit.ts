@@ -11,6 +11,8 @@ export function setLayerFontSize(layer: PageLayer, fontSize: number | null): voi
   if (layer.wrapMode === undefined) {
     layer.wrapMode = usesBubbleWrap(layer) ? "bubble" : "box";
   }
+  layer.layoutVersion = 2;
+  delete layer.layoutLines;
   layer.typography.fontSize = fontSize;
   layer.autoFit = fontSize === null;
 }
@@ -36,8 +38,8 @@ export interface TextFitResult {
 
 // ── Measurement context (shared hidden canvas) ──
 
-const _measureCanvas = document.createElement("canvas");
-const _ctx = _measureCanvas.getContext("2d") as CanvasRenderingContext2D;
+const _measureCanvas = typeof document !== "undefined" && typeof document.createElement === "function" ? document.createElement("canvas") : null;
+const _ctx = _measureCanvas?.getContext("2d") as CanvasRenderingContext2D;
 
 function fontString(size: number, typo: Typography): string {
   const weight = typo.fontWeight >= 700 ? "bold" : "normal";

@@ -9,6 +9,7 @@ import { textIdxForLayerId, applyTextSelection, ensureDialogueLayers } from "../
 import { syncFormatBarFromSelection } from "../tools/text/format-bar";
 import { finishPerspectiveEdit } from "../tools/text/perspective-editor";
 import { reflowVerticalLayerBbox } from "../tools/text/vertical-reflow";
+import { invalidateLayout } from "../tools/text/layout";
 import {
   getEditingShapeId,
   isEditingShapePath,
@@ -323,6 +324,7 @@ canvas.setLayerText = function (id, field, text): void {
   const i = _findLayer(page, id);
   if (!page || i < 0) return;
   const layer = page.layers[i];
+  invalidateLayout(layer);
   if (field === "source") {
     layer.source = text;
     page._pipelineTranslationDone = false;

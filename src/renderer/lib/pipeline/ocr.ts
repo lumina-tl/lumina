@@ -14,6 +14,7 @@ import {
 } from "../canvas/detection/selection";
 import type { OcrResult } from "../../types";
 import { log } from "../logger";
+import { invalidateLayout } from "../canvas/tools/text/layout";
 
 export interface PipelineStepInfo {
   current: number;
@@ -78,6 +79,7 @@ export const ocr = {
         if (det) det.text = text;
         const layer = ensureDialogueLayerForTextIdx(page, r.index);
         if (layer) {
+          invalidateLayout(layer);
           layer.source = text;
           alignDialogueLayerToDet(page, r.index);
         }
@@ -184,6 +186,7 @@ export const ocr = {
         det.text = text;
         const layer = ensureDialogueLayerForTextIdx(page, detIdx);
         if (layer) {
+          invalidateLayout(layer);
           layer.source = text;
           alignDialogueLayerToDet(page, detIdx);
         }

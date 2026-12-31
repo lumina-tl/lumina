@@ -6,6 +6,7 @@ import { history } from "../../history";
 import { dialogueLayerForTextIdx, layerIdForTextIdx, textIdxForLayerId } from "./selection";
 import { syncFormatBarFromSelection } from "../tools/text/format-bar";
 import { finishPerspectiveEdit } from "../tools/text/perspective-editor";
+import { invalidateLayout } from "../tools/text/layout";
 
 // Deletion splices the array and re-renders: badge numbers (T1, B2, ...) are
 // derived from array index, so they renumber automatically.
@@ -175,7 +176,10 @@ canvas.setTextDetectionText = function (idx: number, text: string): void {
   if (det.status === "auto") det.status = "adjusted";
   // Mirror into the unified layer model
   const layer = dialogueLayerForTextIdx(page, idx);
-  if (layer) layer.source = text;
+  if (layer) {
+    invalidateLayout(layer);
+    layer.source = text;
+  }
   canvas._refreshTextGroup(idx);
   history.snapshot();
 };

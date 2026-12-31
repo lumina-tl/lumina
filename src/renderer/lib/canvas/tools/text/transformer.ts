@@ -9,10 +9,12 @@ import { isEditingShapePath } from "../pen/direct-select";
 import { scaleTextSize, shouldPreserveTextLayout } from "./transform-intent";
 import { previewEditorTransform } from "./editor";
 import { getTextWrapWidth, usesBubbleWrap } from "./font-fit";
+import { invalidateLayout } from "./layout";
 import { makeNode } from "./node-factory";
 
 let _textTransformers: Konva.Transformer[] = [];
 const transformAnchors = new WeakMap<Konva.Group, string>();
+const sideResizePreviews = new WeakMap<Konva.Group, { lines: string[]; fontSize: number | null }>();
 const sideAnchors = new Set(["middle-left", "middle-right", "top-center", "bottom-center"]);
 
 export function previewCanvasSideResize(node: Konva.Group, anchor: string): void {
@@ -37,6 +39,14 @@ export function previewCanvasSideResize(node: Konva.Group, anchor: string): void
     layoutLines: undefined,
   };
   const preview = makeNode(previewLayer, text);
+  const previewGlyphs = preview.findOne?.<Konva.Text>(".layer-text-glyphs");
+  const previewLines = previewGlyphs?.text().split("\n");
+  if (previewLines?.length) {
+    sideResizePreviews.set(node, {
+      lines: previewLines,
+      fontSize: previewLayer.typography.fontSize,
+    });
+  }
   node.find(".layer-text-preview").forEach((child) => child.destroy());
   node.find(".layer-text-glyphs, .layer-text-glow").forEach((child) => child.visible(false));
   preview.getChildren()[0]?.destroy();
@@ -263,8 +273,11 @@ export function commitNodesTransform(
           delete lay.wrapWidth;
         }
       }
-      if (preserveLayout && !editing) {
-        const glyphs = node.findOne<Konva.Text>('.layer-text-glyphs');
+      const sideResizePreview = sideAnchor && !editing
+        ? sideResizePreviews.get(node)
+        : undefined;
+      if (preserveLayout && !editing && !sideResizePreview) {
+        const glyphs = node.findOne<Konva.Text>(".layer-text-glyphs");
         const rendered = glyphs?.text();
         if (rendered !== undefined) lay.layoutLines = rendered.split("\n");
       }
@@ -285,7 +298,16 @@ export function commitNodesTransform(
     const isTextLayer =
       lay.type === "text-free" || lay.type === "text-dialogue";
     if (isTextLayer && sideAnchor && !pureRotate) {
-      delete lay.layoutLines;
+      invalidateLayout(lay);
+      const sideResizePreview = sideResizePreviews.get(node);
+      if (sideResizePreview && !editing) {
+        lay.layoutLines = sideResizePreview.lines;
+        lay.layoutVersion = 2;
+        lay.typography.fontSize = sideResizePreview.fontSize;
+      }
+      sideResizePreviews.delete(node);
+    } else if (isTextLayer && !pureRotate && !editing && k !== 1) {
+      lay.layoutVersion = 2;
     }
     lay.bbox.rotation = rot;
     lay.typography.rotation = rot;

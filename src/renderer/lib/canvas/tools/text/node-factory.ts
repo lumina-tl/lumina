@@ -4,7 +4,8 @@ import { state } from "../../../state";
 import { canvas } from "../../index";
 import type { PageLayer, Typography } from "../../../../types";
 import { imgToStage } from "./shared";
-import { fitTextToBox, getTextWrapWidth, usesBubbleWrap, wordWrap } from "./font-fit";
+import { CJK_RE, fitTextToBox, getTextWrapWidth, measureLineWidth, usesBubbleWrap, wordWrap } from "./font-fit";
+import { layoutText } from "./layout";
 import { resolveSpans } from "./spans";
 import {
   getGradientAngle,
@@ -185,11 +186,20 @@ export function makeNode(layer: PageLayer, text: string): Konva.Group {
   let imgFontSize = typo.fontSize;
   const bubbleWrap = usesBubbleWrap(layer);
   if (imgFontSize === null) {
-    const fit = fitTextToBox(text, layer.bbox.w, layer.bbox.h, typo);
-    imgFontSize = fit.fontSize;
-    layer.typography.fontSize = fit.fontSize; // persist fitted size
+    if (layer.layoutVersion === 2 && bubbleWrap && !(CJK_RE.test(text) && !/\s/.test(text))) {
+      const maxW = layer.wrapWidth ?? getTextWrapWidth(layer.bbox.w, layer.bbox.h, text, bubbleWrap);
+      const fit = layoutText({ text, boxWidth: layer.bbox.w, boxHeight: layer.bbox.h, typography: typo, spans: layer.spans, wrapWidth: maxW, fixedSize: null, usesBubbleWrap: bubbleWrap }, measureLineWidth);
+      imgFontSize = fit.fontSize;
+      if (layer.wrapMode !== "box") layer.layoutLines = fit.lines;
+      else delete layer.layoutLines;
+      layer.fitStatus = fit.fitStatus;
+    } else {
+      const fit = fitTextToBox(text, layer.bbox.w, layer.bbox.h, typo);
+      imgFontSize = fit.fontSize;
+      layer.fitStatus = fit.fitStatus;
+    }
+    layer.typography.fontSize = imgFontSize; // persist fitted size
     layer.autoFit = true;
-    layer.fitStatus = fit.fitStatus; // drives sidebar review badge
   }
 
   // Pre-wrap using IMAGE-space measurements so line breaks stay consistent
@@ -199,7 +209,12 @@ export function makeNode(layer: PageLayer, text: string): Konva.Group {
   const maxW =
     layer.wrapWidth ??
     getTextWrapWidth(layer.bbox.w, layer.bbox.h, text, bubbleWrap);
-  const wrappedLines = layer.layoutLines ?? wordWrap(text, imgFontSize, typo, maxW);
+  const v2Layout = layer.layoutVersion === 2 && bubbleWrap && !(CJK_RE.test(text) && !/\s/.test(text))
+    ? (typo.fontSize === null
+      ? null
+      : layoutText({ text, boxWidth: layer.bbox.w, boxHeight: layer.bbox.h, typography: typo, spans: layer.spans, wrapWidth: maxW, fixedSize: typo.fontSize }, measureLineWidth))
+    : null;
+  const wrappedLines = layer.layoutLines ?? v2Layout?.lines ?? wordWrap(text, imgFontSize, typo, maxW);
   const wrappedText = wrappedLines.join("\n");
 
   // Group + Rect + Text — mirrors the detection-group pattern so the

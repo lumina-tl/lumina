@@ -49,6 +49,8 @@ export const shortcutsTab = {
       toolEraser: i18n.t("tools.eraser"),
       toolBucket: i18n.t("tools.bucket"),
       toolEyedropper: i18n.t("tools.eyedropper"),
+      nextLayout: i18n.t("shortcuts.nextLayout"),
+      prevLayout: i18n.t("shortcuts.prevLayout"),
       zoomIn: i18n.t("zoom.zoomIn"),
       zoomOut: i18n.t("zoom.zoomOut"),
       zoomFit: i18n.t("zoom.fit"),

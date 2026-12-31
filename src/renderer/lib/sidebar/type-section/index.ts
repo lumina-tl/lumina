@@ -1,6 +1,8 @@
 /** Typography inspector — fixed-height section at top of sidebar. */
 import * as storage from "../../storage";
 import { setLayerFontSize } from "../../canvas/tools/text/font-fit";
+import { invalidateLayout } from "../../canvas/tools/text/layout";
+import { createLayoutStrip, refreshLayoutStrip } from "./layout-strip";
 import { state } from "../../state";
 import * as i18n from "../../i18n";
 import { canvas } from "../../canvas/index";
@@ -100,6 +102,7 @@ export const typeSection = {
     body.className = "p-2 flex flex-col gap-1.5";
     body.id = "type-body";
     host.appendChild(body);
+    body.appendChild(createLayoutStrip());
 
     // Row 1: Font + Color
     const row1 = this._grid("minmax(0,1fr) minmax(0,40px)");
@@ -190,6 +193,7 @@ export const typeSection = {
       .forEach(function (el) {
         el.disabled = false;
       });
+    refreshLayoutStrip();
     if (!layer) {
       const af = host.querySelector<HTMLButtonElement>("#type-autofit");
       if (af) af.disabled = true;
@@ -442,6 +446,7 @@ export const typeSection = {
         if (patch.fontStyle !== undefined)
           spanPatch.fontStyle = patch.fontStyle;
 
+        if (patch.fontFamily !== undefined || patch.fontSize !== undefined || patch.fontWeight !== undefined || patch.fontStyle !== undefined) invalidateLayout(lay);
         applySpanStyle(lay, sel.start, sel.end, spanPatch);
         canvas.render();
         if (opts?.snapshot !== false) history.snapshot();
@@ -460,7 +465,17 @@ export const typeSection = {
       return;
     }
     layers.forEach((layer) => {
+      const fontSizeOnly = patch.fontSize !== undefined &&
+        patch.fontFamily === undefined && patch.fontWeight === undefined && patch.fontStyle === undefined;
+      const keepChosenLines = fontSizeOnly && patch.fontSize !== null &&
+        layer.layoutVersion === 2 && !!layer.layoutLines?.length;
+      if ((patch.fontFamily !== undefined || patch.fontSize !== undefined || patch.fontWeight !== undefined || patch.fontStyle !== undefined) && !keepChosenLines) invalidateLayout(layer);
+      const chosenLines = keepChosenLines ? [...layer.layoutLines!] : undefined;
       if (patch.fontSize !== undefined) setLayerFontSize(layer, patch.fontSize);
+      if (chosenLines) {
+        layer.layoutLines = chosenLines;
+        layer.layoutVersion = 2;
+      }
       Object.assign(layer.typography, patch);
       // The box rotates WITH the text (Photoshop-style) — keep the bbox
       // rotation in sync so nodeFactory spins the whole group identically.

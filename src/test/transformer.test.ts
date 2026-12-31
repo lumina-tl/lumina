@@ -97,7 +97,11 @@ describe("transform commit integration", () => {
     const oldPreview = { destroy: vi.fn() };
     const glyph = { visible: vi.fn() };
     const rect = { destroy: vi.fn() };
-    const preview = { getChildren: () => [rect], setAttrs: vi.fn() };
+    const preview = {
+      getChildren: () => [rect],
+      setAttrs: vi.fn(),
+      findOne: () => ({ text: () => "preview line one\npreview line two" }),
+    };
     mocks.makeNode.mockReset().mockReturnValue(preview);
     const base = makeNode(1.5, 1, -25, 0);
     const node = {
@@ -188,6 +192,30 @@ describe("transform commit integration", () => {
     commitNodesTransform([makeNode(1.5, 1)], "middle-right");
     expect(layer.layoutLines).toBeUndefined();
     mocks.editingLayerId = null;
+  });
+
+  it("keeps preview line breaks after horizontal resize commit", () => {
+    const layer = setupLayer();
+    layer.source = "some text";
+    const preview = {
+      getChildren: () => [{ destroy: vi.fn() }],
+      setAttrs: vi.fn(),
+      findOne: () => ({ text: () => "preview line one\npreview line two" }),
+    };
+    mocks.makeNode.mockReset().mockReturnValue(preview);
+    const base = makeNode(1.5, 1, -25, 0);
+    const node = {
+      ...base,
+      find: () => [],
+      add: vi.fn(),
+      getLayer: () => ({ batchDraw: vi.fn() }),
+    } as unknown as Konva.Group;
+    previewCanvasSideResize(node, "middle-right");
+    commitNodesTransform([node], "middle-right");
+    expect(layer.bbox.w).toBe(150);
+    expect(layer.layoutLines).toEqual(["preview line one", "preview line two"]);
+    expect(layer.layoutVersion).toBe(2);
+    expect(layer.typography.fontSize).toBe(20);
   });
 
   it("resizes only horizontal bbox dimension and clears layout without Alt", () => {

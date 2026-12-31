@@ -35,6 +35,8 @@ Shortcuts do not run while focus is in an input, text area, select menu, or edit
 | Clone Stamp | `S` | No |
 | Decrease brush size | `[` | No |
 | Increase brush size | `]` | No |
+| Next text layout | `Alt+]` | Yes |
+| Previous text layout | `Alt+[` | Yes |
 
 ## Canvas
 

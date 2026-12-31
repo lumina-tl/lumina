@@ -55,6 +55,7 @@ export function toDetection(): void {
         id: "layer-dialogue-" + Date.now() + "-" + idx,
         detectionId: det.id,
         type: "text-dialogue",
+        layoutVersion: 2,
         bbox: { x: x, y: y, w: x2 - x, h: y2 - y },
         source: "",
         translation: "",

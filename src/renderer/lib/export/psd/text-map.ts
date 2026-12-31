@@ -2,11 +2,14 @@
 import type { Layer } from "ag-psd";
 import type { PageLayer } from "../../../types";
 import {
+  CJK_RE,
   fitTextToBox,
   getTextWrapWidth,
   usesBubbleWrap,
   wordWrap,
+  measureLineWidth,
 } from "../../canvas/tools/text/font-fit";
+import { layoutText } from "../../canvas/tools/text/layout";
 import { resolveSpans } from "../../canvas/tools/text/spans";
 import { resolvePsFontStyle } from "./fonts";
 import { bboxToTransform, bboxToBoxBounds } from "./transform";
@@ -45,15 +48,15 @@ export function mapLayerToPsdText(
   const bbox = layer.bbox;
 
   const bubbleWrap = usesBubbleWrap(layer);
-  let fontSize = t.fontSize;
-  if (fontSize === null) {
-    const fit = fitTextToBox(text, bbox.w, bbox.h, t);
-    fontSize = fit.fontSize;
-  }
-
-  const maxW =
-    layer.wrapWidth ?? getTextWrapWidth(bbox.w, bbox.h, text, bubbleWrap);
-  const lines = wordWrap(text, fontSize, t, maxW);
+  const maxW = layer.wrapWidth ?? getTextWrapWidth(bbox.w, bbox.h, text, bubbleWrap);
+  const v2 = layer.layoutVersion === 2 && bubbleWrap && !(CJK_RE.test(text) && !/\s/.test(text));
+  const autoLayout = v2 && t.fontSize === null
+    ? layoutText({ text, boxWidth: bbox.w, boxHeight: bbox.h, typography: t, spans: layer.spans, wrapWidth: maxW, fixedSize: null, usesBubbleWrap: bubbleWrap }, measureLineWidth)
+    : null;
+  const fontSize = t.fontSize ?? autoLayout?.fontSize ?? fitTextToBox(text, bbox.w, bbox.h, t).fontSize;
+  const lines = layer.layoutLines ?? autoLayout?.lines ?? (v2
+    ? layoutText({ text, boxWidth: bbox.w, boxHeight: bbox.h, typography: t, spans: layer.spans, wrapWidth: maxW, fixedSize: fontSize }, measureLineWidth).lines
+    : wordWrap(text, fontSize, t, maxW));
   const wrapped = lines.join("\r");
   const lineHeight = fontSize * (layer.spans?.length ? 1.25 : 1);
   const textHeight = lines.length * lineHeight;

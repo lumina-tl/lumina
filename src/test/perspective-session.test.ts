@@ -6,8 +6,9 @@ const square: Quad = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x:
 describe("perspective session", () => {
   it("rejects invalid fourth point and assigns text margin", () => {
     const s = new PerspectiveSession("a", null);
+    s.startPicking();
     for (const p of square.slice(0, 3)) expect(s.pick(p, () => null, true)).toBe(true);
-    expect(s.pick(square[3], () => null, true)).toBe(false);
+    expect(s.pick({ x: 50, y: 0 }, () => null, true)).toBe(false);
     expect(s.picks).toHaveLength(3);
     expect(s.pick(square[3], () => square, true)).toBe(true);
     expect(s.margin).toBe(0.08);

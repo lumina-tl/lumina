@@ -11,6 +11,7 @@ const mockCanvas = {
   getScaleRatio: () => 1,
   getOffset: () => ({ x: 0, y: 0 }),
   moveLayerTo: (() => {}) as (id: string, insertAt: number) => void,
+  setLayerText: (() => {}) as (id: string, field: "source" | "translation", text: string) => void,
 };
 
 const mockHistory = { snapshot: vi.fn(), snapshotPage: vi.fn() };
@@ -186,6 +187,28 @@ describe("re-running detection", () => {
     expect(dialogueLayers[0].typography.color).toBe("#0000ff");
     expect(dialogueLayers[0].typography.rotation).toBe(5);
     expect(page.layers.find((l) => l.id === "layer-free-1")?.translation).toBe("Keep me");
+  });
+});
+
+describe("text layout invalidation", () => {
+  it("clears stale lines when text changes through setLayerText", () => {
+    const layer = makeDialogueLayer("dialogue-layout", "text-layout", {
+      translation: "Old text",
+      layoutVersion: 2,
+      layoutLines: ["stale line"],
+      autoFit: true,
+      typography: { ...defaultTypography(), fontSize: 24 },
+    });
+    mockState.pages = [makePage([layer], [makeDetection("text-layout", 10, 10)])];
+
+    mockCanvas.setLayerText("dialogue-layout", "translation", "New text");
+
+    expect(layer.translation).toBe("New text");
+    expect(layer.layoutVersion).toBe(2);
+    expect(layer.layoutLines).toBeUndefined();
+    expect(layer.typography.fontSize).toBeNull();
+    expect(mockCanvas.render).toHaveBeenCalled();
+    expect(mockHistory.snapshot).toHaveBeenCalled();
   });
 });
 

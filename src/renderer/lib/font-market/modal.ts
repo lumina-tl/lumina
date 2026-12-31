@@ -20,6 +20,7 @@ import {
   reloadFonts,
 } from "../utils/font-loader";
 import { typeSection } from "../sidebar/type-section/index";
+import { invalidateLayout } from "../canvas/tools/text/layout";
 import { log } from "../logger";
 import type {
   FontMarketItem,
@@ -899,6 +900,7 @@ export const fontMarketModal = {
     if (!layer) return;
 
     const targetFont = internalFontName(item.family);
+    invalidateLayout(layer);
     layer.typography.fontFamily = targetFont;
     canvas.render();
     history.snapshot();

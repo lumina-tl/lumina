@@ -13,6 +13,7 @@
 @import "./sidebar/detections.css";
 @import "./sidebar/layers-panel.css";
 @import "./sidebar/type-section.css";
+@import "./sidebar/layout-strip.css";
 @import "./sidebar/splitter.css";
 @import "./editor/layer-editor.css";
 @import "./editor/font-picker.css";

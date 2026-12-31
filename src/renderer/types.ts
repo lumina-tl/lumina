@@ -226,6 +226,8 @@ export interface PageLayer {
   wrapMode?: "bubble" | "box";
   /** Wrap width preserved after fitting the box to text (image-space px) */
   wrapWidth?: number;
+  /** Text layout algorithm version; absent means legacy rendering. */
+  layoutVersion?: 2;
   /** Explicit rendered line breaks preserved by proportional transforms. */
   layoutLines?: string[];
   /** Character-level style overrides (multi-color, multi-font) */

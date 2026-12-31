@@ -1,14 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Page } from "../renderer/types";
 
+vi.stubGlobal("document", { getElementById: () => null, addEventListener: () => {}, createElement: () => ({ getContext: () => ({ measureText: () => ({ width: 8 }) }) }) });
+
 const mocks = vi.hoisted(() => ({
   state: { pages: [] as Page[], activePageIdx: 0, editingPerspectiveLayerId: null as string | null, getActivePage(): Page | null { return this.pages[this.activePageIdx] ?? null; } },
   updateBoxToggle: vi.fn(),
 }));
 vi.mock("../renderer/lib/state", () => ({ state: mocks.state }));
 vi.mock("../renderer/lib/ui", () => ({ ui: { updatePageIndicator: vi.fn(), toast: vi.fn(), dismissToast: vi.fn(), updateToast: vi.fn() } }));
-vi.mock("../renderer/lib/i18n", () => ({ t: (key: string) => key }));
-vi.mock("../renderer/lib/storage", () => ({ getItem: vi.fn(() => null) }));
+vi.mock("../renderer/lib/i18n", () => ({ t: (key: string) => key, onLanguageChange: () => () => {} }));
+vi.mock("../renderer/lib/storage", () => ({ getItem: vi.fn(() => null), setItem: vi.fn(), removeItem: vi.fn() }));
 vi.mock("../renderer/lib/models", () => ({ models: { selectedModel: () => "test" } }));
 vi.mock("../renderer/lib/logger", () => ({ log: { debug: vi.fn(), error: vi.fn() } }));
 vi.mock("../renderer/lib/pipeline/inpaint-variants", () => ({ showInpaintVariants: vi.fn() }));
@@ -30,7 +32,7 @@ function page(): Page {
 }
 
 describe("detection visibility history", () => {
-  beforeEach(() => { vi.stubGlobal("document", { getElementById: () => null }); mocks.state.pages = [page(), page()]; mocks.state.activePageIdx = 0; vi.clearAllMocks(); history.reset(); });
+  beforeEach(() => { vi.stubGlobal("document", { getElementById: () => null, addEventListener: () => {}, createElement: () => ({ getContext: () => ({ measureText: () => ({ width: 8 }) }) }) }); mocks.state.pages = [page(), page()]; mocks.state.activePageIdx = 0; vi.clearAllMocks(); history.reset(); });
 
   it("restores overlay and individual visibility on undo and redo after inpaint", async () => {
     const current = mocks.state.pages[0];
