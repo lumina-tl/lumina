@@ -498,6 +498,11 @@ def _all_model_infos() -> list[dict]:
     from services.inpaint import get_models_info as inpaint_infos
     from services.generative_fill import get_models_info as generative_fill_infos
     from services import anglenet
+    from services.detect import MODELS as detect_models
+    from services.ocr import MODELS as ocr_models
+    from services.inpaint import MODELS as inpaint_models
+    from services.generative_fill.flux_2_klein_4b.config import DOWNLOAD_FILES as flux_files
+    from utils.download import estimated_download_size
 
     aux = {
         "id": "anglenet",
@@ -508,7 +513,19 @@ def _all_model_infos() -> list[dict]:
         "size": anglenet.size(),
         "prefer": "cpu",
     }
-    return detect_infos() + ocr_infos() + inpaint_infos() + generative_fill_infos() + [aux]
+    infos = detect_infos() + ocr_infos() + inpaint_infos() + generative_fill_infos() + [aux]
+    sources = {
+        **{(kind, key): [(model.model_id, model.model_filename)]
+           for kind, registry in (("detect", detect_models), ("inpaint", inpaint_models))
+           for key, model in registry.items()},
+        **{("ocr", key): [(model.model_id, name) for name in model.download_files]
+           for key, model in ocr_models.items()},
+        ("generative_fill", "flux_2_klein_4b"): flux_files,
+        ("aux", "anglenet"): [(anglenet.REPO_ID, anglenet._ANGLE_FILE)],
+    }
+    for info in infos:
+        info["download_size"] = estimated_download_size(sources.get((info["kind"], info["id"]), []))
+    return infos
 
 
 @app.get("/models", response_model=ModelStatus)

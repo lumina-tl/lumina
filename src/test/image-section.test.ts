@@ -1,5 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { defaultTypography, type PageLayer } from "../renderer/types";
+import { modelSize } from "../shared/types/model";
+
+describe("model size display", () => {
+  const model = { id: "x", name: "x", kind: "detect", ready: false, size: null };
+  it("distinguishes estimates, actual sizes, and unknown values", () => {
+    expect(modelSize({ ...model, download_size: 1048576 })).toBe("≈ 1.0 MB");
+    expect(modelSize({ ...model, ready: true, size: 2097152, download_size: 1048576 })).toBe("2.0 MB");
+    expect(modelSize(model)).toBe("—");
+    expect(modelSize({ ...model, ready: true, download_size: 1048576 })).toBe("—");
+  });
+});
 
 const mock = vi.hoisted(() => ({ page: null as { layers: PageLayer[]; _selectedLayerId: string | null } | null, render: vi.fn(), scheduleRender: vi.fn(), thumbnails: vi.fn(), snapshot: vi.fn() }));
 vi.mock("../renderer/lib/state", () => ({ state: { getActivePage: () => mock.page } }));

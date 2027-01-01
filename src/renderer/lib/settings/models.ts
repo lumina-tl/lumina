@@ -4,6 +4,7 @@
  * selected model's description fills the remaining space on the right with
  * a footer pinned at the bottom — no wasted vertical space.
  */
+import { modelSize } from "../../../shared/types/model";
 import * as i18n from "../i18n";
 import { models } from "../models";
 import {
@@ -30,12 +31,6 @@ const SECTIONS: Array<[string, string]> = [
 
 /** Kind of the currently visible panel — preserved across refresh(). */
 let _activeKind: string | null = null;
-
-function fmtSize(n: number | null | undefined): string {
-  if (!n) return "—";
-  const mb = n / (1024 * 1024);
-  return mb >= 100 ? Math.round(mb) + " MB" : mb.toFixed(1) + " MB";
-}
 
 function hintEl(): HTMLElement {
   const p = document.createElement("p");
@@ -193,7 +188,7 @@ export const modelsTab = {
       meta.className = "model-meta";
       const size = document.createElement("span");
       size.className = "model-size";
-      size.textContent = fmtSize(m.size);
+      size.textContent = modelSize(m);
       const badge = document.createElement("span");
       badge.className = "model-badge " + (m.ready ? "ready" : "missing");
       badge.textContent = i18n.t(m.ready ? "models.ready" : "models.missing");
@@ -567,9 +562,7 @@ export const modelsTab = {
     const text = card.querySelector<HTMLElement>(".model-desc-text")!;
     text.textContent = m.description || i18n.t("models.noDescription");
     this._updateGpuBadge(card, m, false);
-    card.querySelector<HTMLElement>(".model-desc-meta")!.textContent = fmtSize(
-      m.size,
-    );
+    card.querySelector<HTMLElement>(".model-desc-meta")!.textContent = modelSize(m);
     const btn = card.querySelector<HTMLButtonElement>(".model-dl")!;
     const removeBtn =
       card.querySelector<HTMLButtonElement>(".model-delete")!;
