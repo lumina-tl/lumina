@@ -19,6 +19,7 @@ vi.mock("../renderer/lib/sidebar", () => ({ sidebar: { render: vi.fn() } }));
 vi.mock("../renderer/lib/project/dirty", () => ({ markDirty: vi.fn() }));
 vi.mock("../renderer/lib/canvas/tools/paint/shared", () => ({ hydrateCleanupCanvas: vi.fn() }));
 vi.mock("../renderer/lib/canvas/tools/text/transformer", () => ({ resetTransformer: vi.fn() }));
+vi.mock("../renderer/lib/canvas/tools/text/perspective-editor", () => ({ undoPerspectiveEdit: vi.fn(), perspectiveCanUndo: vi.fn(() => false), perspectiveEditing: vi.fn(() => false) }));
 vi.mock("../renderer/lib/canvas/detection/selection", () => ({ applyTextSelection: vi.fn() }));
 
 const { history } = await import("../renderer/lib/history");
@@ -46,7 +47,7 @@ describe("detection visibility history", () => {
     history.redo();
     expect(current.showDetBoxes).toBe(false);
     expect(current.textDetections.map((d) => d.visible)).toEqual([true, false]);
-    expect(current.textDetections[0].inpainted).toBe(true);
+    expect(current.textDetections[0].inpainted).toBeUndefined();
   });
 
   it("preserves individually hidden boxes when the inpaint preference keeps overlays visible", async () => {

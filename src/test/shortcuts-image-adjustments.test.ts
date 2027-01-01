@@ -10,6 +10,7 @@ vi.mock("../renderer/lib/project", () => ({ project: {} }));
 vi.mock("../renderer/lib/state", () => ({ state: {} }));
 vi.mock("../renderer/lib/canvas/tools/paint/mask-edit", () => ({ exitMaskEditMode: vi.fn() }));
 vi.mock("../renderer/lib/export", () => ({}));
+vi.mock("../renderer/lib/canvas/tools/text/perspective-editor", () => ({ beginPerspectiveEdit: vi.fn() }));
 
 import { shortcuts } from "../renderer/lib/shortcuts";
 
