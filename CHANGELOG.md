@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Retranslation.** Review previous wording and suggest equally accurate alternatives.
 - **Perspective.** Add surface picking, edge handles, margin, and session-based undo.
 - **Image adjustments.** Reuse unchanged previews and group slider updates by frame.
 - **Text layout.** Preview text reflow while resizing box sides on canvas.

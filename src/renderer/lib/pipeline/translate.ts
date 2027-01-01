@@ -329,7 +329,10 @@ export const translate = {
         const tr = (l.translation || "").trim();
         if (l.id === id) {
           pageLines.push(
-            `[Line ${idx + 1} - TARGET TO RETRANSLATE]\nSource: "${s}"`,
+            `[Line ${idx + 1} - TARGET TO RETRANSLATE]\nSource: "${s}"` +
+              (tr
+                ? `\nPrevious target translation: "${tr}"\nReview this translation against the source and page context. Prefer a natural alternative if equally accurate; keep the previous translation if it is the most appropriate. Preserve the required response format.`
+                : ""),
           );
         } else if (tr) {
           pageLines.push(

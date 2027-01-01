@@ -8,7 +8,7 @@ For each line, Lumina includes prior dialogue from earlier on the current page. 
 
 ## Retranslate one line
 
-From a dialogue layer, request a fresh translation for that line. Lumina marks it as the target and sends the other available dialogue layers on the page as context, including their source and current translation where available. The new result replaces that layer's translation; the source remains available for comparison.
+From a dialogue layer, request a fresh translation for that line. Lumina marks it as the target and sends the other available dialogue layers on the page as context, including their source and current translation where available. When the target already has a translation, Lumina includes it and asks the provider to review it, suggesting an alternative when equally accurate. The provider may keep the same wording. The new result replaces that layer's translation; the source remains available for comparison.
 
 ## Instructions and review
 
