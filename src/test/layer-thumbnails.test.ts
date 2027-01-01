@@ -11,7 +11,7 @@ vi.mock("../renderer/lib/ui", () => ({ ui: {} }));
 vi.mock("../renderer/lib/ui/context-menu", () => ({ contextMenu: {} }));
 vi.mock("../renderer/lib/sidebar/index", () => ({ sidebar: {} }));
 
-import { layerListHTML, renderLayerThumbnails } from "../renderer/lib/sidebar/layer-list";
+import { createLayerSelectionScroller, layerListHTML, renderLayerThumbnails } from "../renderer/lib/sidebar/layer-list";
 import { defaultImageAdjustments } from "../renderer/lib/canvas/image-adjustments";
 
 function layer(id: string, type: PageLayer["type"]): PageLayer {
@@ -22,6 +22,65 @@ function makeSlot(id?: string) {
   const added = vi.fn();
   return { dataset: { thumbnail: id ? "layer" : "background" }, closest: () => id ? { dataset: { layerId: id } } : null, querySelector: () => null, appendChild: vi.fn(), classList: { add: added, remove: vi.fn() }, added };
 }
+
+describe("canvas selection scrolling", () => {
+  it("scrolls minimally to active selection and preserves manual scroll on rerender", () => {
+    const scroll = createLayerSelectionScroller();
+    const row = { dataset: { layerId: "b" }, getBoundingClientRect: () => ({ top: 130, bottom: 150 }) };
+    const list = { scrollTop: 40, clientTop: 0, clientHeight: 100, getBoundingClientRect: () => ({ top: 0 }), querySelectorAll: () => [row] } as unknown as HTMLElement;
+    const page = { _selectedLayerId: "b", _selectedLayerIds: ["a", "b"] } as Page;
+    scroll(list, page, "layers");
+    expect(list.scrollTop).toBe(90);
+    list.scrollTop = 12;
+    scroll(list, page, "layers");
+    expect(list.scrollTop).toBe(12);
+    page._selectedLayerIds = ["b"];
+    row.getBoundingClientRect = () => ({ top: -10, bottom: 10 });
+    scroll(list, page, "layers");
+    expect(list.scrollTop).toBe(2);
+  });
+
+  it("does not scroll for masks or sidebar selection, including later renders", () => {
+    const scroll = createLayerSelectionScroller();
+    const list = { scrollTop: 25, querySelectorAll: vi.fn() } as unknown as HTMLElement;
+    const page = { _selectedLayerId: "a", _selectedLayerIds: ["a"] } as Page;
+    scroll(list, page, "masks");
+    scroll(list, page, "layers");
+    page._selectedLayerId = "b";
+    page._selectedLayerIds = ["b"];
+    page._selectedFromSidebar = true;
+    scroll(list, page, "layers");
+    expect(list.scrollTop).toBe(25);
+    expect(list.querySelectorAll).not.toHaveBeenCalled();
+  });
+
+  it("scrolls when origin changes from sidebar or detection to canvas with the same selection", () => {
+    const scroll = createLayerSelectionScroller();
+    const row = { dataset: { layerId: "a" }, getBoundingClientRect: () => ({ top: 120, bottom: 140 }) };
+    const list = { scrollTop: 10, clientTop: 0, clientHeight: 100, getBoundingClientRect: () => ({ top: 0 }), querySelectorAll: vi.fn(() => [row]) } as unknown as HTMLElement;
+    const page = { _selectedLayerId: "a", _selectedLayerIds: ["a"], _selectedFromSidebar: true } as Page;
+    scroll(list, page, "layers");
+    expect(list.scrollTop).toBe(10);
+    page._selectedFromSidebar = false;
+    scroll(list, page, "layers");
+    expect(list.scrollTop).toBe(50);
+    list.scrollTop = 10;
+    scroll(list, page, "layers");
+    expect(list.scrollTop).toBe(10);
+    page._selectedFromDetection = true;
+    page._selectedLayerId = "b";
+    page._selectedLayerIds = ["b"];
+    scroll(list, page, "layers");
+    expect(list.scrollTop).toBe(10);
+    page._selectedLayerId = "a";
+    page._selectedLayerIds = ["a"];
+    scroll(list, page, "layers");
+    expect(list.scrollTop).toBe(10);
+    page._selectedFromDetection = false;
+    scroll(list, page, "layers");
+    expect(list.scrollTop).toBe(50);
+  });
+});
 
 describe("layer thumbnails", () => {
   it("reserves previews for shapes, images and background, but not text", () => {

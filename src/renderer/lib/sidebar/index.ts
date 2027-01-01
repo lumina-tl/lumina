@@ -4,7 +4,7 @@ import { state } from "../state";
 import * as i18n from "../i18n";
 import { createIcons } from "../ui/icons";
 import type { Page } from "../../types";
-import { layerListHTML, renderLayerThumbnails, wireEvents } from "./layer-list";
+import { createLayerSelectionScroller, layerListHTML, renderLayerThumbnails, wireEvents } from "./layer-list";
 import { maskListHTML, wireMaskEvents } from "./mask-list";
 import { typeSection } from "./type-section/index";
 import { shapeSection } from "./shape-section";
@@ -27,6 +27,8 @@ let _lastSelectedLayerId: string | null = null;
 // Per-tab scroll of the list — sidebar.render() rebuilds the list DOM, which
 // would otherwise reset the scroll to top on every selection/toggle.
 const _tabScroll: Record<"layers" | "masks", number> = { layers: 0, masks: 0 };
+let _renderedTab: "layers" | "masks" = "layers";
+const scrollToCanvasSelection = createLayerSelectionScroller();
 
 /** Drag the splitter to resize the Type section height (Photoshop-style). */
 function wireSplitter(
@@ -110,7 +112,8 @@ export const sidebar = {
 
     // Preserve scroll position across the DOM rebuild below (keyed by tab)
     const prevList = scroll.querySelector<HTMLElement>(".layer-list");
-    if (prevList) _tabScroll[_activeTab] = prevList.scrollTop;
+    if (prevList) _tabScroll[_renderedTab] = prevList.scrollTop;
+    _renderedTab = _activeTab;
 
     scroll.innerHTML = "";
 
@@ -274,6 +277,7 @@ export const sidebar = {
     }
 
     content.scrollTop = _tabScroll[_activeTab] || 0;
+    scrollToCanvasSelection(content, page, _activeTab);
 
     createIcons();
   },

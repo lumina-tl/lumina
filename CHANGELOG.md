@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Layers.** Reveal the selected canvas object in the layer list automatically.
 - **Perspective.** Keep selection outlines aligned with perspective corners after committing.
 - **Text formatting.** Preserve text selection when choosing typography dropdown options.
 - **Perspective.** Correct vertical warp geometry and retain previews for large layers and high zoom.

@@ -13,6 +13,31 @@ import { esc } from "./_esc";
 import { getStrokeDashArray, nodesToSvgPath } from "../canvas/tools/pen/path-math";
 import { adjustImagePixels, imageFlips } from "../canvas/image-adjustments";
 
+export function createLayerSelectionScroller() {
+  let previousPage: Page | null = null;
+  let previousSelection = "";
+  return (list: HTMLElement, page: Page | null, tab: "layers" | "masks"): void => {
+    const activeId = page?._selectedLayerId ?? null;
+    const ids = page?._selectedLayerIds?.length ? page._selectedLayerIds : activeId ? [activeId] : [];
+    const origin = page?._selectedFromDetection ? "detection" : page?._selectedFromSidebar ? "sidebar" : "canvas";
+    const selection = JSON.stringify([activeId, [...ids].sort(), origin]);
+    const changed = page !== previousPage || selection !== previousSelection;
+    previousPage = page;
+    previousSelection = selection;
+    if (!changed || !activeId || origin !== "canvas" || tab !== "layers") return;
+
+    const row = Array.from(list.querySelectorAll<HTMLElement>(".layer-row[data-layer-id]"))
+      .find((item) => item.dataset.layerId === activeId);
+    if (!row) return;
+    const viewport = list.getBoundingClientRect();
+    const bounds = row.getBoundingClientRect();
+    const top = viewport.top + list.clientTop;
+    const bottom = top + list.clientHeight;
+    if (bounds.top < top) list.scrollTop += bounds.top - top;
+    else if (bounds.bottom > bottom) list.scrollTop += bounds.bottom - bottom;
+  };
+}
+
 const KIND_KEYS: Record<PageLayer["type"], string> = {
   "text-dialogue": "layers.kindDialogue",
   "text-free": "layers.kindFree",
