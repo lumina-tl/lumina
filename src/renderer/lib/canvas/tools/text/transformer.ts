@@ -10,7 +10,10 @@ import { scaleTextSize, shouldPreserveTextLayout } from "./transform-intent";
 import { previewEditorTransform } from "./editor";
 import { getTextWrapWidth, usesBubbleWrap } from "./font-fit";
 import { makeNode } from "./node-factory";
+import { PerspectiveSession, type Handle, type Quad } from "./perspective-session";
+import type { PageLayer } from "../../../../types";
 
+let _perspectiveOverlays: Konva.Group[] = [];
 let _textTransformers: Konva.Transformer[] = [];
 const transformAnchors = new WeakMap<Konva.Group, string>();
 const sideAnchors = new Set(["middle-left", "middle-right", "top-center", "bottom-center"]);
@@ -54,9 +57,84 @@ export function getTransformers(): Konva.Transformer[] {
   return _textTransformers;
 }
 
+export function updatePerspectiveSelections(): void {
+  _perspectiveOverlays.forEach((overlay) => overlay.fire("perspective-update"));
+}
+
 export function resetTransformer(): void {
   _textTransformers.forEach((tr) => tr.destroy());
   _textTransformers = [];
+  _perspectiveOverlays.forEach((overlay) => overlay.destroy());
+  _perspectiveOverlays = [];
+  layerTextNodes.forEach((node) => node.off(".perspectiveSelection"));
+}
+
+/** Quad coordinates are local to the layer; node transform handles rotation and zoom. */
+export function createPerspectiveSelection(node: Konva.Group, layer: PageLayer): Konva.Group {
+  const sr = canvas.getScaleRatio();
+  const quad = layer.perspective!.map(([x, y]) => ({ x: x * layer.bbox.w * sr, y: y * layer.bbox.h * sr })) as Quad;
+  const session = new PerspectiveSession(layer.id, quad);
+  const overlay = new Konva.Group({ name: "perspective-selection" });
+  const outline = new Konva.Line({ closed: true, stroke: "#e94560", strokeWidth: 1, listening: false });
+  overlay.add(outline);
+  const handles: Konva.Circle[] = [];
+  const update = () => {
+    const points = session.quad!;
+    const parent = overlay.getParent();
+    const transform = parent
+      ? parent.getAbsoluteTransform().copy().invert().multiply(node.getAbsoluteTransform())
+      : node.getAbsoluteTransform().copy();
+    const mapped = points.map((p) => transform.point(p));
+    outline.points(mapped.flatMap((p) => [p.x, p.y]));
+    mapped.forEach((p, i) => {
+      handles[i * 2].position(p);
+      const next = mapped[(i + 1) % 4];
+      handles[i * 2 + 1].position({ x: (p.x + next.x) / 2, y: (p.y + next.y) / 2 });
+    });
+    overlay.getLayer()?.batchDraw();
+  };
+  const bind = (handle: Handle) => {
+    const circle = new Konva.Circle({ radius: 4, fill: "white", stroke: "#e94560", strokeWidth: 1.5, hitStrokeWidth: 14, draggable: true, name: `perspective-selection-${handle.kind}` });
+    let start: { x: number; y: number } | null = null;
+    circle.on("dragstart", (event) => {
+      event.cancelBubble = true;
+      const pointer = node.getStage()?.getPointerPosition();
+      if (layer.locked || !pointer) { start = null; circle.stopDrag(); return; }
+      start = node.getAbsoluteTransform().copy().invert().point(pointer);
+      session.beginMove(handle);
+    });
+    circle.on("dragmove", (event) => {
+      event.cancelBubble = true;
+      const pointer = node.getStage()?.getPointerPosition();
+      if (!pointer || !start || layer.locked) return;
+      const point = node.getAbsoluteTransform().copy().invert().point(pointer);
+      const e = event.evt as MouseEvent;
+      session.move(point.x - start.x, point.y - start.y, e.shiftKey, e.altKey);
+      update();
+    });
+    circle.on("dragend", (event) => {
+      event.cancelBubble = true;
+      if (!start) return;
+      start = null;
+      session.endMove();
+      const next = session.quad!;
+      if (layer.locked) { session.undo(); update(); return; }
+      const changed = next.some((p, i) => Math.abs(p.x - quad[i].x) > 1e-7 || Math.abs(p.y - quad[i].y) > 1e-7);
+      const perspective = next.map((p) => [p.x / (layer.bbox.w * sr), p.y / (layer.bbox.h * sr)]) as NonNullable<PageLayer["perspective"]>;
+      if (changed) {
+        layer.perspective = perspective;
+        canvas.render();
+        sidebar.render();
+        history.snapshot();
+      } else update();
+    });
+    handles.push(circle);
+    overlay.add(circle);
+  };
+  for (let i = 0; i < 4; i++) { bind({ kind: "corner", index: i }); bind({ kind: "edge", index: i }); }
+  node.on("dragmove.perspectiveSelection transform.perspectiveSelection", update);
+  overlay.on("perspective-update", update);
+  return overlay;
 }
 
 export function createTextTransformer(node: Konva.Group): Konva.Transformer {
@@ -166,9 +244,17 @@ export function syncTransformerSelection(): void {
       trNodes.forEach((node) => {
         if (canDrag) node.draggable(true);
         node.listening(true);
-        const tr = createTextTransformer(node);
-        konvaLayer.add(tr);
-        _textTransformers.push(tr);
+        const lay = page.layers.find((item) => item.id === node.getAttr("layerId"));
+        if (lay?.perspective) {
+          const overlay = createPerspectiveSelection(node, lay);
+          konvaLayer.add(overlay);
+          _perspectiveOverlays.push(overlay);
+          overlay.fire("perspective-update");
+        } else {
+          const tr = createTextTransformer(node);
+          konvaLayer.add(tr);
+          _textTransformers.push(tr);
+        }
       });
     }
   }

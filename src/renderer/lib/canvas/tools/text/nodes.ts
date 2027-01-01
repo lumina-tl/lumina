@@ -33,6 +33,7 @@ import {
   resetTransformer,
   getTransformer,
   getTransformers,
+  updatePerspectiveSelections,
 } from "./transformer";
 import { getEditor } from "./shared";
 import { syncFormatBarFromSelection } from "./format-bar";
@@ -305,6 +306,7 @@ export function renderLayerTextNodes(): void {
             n.position({ x: start.x + rawDelta.x + snap.dx * sr, y: start.y + rawDelta.y + snap.dy * sr });
           });
           getTransformers().forEach((tr) => tr.forceUpdate());
+          updatePerspectiveSelections();
           showSmartGuides(snap);
         }
       });

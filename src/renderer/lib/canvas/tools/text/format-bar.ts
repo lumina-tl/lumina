@@ -513,7 +513,10 @@ export function acquirePerspectiveFormatBar(): HTMLDivElement {
 
 export function releasePerspectiveFormatBar(): void {
   _perspectiveFormatBarOwned = false;
-  if (_bar) _bar.replaceChildren();
+  if (_bar) {
+    _bar.replaceChildren();
+    _bar.style.display = "none";
+  }
   syncFormatBarFromSelection();
 }
 

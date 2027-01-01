@@ -35,7 +35,7 @@ vi.mock("../renderer/lib/storage", () => ({
   setItem: (key: string, value: string) => preferences.set(key, value),
 }));
 
-const { hideFormatBar, showFormatBar, syncFormatBarFromSelection, updateFormatBarPosition, isFormatBarEnabled, setFormatBarEnabled } =
+const { acquirePerspectiveFormatBar, releasePerspectiveFormatBar, hideFormatBar, showFormatBar, syncFormatBarFromSelection, updateFormatBarPosition, isFormatBarEnabled, setFormatBarEnabled } =
   await import("../renderer/lib/canvas/tools/text/format-bar");
 
 type FakeElement = {
@@ -43,6 +43,7 @@ type FakeElement = {
   classList: { add: (...names: string[]) => void; remove: (...names: string[]) => void; toggle: (name: string, force?: boolean) => void };
   children: FakeElement[];
   appendChild: (child: FakeElement) => void;
+  replaceChildren: () => void;
   addEventListener: (type: string, listener: (event: unknown) => void) => void;
   listeners: Map<string, (event: unknown) => void>;
   setAttribute: ReturnType<typeof vi.fn>;
@@ -69,6 +70,7 @@ function fakeElement(): FakeElement {
     },
     children: [] as ReturnType<typeof fakeElement>[],
     appendChild(child: ReturnType<typeof fakeElement>) { this.children.push(child); },
+    replaceChildren() { this.children.length = 0; },
     listeners: new Map(),
     addEventListener(type: string, listener: (event: unknown) => void) { this.listeners.set(type, listener); },
     setAttribute: vi.fn(),
@@ -154,6 +156,23 @@ beforeEach(() => {
 });
 
 describe("format bar selection visibility", () => {
+  it("hides the empty perspective bar when the format bar is disabled", () => {
+    setPage([makeLayer("dialogue", "text-dialogue")]);
+    setFormatBarEnabled(false);
+    acquirePerspectiveFormatBar();
+    expect(bar?.style.display).toBe("flex");
+    releasePerspectiveFormatBar();
+    expect(bar?.style.display).toBe("none");
+  });
+
+  it("restores the enabled format bar after perspective editing", () => {
+    setPage([makeLayer("dialogue", "text-dialogue")]);
+    acquirePerspectiveFormatBar();
+    releasePerspectiveFormatBar();
+    expect(bar?.style.display).toBe("flex");
+    expect(bar?.children.length).toBeGreaterThan(0);
+  });
+
   it("closes and persists the preference until restored for the selected text", () => {
     setPage([makeLayer("dialogue", "text-dialogue")]);
     expect(isFormatBarEnabled()).toBe(true);
