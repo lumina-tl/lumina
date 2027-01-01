@@ -44,6 +44,7 @@ import {
   restoreEditorSelection,
 } from "./editor";
 import { contextMenu, type MenuItem } from "../../../ui/context-menu";
+import { translate } from "../../../pipeline/translate";
 import { addPerspectiveImage } from "./perspective";
 import { beginPerspectiveEdit, finishPerspectiveEdit, setPerspectivePreviewFactory } from "./perspective-editor";
 import * as i18n from "../../../i18n";
@@ -193,6 +194,9 @@ export function renderLayerTextNodes(): void {
               { label: i18n.t("ctx.editText"), separatorBefore: true, action: () => { if (state.activeTool !== "text") tools.setActive("text"); startEdit(single.id); canvas.expandLayer(single.id); } },
               { label: i18n.t("ctx.copyText"), action: () => { void navigator.clipboard.writeText(single.translation || single.source || ""); } },
             );
+            if (single.type === "text-dialogue" && !single.locked && single.source?.trim() && textIdxForLayerId(page, single.id) !== null) {
+              items.push({ label: i18n.t("layers.retranslate"), action: () => { void translate.retranslateLayer(single.id); } });
+            }
           }
         }
         contextMenu.show(e.evt.clientX, e.evt.clientY, items);

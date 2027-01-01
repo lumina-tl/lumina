@@ -4,7 +4,7 @@ Lumina has two text layer types: **Dialogue** and **Free text**. Use Dialogue fo
 
 ## Dialogue text
 
-A dialogue layer is linked to a detected text region and keeps the recognized source and translated wording separate. For example, after translating a page, edit the translation without losing the OCR source: select the dialogue layer in the [Layers panel](../sidebar/layers-panel.md), expand its editor, then choose **Source** or **Translation**. You can retranslate a line with surrounding dialogue context; review the result in the page before export.
+A dialogue layer is linked to a detected text region and keeps the recognized source and translated wording separate. For example, after translating a page, edit the translation without losing the OCR source: select the dialogue layer in the [Layers panel](../sidebar/layers-panel.md), expand its editor, then choose **Source** or **Translation**. You can retranslate a line with surrounding dialogue context; review the result in the page before export. To retranslate from the canvas, right-click an unlocked dialogue layer linked to a detection with nonempty source text and choose **Retranslate**.
 
 Dialogue text is rendered after cleanup/inpainting. If there are no inpaint masks on the page, the dialogue layer is not rendered in the output; create or run cleanup for the dialogue region first.
 

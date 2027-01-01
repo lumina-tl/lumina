@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Canvas.** Retranslate detected dialogue from the object context menu.
+
 ### Changed
 
 - **Perspective.** Add surface picking, edge handles, margin, and session-based undo.
