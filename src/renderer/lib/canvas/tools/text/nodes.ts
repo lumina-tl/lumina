@@ -1,6 +1,7 @@
 /** Text Tool — node lifecycle & event wiring (called from render.ts) */
 import Konva from "konva";
 import { state } from "../../../state";
+import { selectRelatedMask } from "../../../mask-relations";
 import { log } from "../../../logger";
 import { canvas } from "../../index";
 import { collectCandidates, findSnap, hideSmartGuides, showSmartGuides, SMART_GUIDE_THRESHOLD } from "../../smart-guides";
@@ -261,6 +262,7 @@ export function renderLayerTextNodes(): void {
             const dIdx = textIdxForLayerId(page, lay.id);
             page._selectedTextIndices = dIdx !== null ? [dIdx] : [];
             page._selectedTextIdx = dIdx;
+            selectRelatedMask(page, dIdx);
             applyTextSelection(dIdx);
           }
           syncTransformerSelection();

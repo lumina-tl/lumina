@@ -3,6 +3,7 @@ export interface ProjectMaskData {
   id: string;
   bbox: { x: number; y: number; w: number; h: number };
   sourceBox?: { x: number; y: number; w: number; h: number };
+  detectionIds?: string[];
   sourceType?: string;
   kind?: "inpaint" | "generative-fill";
   prompt?: string;

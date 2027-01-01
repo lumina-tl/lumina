@@ -17,6 +17,7 @@ import type { BBox, InpaintMask, Page } from "../../types";
 import type { PipelineStepInfo } from "./ocr";
 import { showInpaintVariants } from "./inpaint-variants";
 import { getRetryVariantCount } from "./inpaint-preferences";
+import { maskDetectionIds, sourceDetectionIds } from "../mask-relations";
 
 export const DET_BOXES_AFTER_INPAINT_KEY = "lumina-det-boxes-after-inpaint";
 
@@ -77,6 +78,8 @@ async function createMasks(
     forceAi?: boolean;
   },
 ): Promise<InpaintMask[]> {
+  const candidates = page.textDetections.map((d) => ({ id: d.id, bbox: { ...d.bbox } }));
+  const requestedBoxes = boxes.map((box) => ({ ...box }));
   const result = await window.lumina.apiPostStream<{
     patches?: Array<{
       bbox: BBox;
@@ -106,6 +109,7 @@ async function createMasks(
       id: `mask-${Date.now()}-${maskIdSequence++}-${i}`,
       bbox: patch.bbox,
       sourceBox: patch.sourceBox,
+      detectionIds: sourceDetectionIds(patch.sourceBox, requestedBoxes, candidates),
       sourceType: patch.sourceType,
       imagePath: patch.imagePath,
       visible: true,
@@ -195,10 +199,13 @@ export const inpaint = {
       log.debug("fe", `inpaint: done ${masks.length} patch(es)`);
 
       // Replace previous masks (re-run = fresh set of patches).
-      // Detection boxes remain available as a separate canvas overlay.
+      // Clear selection only if its mask was removed, not if it is cleanup.
+      const removedSelectedMask = page.inpaintMasks.some((mask) => mask.id === page._selectedMaskId);
       page.inpaintMasks = masks;
+      if (removedSelectedMask) page._selectedMaskId = null;
+      const completedIds = new Set(masks.flatMap((mask) => mask.detectionIds ?? []));
       page.textDetections.forEach((detection) => {
-        detection.inpainted = true;
+        if (completedIds.has(detection.id)) detection.inpainted = true;
       });
       page._pipelineInpaintDone = true;
       page._cleanOnlyProcessed = true;
@@ -241,6 +248,8 @@ export const inpaint = {
     const validBoxes = page ? clampBoxes(page, boxes) : [];
     if (state.isRunning || !page || validBoxes.length === 0) return false;
 
+    const selectedDetections = page.textDetections.filter((d) => detectionIds.includes(d.id))
+      .map((d) => ({ id: d.id, bbox: { ...d.bbox } }));
     state.isRunning = true;
     const loadingToast = ui.toast(
       i18n.t("toast.inpaintProgress", { current: 0, total: validBoxes.length }),
@@ -262,22 +271,13 @@ export const inpaint = {
         },
         { imagePath, maskPath: null },
       );
+      for (const mask of masks) {
+        mask.detectionIds = sourceDetectionIds(mask.sourceBox, validBoxes, selectedDetections);
+      }
       page.inpaintMasks.push(...masks);
-      if (masks.length)
-        page._selectedMaskId = masks[masks.length - 1].id;
       if (masks.length && detectionIds.length) {
         const completedIds = new Set(
-          masks.flatMap((mask) => {
-            const source = mask.sourceBox ?? mask.bbox;
-            return detectionIds.filter((id) => {
-              const detection = page.textDetections.find((item) => item.id === id);
-              return detection &&
-                detection.bbox.x < source.x + source.w &&
-                detection.bbox.x + detection.bbox.w > source.x &&
-                detection.bbox.y < source.y + source.h &&
-                detection.bbox.y + detection.bbox.h > source.y;
-            });
-          }),
+          masks.flatMap((mask) => mask.detectionIds ?? []),
         );
         page.textDetections.forEach((detection) => {
           if (completedIds.has(detection.id)) {
@@ -288,10 +288,12 @@ export const inpaint = {
       }
       state._inpaintLoaded = true;
       invalidateComposite(page.fileName);
-      canvas.updateBoxToggle();
-      canvas.render();
-      sidebar.render();
-      history.snapshot();
+      if (state.getActivePage() === page) {
+        canvas.updateBoxToggle();
+        canvas.render();
+        sidebar.render();
+      }
+      history.snapshotPage(page);
       ui.dismissToast(loadingToast);
       ui.toast(
         i18n.t("toast.inpaintDone", { count: masks.length }),
@@ -318,24 +320,10 @@ export const inpaint = {
     const oldMask = page?.inpaintMasks.find((mask) => mask.id === maskId);
     if (!page || !oldMask || state.isRunning) return;
 
-    const matchingDetection = page.textDetections
-      .filter((detection) => {
-        const box = detection.bbox;
-        return (
-          box.x < oldMask.bbox.x + oldMask.bbox.w &&
-          box.x + box.w > oldMask.bbox.x &&
-          box.y < oldMask.bbox.y + oldMask.bbox.h &&
-          box.y + box.h > oldMask.bbox.y
-        );
-      })
-      .sort((a, b) => {
-        const centerDistance = (box: BBox) =>
-          Math.hypot(
-            box.x + box.w / 2 - (oldMask.bbox.x + oldMask.bbox.w / 2),
-            box.y + box.h / 2 - (oldMask.bbox.y + oldMask.bbox.h / 2),
-          );
-        return centerDistance(a.bbox) - centerDistance(b.bbox);
-      })[0];
+    const relatedIds = maskDetectionIds(oldMask, page.textDetections);
+    const matchingDetection = relatedIds.length === 1
+      ? page.textDetections.find((detection) => detection.id === relatedIds[0])
+      : undefined;
     const sourceBox =
       oldMask.sourceBox ?? matchingDetection?.bbox ?? oldMask.bbox;
     const sourceType = oldMask.sourceType ?? matchingDetection?.type;
@@ -372,6 +360,7 @@ export const inpaint = {
           },
         );
         if (!generated[0]) throw new Error(i18n.t("masks.retryFailed"));
+        generated[0].detectionIds = relatedIds.slice();
         variants.push(generated[0]);
         ui.updateToast(
           loadingToast,
@@ -386,12 +375,15 @@ export const inpaint = {
       await showInpaintVariants(page, variants, async (replacement) => {
         const index = page.inpaintMasks.findIndex((mask) => mask.id === maskId);
         if (index < 0) throw new Error(i18n.t("masks.retryFailed"));
+        replacement.detectionIds = relatedIds.slice();
         page.inpaintMasks[index] = replacement;
-        page._selectedMaskId = replacement.id;
+        if (page._selectedMaskId === maskId) page._selectedMaskId = replacement.id;
         invalidateComposite(page.fileName);
-        canvas.render();
-        sidebar.render();
-        history.snapshot();
+        if (state.getActivePage() === page) {
+          canvas.render();
+          sidebar.render();
+        }
+        history.snapshotPage(page);
         ui.toast(i18n.t("masks.retryApplied"), "success", 3000);
       });
     } catch (error) {

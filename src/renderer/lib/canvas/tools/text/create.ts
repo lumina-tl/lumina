@@ -31,6 +31,7 @@ export function createLayer(
   page.layers.splice(textInsertionIndex(page.layers, bbox), 0, layer);
   page._selectedFromDetection = false;
   page._selectedLayerId = layer.id;
+  page._selectedMaskId = null;
   page._expandedLayerId = null;
   return layer;
 }

@@ -291,6 +291,7 @@ function buildPayload(
           id: m.id,
           bbox: m.bbox,
           sourceBox: m.sourceBox,
+          detectionIds: m.detectionIds,
           sourceType: m.sourceType,
           kind: m.kind,
           prompt: m.prompt,

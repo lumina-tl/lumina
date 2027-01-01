@@ -16,6 +16,7 @@ import {
 } from "../tools/pen/direct-select";
 
 import { defaultTypography, type Page, type PageLayer } from "../../../types";
+import { selectRelatedMask } from "../../mask-relations";
 
 interface LayerClipboard {
   sourcePage: Page;
@@ -215,6 +216,7 @@ canvas.selectLayer = function (
   page._selectedFromSidebar = opts?.origin === "sidebar";
 
   if (id === null) {
+    if (opts?.origin !== "sidebar") page._selectedMaskId = null;
     page._selectedLayerId = null;
     page._selectedLayerIds = [];
     page._expandedLayerId = null;
@@ -272,6 +274,8 @@ canvas.selectLayer = function (
   page._selectedTextIndices = indices;
   page._selectedTextIdx =
     indices.length > 0 ? indices[indices.length - 1] : null;
+  if (opts?.origin !== "sidebar")
+    selectRelatedMask(page, page._selectedLayerId ? textIdxForLayerId(page, page._selectedLayerId) : null);
 
   canvas.render();
   applyTextSelection(page._selectedTextIdx);
@@ -304,6 +308,7 @@ canvas.selectMultipleLayers = function (ids: string[]): void {
   page._selectedTextIndices = indices;
   page._selectedTextIdx =
     indices.length > 0 ? indices[indices.length - 1] : null;
+  selectRelatedMask(page, page._selectedLayerId ? textIdxForLayerId(page, page._selectedLayerId) : null);
 
   canvas.render();
   applyTextSelection(page._selectedTextIdx);

@@ -46,6 +46,7 @@ function page(fileName: string): Page {
 describe("page history", () => {
   beforeEach(() => {
     vi.stubGlobal("HTMLCanvasElement", Bitmap);
+    vi.stubGlobal("Image", class { src = ""; onload: (() => void) | null = null; });
     vi.stubGlobal("document", { getElementById: () => null, createElement });
     createElement.mockClear();
     state.pages = [page("one"), page("two")];
@@ -53,6 +54,18 @@ describe("page history", () => {
     history.reset();
   });
   afterEach(() => { vi.unstubAllGlobals(); });
+
+  it("restores mask detection IDs through undo and redo", () => {
+    const first = state.getActivePage();
+    first.inpaintMasks.push({ id: "m", bbox: { x: 0, y: 0, w: 10, h: 10 }, imagePath: "m.png", visible: true, opacity: 1, detectionIds: ["a", "b"] });
+    history.snapshot();
+    first.inpaintMasks[0].detectionIds!.push("c");
+    history.snapshot();
+    history.undo();
+    expect(first.inpaintMasks[0].detectionIds).toEqual(["a", "b"]);
+    history.redo();
+    expect(first.inpaintMasks[0].detectionIds).toEqual(["a", "b", "c"]);
+  });
 
   it("undoes and redoes edits on both sides of a reorder in sequence", () => {
     const [first, second] = state.pages;

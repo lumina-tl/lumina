@@ -10,6 +10,7 @@ import { detBoxRect, layoutDetGroup } from "./groups";
 import { syncTransformerSelection } from "../tools/text/transformer";
 import { syncFormatBarFromSelection } from "../tools/text/format-bar";
 import { finishPerspectiveEdit } from "../tools/text/perspective-editor";
+import { selectRelatedMask } from "../../mask-relations";
 import {
   defaultTypography,
   loadGlobalTypography,
@@ -245,6 +246,7 @@ canvas.selectTextDetection = function (
   if (!page) return;
 
   if (idx === null) {
+    selectRelatedMask(page, null);
     page._selectedTextIdx = null;
     page._selectedTextIndices = [];
     page._selectedLayerId = null;
@@ -294,6 +296,7 @@ canvas.selectTextDetection = function (
   page._selectedLayerIds = lids;
   page._selectedLayerId = lids.length > 0 ? lids[lids.length - 1] : null;
   page._selectedFromDetection = indices.length > 0;
+  selectRelatedMask(page, page._selectedTextIdx);
 
   applyTextSelection(page._selectedTextIdx);
   syncFormatBarFromSelection();
@@ -318,6 +321,7 @@ canvas.selectMultipleTextDetections = function (indices: number[]): void {
   page._selectedLayerIds = lids;
   page._selectedLayerId = lids.length > 0 ? lids[lids.length - 1] : null;
   page._selectedFromDetection = unique.length > 0;
+  selectRelatedMask(page, page._selectedTextIdx);
 
   applyTextSelection(page._selectedTextIdx);
   syncFormatBarFromSelection();

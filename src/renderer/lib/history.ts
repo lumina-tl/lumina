@@ -128,6 +128,7 @@ function _serializePage(p: Page): string {
       id: m.id,
       bbox: m.bbox,
       sourceBox: m.sourceBox,
+      detectionIds: m.detectionIds?.slice(),
       sourceType: m.sourceType,
       kind: m.kind,
       prompt: m.prompt,
@@ -169,6 +170,7 @@ interface PageSnapshot {
     id: string;
     bbox: { x: number; y: number; w: number; h: number };
     sourceBox?: { x: number; y: number; w: number; h: number };
+    detectionIds?: string[];
     sourceType?: string;
     imagePath: string;
     visible: boolean;

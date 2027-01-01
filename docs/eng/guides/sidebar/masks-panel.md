@@ -4,6 +4,8 @@ Open **Masks** below the inspector to manage cleanup data on the active page. Th
 
 ## Review and manage a mask
 
+Selecting a dialogue layer on the canvas also selects its related inpaint patch. Open **Masks** to reveal the selected patch in the list. If several patches are linked, the newest is selected. Layers without a related patch clear the mask selection. Older projects are matched only when their source box identifies one detection unambiguously.
+
 Click a patch row to select it and reveal its opacity slider. Drag the slider to preview a different compositing strength; the change is recorded when you release it. Use the eye icon to show or hide a mask. Click the trash icon to delete a patch.
 
 Right-click an inpaint patch for **Retry inpaint**; right-click a generative-fill patch for **Regenerate fill**. Regenerating a fill requires the configured generation mode and, for local mode, its model. If needed, Lumina opens Generative Fill settings. Generative-fill prompts are reused for regeneration.

@@ -1,6 +1,8 @@
 /** Text Tool — in-place editing (textarea overlay) */
 import Konva from "konva";
 import { state } from "../../../state";
+import { selectRelatedMask } from "../../../mask-relations";
+import { textIdxForLayerId } from "../../detection/selection";
 import { dropdownTriggerForTarget } from "../../../ui/dropdown";
 import { canvas } from "../../index";
 import {
@@ -355,6 +357,7 @@ export function startEdit(layerId: string): void {
   // Re-assert selection on the edited box — onToolChange() cleared
   // _selectedLayerId when switching to the text tool, so re-attach here.
   page._selectedFromDetection = false;
+  if (page._selectedLayerId !== layerId) selectRelatedMask(page, textIdxForLayerId(page, layerId));
   page._selectedLayerId = layerId;
   const tr = getTransformer();
   if (tr && node) {

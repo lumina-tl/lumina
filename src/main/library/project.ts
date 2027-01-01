@@ -86,6 +86,7 @@ async function handleSave(
         id: m.id,
         bbox: m.bbox,
         sourceBox: m.sourceBox,
+        detectionIds: m.detectionIds,
         sourceType: m.sourceType,
         kind: m.kind,
         prompt: m.prompt,
@@ -202,6 +203,7 @@ async function handleOpen(
         id: string;
         bbox: ProjectPageData["inpaintMasks"][number]["bbox"];
         sourceBox?: ProjectPageData["inpaintMasks"][number]["sourceBox"];
+        detectionIds?: string[];
         sourceType?: string;
         kind?: ProjectPageData["inpaintMasks"][number]["kind"];
         prompt?: string;
@@ -253,6 +255,7 @@ async function handleOpen(
         id: m.id,
         bbox: m.bbox,
         sourceBox: m.sourceBox,
+        detectionIds: m.detectionIds,
         sourceType: m.sourceType,
         kind: m.kind,
         prompt: m.prompt,

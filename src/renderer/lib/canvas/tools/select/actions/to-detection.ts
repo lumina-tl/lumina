@@ -10,6 +10,7 @@ import { refreshOverlay } from "../render";
 import { hideContextBar } from "../context-bar";
 import { sortReadingOrder } from "../../../../utils/reading-order";
 import { dialogueLayerForTextIdx } from "../../../detection/selection";
+import { selectRelatedMask } from "../../../../mask-relations";
 
 export function toDetection(): void {
   const page = state.getActivePage();
@@ -87,6 +88,7 @@ export function toDetection(): void {
       })
     : null;
   page._selectedFromDetection = true;
+  selectRelatedMask(page, page._selectedTextIdx);
   page._selectedLayerId =
     page._selectedTextIdx === null
       ? null

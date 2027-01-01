@@ -255,6 +255,8 @@ export interface InpaintMask {
   bbox: BBox;
   /** Original text box and class used to generate this patch. */
   sourceBox?: BBox;
+  /** Detection IDs associated with this patch; absent on legacy projects. */
+  detectionIds?: string[];
   sourceType?: string;
   kind?: "inpaint" | "generative-fill";
   prompt?: string;

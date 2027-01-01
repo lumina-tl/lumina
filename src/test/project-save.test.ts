@@ -74,7 +74,7 @@ describe("project save and open (.lmi)", () => {
               { id: "legacy", type: "text-dialogue", autoFit: true, layoutLines: ["one", "two"] },
               { id: "edited", type: "text-dialogue", autoFit: false, wrapMode: "bubble", wrapWidth: 136.32 },
             ],
-            inpaintMasks: [],
+            inpaintMasks: [{ id: "mask", bbox: { x: 1, y: 2, w: 3, h: 4 }, sourceBox: { x: 1, y: 2, w: 3, h: 4 }, detectionIds: ["one", "two"], imagePath: pageImg, visible: true, opacity: 1 }],
             _pipelineDetectionDone: true,
             _pipelineOcrDone: true,
             _pipelineTranslationDone: false,
@@ -99,6 +99,7 @@ describe("project save and open (.lmi)", () => {
     expect(opened.pages[0]).toMatchObject({
       showDetBoxes: false,
       textDetections: [{ id: "one", visible: false }, { id: "two" }],
+      inpaintMasks: [{ id: "mask", detectionIds: ["one", "two"] }],
       layers: [
         { id: "legacy", type: "text-dialogue", autoFit: true, layoutLines: ["one", "two"] },
         { id: "edited", type: "text-dialogue", autoFit: false, wrapMode: "bubble", wrapWidth: 136.32 },

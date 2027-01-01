@@ -6,6 +6,7 @@ import { createIcons } from "../ui/icons";
 import type { Page } from "../../types";
 import { createLayerSelectionScroller, layerListHTML, renderLayerThumbnails, wireEvents } from "./layer-list";
 import { maskListHTML, wireMaskEvents } from "./mask-list";
+import { scrollToSelectedMask } from "./mask-scroll";
 import { typeSection } from "./type-section/index";
 import { shapeSection } from "./shape-section";
 import { buildImageSection } from "./image-section";
@@ -110,6 +111,7 @@ export const sidebar = {
     const scroll = document.getElementById("sidebar-scroll");
     if (!scroll) return;
 
+    const openingMasks = _activeTab === "masks" && _renderedTab !== "masks";
     // Preserve scroll position across the DOM rebuild below (keyed by tab)
     const prevList = scroll.querySelector<HTMLElement>(".layer-list");
     if (prevList) _tabScroll[_renderedTab] = prevList.scrollTop;
@@ -277,6 +279,7 @@ export const sidebar = {
     }
 
     content.scrollTop = _tabScroll[_activeTab] || 0;
+    if (openingMasks) scrollToSelectedMask(content, page?._selectedMaskId ?? null);
     scrollToCanvasSelection(content, page, _activeTab);
 
     createIcons();

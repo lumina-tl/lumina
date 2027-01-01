@@ -343,12 +343,12 @@ canvas._createTextGroup = function (
             if (!detection) return;
             void inpaint.runBoxes([detection.bbox], [detection.id]).then((success) => {
               if (!success) return;
-              detection.inpainted = true;
-              detection.visible = false;
               page._cleanOnlyProcessed = false;
-              canvas.render();
-              sidebar.render();
-              history.snapshot();
+              if (state.getActivePage() === page) {
+                canvas.render();
+                sidebar.render();
+              }
+              history.snapshotPage(page);
             });
           },
         }]),

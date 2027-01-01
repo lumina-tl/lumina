@@ -11,6 +11,7 @@ const mockCanvas = {
   getScaleRatio: () => 1,
   getOffset: () => ({ x: 0, y: 0 }),
   moveLayerTo: (() => {}) as (id: string, insertAt: number) => void,
+  selectLayer: (() => {}) as (id: string | null, opts?: { origin?: "canvas" | "sidebar" }) => void,
 };
 
 const mockHistory = { snapshot: vi.fn(), snapshotPage: vi.fn() };
@@ -122,6 +123,28 @@ beforeEach(() => {
   mockState.pages = [];
   mockState.activePageIdx = 0;
   vi.stubGlobal("document", { getElementById: () => null });
+});
+
+describe("mask selection from layer selection", () => {
+  it("selects newest related mask and clears for free text without render changing manual choice", () => {
+    const page = makePage([makeDialogueLayer("dialogue", "a"), { ...makeDialogueLayer("free", ""), type: "text-free" }], [makeDetection("a", 10, 10)]);
+    page.inpaintMasks = [
+      { id: "old", bbox: page.textDetections[0].bbox, imagePath: "", visible: true, opacity: 1, detectionIds: ["a"] },
+      { id: "new", bbox: page.textDetections[0].bbox, imagePath: "", visible: true, opacity: 1, detectionIds: ["a", "b"] },
+    ];
+    mockState.pages = [page];
+    mockCanvas.selectLayer("dialogue");
+    expect(page._selectedMaskId).toBe("new");
+    page._selectedMaskId = "old";
+    mockSidebar.render();
+    expect(page._selectedMaskId).toBe("old");
+    mockCanvas.selectLayer("free", { origin: "sidebar" });
+    expect(page._selectedMaskId).toBe("old");
+    mockCanvas.selectLayer("dialogue", { origin: "sidebar" });
+    expect(page._selectedMaskId).toBe("old");
+    mockCanvas.selectLayer("free");
+    expect(page._selectedMaskId).toBeNull();
+  });
 });
 
 describe("re-running detection", () => {
