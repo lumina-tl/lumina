@@ -164,16 +164,61 @@ def _unload_inpaint(model_id: str | None = None) -> None:
     _inpaint_worker.call("unload", model_id, start=False)
 
 
+def _crop_boxes(boxes, bounds):
+    left, top, right, bottom = bounds
+    local, indices = [], []
+    for i, item in enumerate(boxes):
+        box = item.model_dump()
+        x, y = max(left, box["x"]), max(top, box["y"])
+        x2, y2 = min(right, box["x"] + box["w"]), min(bottom, box["y"] + box["h"])
+        if x2 > x and y2 > y:
+            local.append({**box, "x": x - left, "y": y - top, "w": x2 - x, "h": y2 - y})
+            indices.append(i)
+    return local, indices
+
+
+def _run_ocr(req: OcrRequest, on_progress=None):
+    from services.ocr import ocr_boxes
+    if req.crop is None:
+        texts = ocr_boxes(req.imagePath, [b.model_dump() for b in req.boxes], model=req.model, **({"on_progress": on_progress} if on_progress else {}))
+        return [OcrResult(index=i, text=t) for i, t in enumerate(texts)]
+    from services.detect import cropped_image
+    with cropped_image(req.imagePath, req.crop.model_dump()) as (path, bounds, _):
+        boxes, indices = _crop_boxes(req.boxes, bounds)
+        if not boxes:
+            return []
+        texts = ocr_boxes(path, boxes, model=req.model, **({"on_progress": on_progress} if on_progress else {}))
+        return [OcrResult(index=i, text=t) for i, t in zip(indices, texts)]
+
+
 def _run_inpaint(req: InpaintRequest, on_progress=None):
-    return _inpaint_worker.call("inpaint", {
-        "image_path": req.imagePath,
-        "boxes": [b.model_dump() for b in req.boxes],
-        "model": req.model,
-        "mask_path": req.maskPath,
-        "variant": req.variant,
-        "force_ai": req.forceAi,
-        "ep": os.environ.get("LUMINA_EP"),
-    }, progress=on_progress)
+    def run(path, boxes, mask_path):
+        return _inpaint_worker.call("inpaint", {
+            "image_path": path, "boxes": boxes, "model": req.model,
+            "mask_path": mask_path, "variant": req.variant,
+            "force_ai": req.forceAi, "ep": os.environ.get("LUMINA_EP"),
+        }, progress=on_progress)
+    if req.crop is None:
+        return run(req.imagePath, [b.model_dump() for b in req.boxes], req.maskPath)
+    from services.detect import cropped_image
+    from PIL import Image
+    with cropped_image(req.imagePath, req.crop.model_dump()) as (path, bounds, size):
+        boxes, _ = _crop_boxes(req.boxes, bounds)
+        if not boxes:
+            return []
+        mask_path = None
+        if req.maskPath:
+            with Image.open(req.maskPath) as mask:
+                if mask.size != size:
+                    raise ValueError("Inpaint mask size does not match image")
+                mask_path = str(Path(path).with_name("mask.png"))
+                mask.crop(bounds).save(mask_path)
+        patches = run(path, boxes, mask_path)
+        for patch in patches:
+            for key in ("bbox", "sourceBox"):
+                if patch.get(key):
+                    patch[key] = {**patch[key], "x": patch[key]["x"] + bounds[0], "y": patch[key]["y"] + bounds[1]}
+        return patches
 
 
 @app.post("/system/memory-budget")
@@ -222,7 +267,10 @@ def detect(req: DetectRequest):
         from services.detect import detect as run_detect
 
         log.debug(f"Detect: model={req.model}, path={req.imagePath}")
-        result = run_detect(req.imagePath, model=req.model)
+        if req.crop is None:
+            result = run_detect(req.imagePath, model=req.model)
+        else:
+            result = run_detect(req.imagePath, model=req.model, crop=req.crop.model_dump())
         texts = result["textDetections"]
         if texts:
             from services.color import detect_text_styles
@@ -260,15 +308,8 @@ def ocr(req: OcrRequest):
         return OcrResponse(results=[])
 
     try:
-        from services.ocr import ocr_boxes
-
         log.debug(f"OCR: model={req.model}, {len(req.boxes)} box(es)")
-        texts = ocr_boxes(
-            req.imagePath, [b.model_dump() for b in req.boxes], model=req.model
-        )
-        return OcrResponse(
-            results=[OcrResult(index=i, text=t) for i, t in enumerate(texts)]
-        )
+        return OcrResponse(results=_run_ocr(req))
     except Exception as e:
         log.error(f"OCR failed: {e}")
         import traceback
@@ -294,23 +335,12 @@ def ocr_stream(req: OcrRequest):
 
         def worker():
             try:
-                from services.ocr import ocr_boxes
-
                 log.debug(f"OCR stream: model={req.model}, {len(req.boxes)} box(es)")
 
                 def on_progress(cur: int, total: int):
                     q.put({"type": "progress", "current": cur, "total": total})
 
-                texts = ocr_boxes(
-                    req.imagePath,
-                    [b.model_dump() for b in req.boxes],
-                    model=req.model,
-                    on_progress=on_progress,
-                )
-                results = [
-                    OcrResult(index=i, text=t).model_dump()
-                    for i, t in enumerate(texts)
-                ]
+                results = [r.model_dump() for r in _run_ocr(req, on_progress)]
                 q.put({"type": "done", "results": results})
             except Exception as e:
                 log.error(f"OCR stream failed: {e}")
@@ -478,12 +508,17 @@ def generative_fill(req: GenerativeFillRequest):
         for box in req.boxes:
             if box.w < 1 or box.h < 1:
                 raise ValueError("Fill regions must have positive dimensions")
-        results = model.generate(
-            req.imagePath,
-            [box.model_dump() for box in req.boxes],
-            req.prompt,
-            **({"cloud": cloud} if cloud is not None else {}),
-        )
+        options = {"cloud": cloud} if cloud is not None else {}
+        if req.crop is None:
+            results = model.generate(req.imagePath, [box.model_dump() for box in req.boxes], req.prompt, **options)
+        else:
+            from services.detect import cropped_image
+            with cropped_image(req.imagePath, req.crop.model_dump()) as (path, bounds, _):
+                boxes, _ = _crop_boxes(req.boxes, bounds)
+                results = model.generate(path, boxes, req.prompt, **options) if boxes else []
+                for result in results:
+                    box = result["bbox"]
+                    result["bbox"] = {**box, "x": box["x"] + bounds[0], "y": box["y"] + bounds[1]}
         _keep_one_hot("generative_fill")
         return GenerativeFillResponse.model_validate({"results": results})
     except (FileNotFoundError, ValueError) as e:

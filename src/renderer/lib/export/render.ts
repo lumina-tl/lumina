@@ -127,6 +127,7 @@ export async function renderPageToCanvas(
   page: Page,
   allowMissingLayerImages = false,
 ): Promise<HTMLCanvasElement> {
+  const bounds = exportBounds(page);
   // Ensure inpaint mask images, image-layer canvases, + cleanup layer canvas are
   // loaded before compositing (saved projects don't carry decoded images; LRU can evict).
   await ensureMaskImages(page);
@@ -245,7 +246,6 @@ export async function renderPageToCanvas(
   }
   layer.draw();
 
-  const bounds = exportBounds(page);
   const out = stage.toCanvas({ x: bounds.x, y: bounds.y, width: bounds.w, height: bounds.h });
   stage.destroy();
   host.remove();

@@ -25,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Crop.** Restrict detection, OCR, translation, inpainting, and generative fill to crop bounds.
+- **Detection.** Show detection boxes while Crop is selected but not being adjusted.
 - **Masks.** Select and reveal inpaint masks linked to canvas-selected dialogue layers.
 - **Layers.** Reveal the selected canvas object in the layer list automatically.
 - **Perspective.** Keep selection outlines aligned with perspective corners after committing.

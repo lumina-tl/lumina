@@ -41,6 +41,7 @@ class BubbleDetection(BaseModel):
 class DetectRequest(BaseModel):
     imagePath: str
     model: str = "rtdetr"
+    crop: Bbox | None = None
 
 
 class DetectResponse(BaseModel):
@@ -55,6 +56,7 @@ class OcrRequest(BaseModel):
     imagePath: str
     boxes: list[Bbox]
     model: str = "manga_ocr"
+    crop: Bbox | None = None
 
 
 class OcrResult(BaseModel):
@@ -110,6 +112,7 @@ class InpaintRequest(BaseModel):
     maskPath: str | None = None
     variant: int = Field(default=1, ge=0, le=5)
     forceAi: bool = False
+    crop: Bbox | None = None
 
 
 class InpaintPatch(BaseModel):
@@ -129,6 +132,7 @@ class GenerativeFillRequest(BaseModel):
     prompt: str = Field(min_length=1, max_length=2000)
     model: str = "flux_2_klein_4b"
     cloud: dict | None = None
+    crop: Bbox | None = None
 
 class GenerativeFillResult(BaseModel):
     bbox: Bbox

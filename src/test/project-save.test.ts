@@ -115,6 +115,26 @@ describe("project save and open (.lmi)", () => {
     });
   });
 
+  it("preserves cleared and absent crops on save and open", async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), "lumina-proj-test-"));
+    tempDirs.push(dir);
+    const pageImg = path.join(dir, "page.png");
+    const lmiPath = path.join(dir, "chapter.lmi");
+    await writeFile(pageImg, Buffer.from([137, 80, 78, 71]));
+    const page = {
+      fileName: "page.png", filePath: pageImg, naturalWidth: 100, naturalHeight: 100,
+      textDetections: [], showDetBoxes: true, layers: [], inpaintMasks: [],
+      cleanupMask: null, backgroundVisible: true,
+    };
+    const payload: ProjectSavePayload = {
+      savePath: lmiPath,
+      project: { activePageIdx: 0, settings: null, pages: [page, { ...page, crop: null }] },
+    };
+    await handlers.get(IPC.saveProject)!({}, payload);
+    const opened = (await handlers.get(IPC.openProject)!({}, lmiPath)) as OpenProjectResult;
+    expect(opened.pages.map((p) => p.crop)).toEqual([null, null]);
+  });
+
   it("preserves dotted filenames when appending or swapping .lmi and .psd extensions", () => {
     expect(withProjectExtension("/chapters/Chapter 1.5", "lmi")).toBe("/chapters/Chapter 1.5.lmi");
     expect(withProjectExtension("/chapters/Vol. 1", "psd")).toBe("/chapters/Vol. 1.psd");

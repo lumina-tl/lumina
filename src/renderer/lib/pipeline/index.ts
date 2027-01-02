@@ -14,6 +14,7 @@ import { project } from "../project";
 import { getSavePath, isDirty } from "../project/dirty";
 import type { PipelineStepInfo } from "./ocr";
 import type { Page } from "../../types";
+import { intersectCrop } from "./crop-geometry";
 
 /* ── Pipeline Presets ── */
 
@@ -56,20 +57,20 @@ const OCR_STAGE: PipelineStage = {
   key: "_pipelineOcrDone",
   labelKey: "pipeline.stageOcr",
   run: ocr.run,
-  hasWork: (page) => page.textDetections.length > 0,
+  hasWork: (page) => page.textDetections.some((d) => !page.crop || !!intersectCrop(page, d.bbox)),
 };
 const TRANSLATION_STAGE: PipelineStage = {
   key: "_pipelineTranslationDone",
   labelKey: "pipeline.stageTranslation",
   run: translate.run,
   hasWork: (page) =>
-    page.textDetections.some((d) => (d.text || "").trim().length > 0),
+    page.textDetections.some((d) => (d.text || "").trim().length > 0 && (!page.crop || !!intersectCrop(page, d.bbox))),
 };
 const INPAINT_STAGE: PipelineStage = {
   key: "_pipelineInpaintDone",
   labelKey: "pipeline.stageInpaint",
   run: inpaint.run,
-  hasWork: (page) => page.textDetections.length > 0,
+  hasWork: (page) => page.textDetections.some((d) => !page.crop || !!intersectCrop(page, d.bbox)),
 };
 
 function inferPageStageState(page: Page): void {
@@ -282,7 +283,7 @@ export const pipeline = {
       return;
     }
     const pages = state.pages.filter((page) =>
-      page.textDetections.some((d) => (d.text || "").trim().length > 0),
+      page.textDetections.some((d) => (d.text || "").trim().length > 0 && (!page.crop || !!intersectCrop(page, d.bbox))),
     );
     if (!pages.length) {
       await translate.run();

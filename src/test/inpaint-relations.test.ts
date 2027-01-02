@@ -31,6 +31,33 @@ beforeEach(() => {
   mocks.page = { filePath: "p", fileName: "p", naturalWidth: 100, naturalHeight: 100, textDetections: [{ id: "a", bbox: box }, { id: "b", bbox: { ...box, x: 20 } }], inpaintMasks: [], cleanupMask: null, _selectedMaskId: "manual" } as unknown as Page;
 });
 
+it("limits inpaint requests to crop and keeps masks outside it", async () => {
+  const page = mocks.page!;
+  page.crop = { x: 15, y: 15, w: 20, h: 20 };
+  page.textDetections.push({ id: "outside", bbox: { x: 70, y: 70, w: 10, h: 10 } } as Page["textDetections"][number]);
+  page.inpaintMasks = [
+    { id: "outside-mask", bbox: { x: 70, y: 70, w: 10, h: 10 }, imagePath: "old", visible: true, opacity: 1 },
+    { id: "crossing-mask", bbox: { x: 10, y: 10, w: 10, h: 10 }, imagePath: "old", visible: true, opacity: 1 },
+  ];
+  mocks.stream.mockResolvedValue({ patches: [] });
+  await inpaint.run();
+  const request = mocks.stream.mock.calls[0][1];
+  expect(request.crop).toEqual(page.crop);
+  expect(request.boxes).toHaveLength(2);
+  expect(page.inpaintMasks.map((mask) => mask.id)).toEqual(["outside-mask", "crossing-mask"]);
+});
+
+it("associates clipped inpaint source boxes with their detections", async () => {
+  const page = mocks.page!;
+  page.crop = { x: 15, y: 15, w: 30, h: 30 };
+  page.textDetections = [page.textDetections[0]];
+  const clipped = { x: 15, y: 15, w: 15, h: 15 };
+  mocks.stream.mockResolvedValue({ patches: [{ bbox: clipped, sourceBox: clipped, imagePath: "new" }] });
+  await inpaint.run();
+  expect(page.inpaintMasks[0].detectionIds).toEqual(["a"]);
+  expect(page.textDetections[0].inpainted).toBe(true);
+});
+
 it("keeps manual selection while async selected-box result arrives and excludes overlapping detections", async () => {
   let resolve!: (value: unknown) => void;
   mocks.stream.mockImplementation(() => new Promise((r) => { resolve = r; }));

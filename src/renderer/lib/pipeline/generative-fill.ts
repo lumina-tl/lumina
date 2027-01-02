@@ -15,6 +15,7 @@ import { refreshOverlay } from "../canvas/tools/select/render";
 import { createIcons } from "../ui/icons";
 import { defaultTypography } from "../../types";
 import type { InpaintMask, Page, PageLayer } from "../../types";
+import { intersectCrop, pipelineCrop } from "./crop-geometry";
 
 let maskIdSequence = 0;
 let running = false;
@@ -395,12 +396,12 @@ async function createPatches(
   prompt: string,
 ): Promise<GeneratedPatch[]> {
   const imagePath = await compositeImagePath(page);
-  const requestedBoxes = entries.map(({ bbox }) => ({
+  const requestedBoxes = entries.map(({ bbox }) => page.crop ? intersectCrop(page, bbox) : bbox).map((bbox) => bbox ? ({
     x: Math.max(0, Math.floor(bbox.x)),
     y: Math.max(0, Math.floor(bbox.y)),
     w: Math.min(page.naturalWidth, Math.ceil(bbox.x + bbox.w)) - Math.max(0, Math.floor(bbox.x)),
     h: Math.min(page.naturalHeight, Math.ceil(bbox.y + bbox.h)) - Math.max(0, Math.floor(bbox.y)),
-  }));
+  }) : ({ x: 0, y: 0, w: 0, h: 0 }));
   if (requestedBoxes.some((box) => box.w < 6 || box.h < 6))
     throw new Error(i18n.t("generativeFill.failed"));
   const result = await window.lumina.apiPost<{ results?: Array<{ bbox: InpaintMask["bbox"]; imagePath: string }> }>(
@@ -408,6 +409,7 @@ async function createPatches(
     {
       imagePath,
       boxes: requestedBoxes,
+      ...(page.crop ? { crop: pipelineCrop(page) } : {}),
       prompt,
       model: models.selectedModel("generative_fill") || "flux_2_klein_4b",
       cloud:

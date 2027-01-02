@@ -212,6 +212,23 @@ describe("re-running detection", () => {
   });
 });
 
+it("preserves existing detections and dialogue outside a cropped detection run", async () => {
+  const outside = makeDetection("text-0", 10, 10);
+  const inside = makeDetection("text-1", 200, 200);
+  const preserved = makeDialogueLayer("outside-layer", outside.id, { source: "keep" });
+  const page = makePage([preserved, makeDialogueLayer("inside-layer", inside.id)], [outside, inside]);
+  page.crop = { x: 100, y: 100, w: 300, h: 300 };
+  mockState.pages = [page];
+  const apiPost = vi.fn().mockResolvedValue({ textDetections: [{ bbox: { x: 230, y: 240, w: 20, h: 20 }, type: "text_bubble" }] });
+  vi.stubGlobal("window", { lumina: { apiPost } });
+  await detection.run();
+  expect(apiPost.mock.calls[0][1].crop).toEqual(page.crop);
+  expect(page.textDetections).toContain(outside);
+  expect(page.layers).toContain(preserved);
+  expect(new Set(page.textDetections.map((d) => d.id)).size).toBe(2);
+  expect(page.layers.find((l) => l.id === "inside-layer")).toBeUndefined();
+});
+
 describe("reordering dialogue layers", () => {
   it("moves a dialogue layer to the last slot in a two-layer list", () => {
     const d0 = makeDetection("text-0", 100, 10);

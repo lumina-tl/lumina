@@ -5,13 +5,14 @@ import { ui } from "../ui";
 import { history } from "../history";
 import { canvas } from "../canvas/index";
 import { sidebar } from "../sidebar";
-import { ensureDialogueLayers } from "../canvas/detection/selection";
+import { dialogueLayerForTextIdx, ensureDialogueLayers } from "../canvas/detection/selection";
 import { models } from "../models";
 import type { DetectResult, TextDetection } from "../../types";
 import { sortReadingOrder } from "../utils/reading-order";
 import { log } from "../logger";
 import type { Page } from "../../types";
 import type { PipelineStepInfo } from "./ocr";
+import { intersectCrop, pipelineCrop } from "./crop-geometry";
 
 function applyDetectionResult(page: Page, result: DetectResult): void {
   const sortedTexts = sortReadingOrder(
@@ -27,7 +28,15 @@ function applyDetectionResult(page: Page, result: DetectResult): void {
       }),
     ),
   );
-  page.textDetections = sortedTexts;
+  const retained = page.crop ? page.textDetections.filter((d) => !intersectCrop(page, d.bbox)) : [];
+  const retainedLayers = new Set(retained.map((d) => dialogueLayerForTextIdx(page, page.textDetections.indexOf(d))).filter((layer) => layer !== null));
+  const usedIds = new Set(retained.map((d) => d.id));
+  for (const det of sortedTexts) {
+    let suffix = 0;
+    while (usedIds.has(det.id)) det.id = `text-crop-${suffix++}`;
+    usedIds.add(det.id);
+  }
+  page.textDetections = sortReadingOrder([...retained, ...sortedTexts]);
   page.maskPath = result.maskPath ?? null;
   page._selectedTextIdx = null;
   page._cleanOnlyProcessed = false;
@@ -38,7 +47,7 @@ function applyDetectionResult(page: Page, result: DetectResult): void {
   page._pipelineInpaintDone = false;
 
   // Drop stale dialogue layers before rebuilding them for the new detections.
-  page.layers = page.layers.filter((layer) => layer.type !== "text-dialogue");
+  page.layers = page.layers.filter((layer) => layer.type !== "text-dialogue" || retainedLayers.has(layer));
   ensureDialogueLayers(page);
   page._selectedLayerId = null;
   page._expandedLayerId = null;
@@ -81,6 +90,7 @@ export const detection = {
       const result = await window.lumina.apiPost<DetectResult>("/detect", {
         imagePath: page.filePath,
         model,
+        ...(page.crop ? { crop: pipelineCrop(page) } : {}),
       });
       if (!result || result.error)
         throw new Error(result?.detail || "Detection failed");

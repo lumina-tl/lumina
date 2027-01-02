@@ -18,6 +18,7 @@ import type { PipelineStepInfo } from "./ocr";
 import { showInpaintVariants } from "./inpaint-variants";
 import { getRetryVariantCount } from "./inpaint-preferences";
 import { maskDetectionIds, sourceDetectionIds } from "../mask-relations";
+import { intersectCrop, pipelineCrop } from "./crop-geometry";
 
 export const DET_BOXES_AFTER_INPAINT_KEY = "lumina-det-boxes-after-inpaint";
 
@@ -78,8 +79,14 @@ async function createMasks(
     forceAi?: boolean;
   },
 ): Promise<InpaintMask[]> {
-  const candidates = page.textDetections.map((d) => ({ id: d.id, bbox: { ...d.bbox } }));
-  const requestedBoxes = boxes.map((box) => ({ ...box }));
+  const candidates = page.textDetections.flatMap((d) => {
+    const bbox = page.crop ? intersectCrop(page, d.bbox) : d.bbox;
+    return bbox ? [{ id: d.id, bbox: { ...bbox } }] : [];
+  });
+  const requestedBoxes = boxes.flatMap((box) => {
+    const bbox = page.crop ? intersectCrop(page, box) : box;
+    return bbox ? [{ ...bbox }] : [];
+  });
   const result = await window.lumina.apiPostStream<{
     patches?: Array<{
       bbox: BBox;
@@ -95,6 +102,7 @@ async function createMasks(
       imagePath: opts?.imagePath ?? page.filePath,
       maskPath: opts?.maskPath !== undefined ? opts.maskPath : (page.maskPath ?? null),
       boxes,
+      ...(page.crop ? { crop: pipelineCrop(page) } : {}),
       model,
       variant: opts?.variant ?? 1,
       forceAi: opts?.forceAi ?? false,
@@ -167,7 +175,8 @@ export const inpaint = {
   run: async function (stepInfo?: PipelineStepInfo): Promise<void> {
     const page = state.getActivePage();
     if (state.isRunning || !page) return;
-    if (!page.textDetections.length) {
+    const detections = page.textDetections.filter((d) => !page.crop || !!intersectCrop(page, d.bbox));
+    if (!detections.length) {
       ui.toast(i18n.t("toast.inpaintNoText"), "warn");
       return;
     }
@@ -175,7 +184,7 @@ export const inpaint = {
 
     const stepPrefix = stepInfo ? `[${stepInfo.current}/${stepInfo.total}] ` : "";
     const isFirstRun = !state._inpaintLoaded;
-    const totalCount = page.textDetections.length;
+    const totalCount = detections.length;
     const loadingToast = ui.toast(
       isFirstRun
         ? `${stepPrefix}${i18n.t("toast.inpaintFirstRun")}`
@@ -190,7 +199,7 @@ export const inpaint = {
         "fe",
         `inpaint: start model=${model} boxes=${page.textDetections.length}`,
       );
-      const masks = await createMasks(page, model, undefined, (p) => {
+      const masks = await createMasks(page, model, detections.map((d) => ({ ...d.bbox, type: d.type })), (p) => {
         ui.updateToast(
           loadingToast,
           `${stepPrefix}${i18n.t("toast.inpaintProgress", { current: p.current, total: p.total })}`,
@@ -200,8 +209,13 @@ export const inpaint = {
 
       // Replace previous masks (re-run = fresh set of patches).
       // Clear selection only if its mask was removed, not if it is cleanup.
-      const removedSelectedMask = page.inpaintMasks.some((mask) => mask.id === page._selectedMaskId);
-      page.inpaintMasks = masks;
+      const retainedMasks = page.crop ? page.inpaintMasks.filter((mask) => {
+        const box = mask.bbox;
+        const clipped = intersectCrop(page, box);
+        return !clipped || clipped.x !== box.x || clipped.y !== box.y || clipped.w !== box.w || clipped.h !== box.h;
+      }) : [];
+      const removedSelectedMask = page.inpaintMasks.some((mask) => mask.id === page._selectedMaskId && !retainedMasks.includes(mask));
+      page.inpaintMasks = [...retainedMasks, ...masks];
       if (removedSelectedMask) page._selectedMaskId = null;
       const completedIds = new Set(masks.flatMap((mask) => mask.detectionIds ?? []));
       page.textDetections.forEach((detection) => {
@@ -245,11 +259,14 @@ export const inpaint = {
     detectionIds: string[] = [],
   ): Promise<boolean> {
     const page = state.getActivePage();
-    const validBoxes = page ? clampBoxes(page, boxes) : [];
+    const validBoxes = page ? clampBoxes(page, page.crop ? boxes.map((box) => intersectCrop(page, box)).filter((box): box is BBox => box !== null) : boxes) : [];
     if (state.isRunning || !page || validBoxes.length === 0) return false;
 
     const selectedDetections = page.textDetections.filter((d) => detectionIds.includes(d.id))
-      .map((d) => ({ id: d.id, bbox: { ...d.bbox } }));
+      .flatMap((d) => {
+        const bbox = page.crop ? intersectCrop(page, d.bbox) : d.bbox;
+        return bbox ? [{ id: d.id, bbox: { ...bbox } }] : [];
+      });
     state.isRunning = true;
     const loadingToast = ui.toast(
       i18n.t("toast.inpaintProgress", { current: 0, total: validBoxes.length }),
@@ -324,8 +341,9 @@ export const inpaint = {
     const matchingDetection = relatedIds.length === 1
       ? page.textDetections.find((detection) => detection.id === relatedIds[0])
       : undefined;
-    const sourceBox =
-      oldMask.sourceBox ?? matchingDetection?.bbox ?? oldMask.bbox;
+    const originalBox = oldMask.sourceBox ?? matchingDetection?.bbox ?? oldMask.bbox;
+    const sourceBox = page.crop ? intersectCrop(page, originalBox) : originalBox;
+    if (!sourceBox) return;
     const sourceType = oldMask.sourceType ?? matchingDetection?.type;
     const model = models.selectedModel("inpaint") || "lama_manga";
     const variantCount = getRetryVariantCount();
@@ -401,7 +419,7 @@ export const inpaint = {
   /** Erase the selected area from every overlapping generated inpaint mask. */
   eraseBoxes: async function (boxes: BBox[]): Promise<boolean> {
     const page = state.getActivePage();
-    const validBoxes = page ? clampBoxes(page, boxes) : [];
+    const validBoxes = page ? clampBoxes(page, page.crop ? boxes.map((box) => intersectCrop(page, box)).filter((box): box is BBox => box !== null) : boxes) : [];
     if (state.isRunning || !page || validBoxes.length === 0) return false;
 
     state.isRunning = true;

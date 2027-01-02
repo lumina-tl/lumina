@@ -13,6 +13,7 @@ import {
   ensureDialogueLayerForTextIdx,
 } from "../canvas/detection/selection";
 import type { OcrResult } from "../../types";
+import { intersectCrop, pipelineCrop } from "./crop-geometry";
 import { log } from "../logger";
 
 export interface PipelineStepInfo {
@@ -25,12 +26,13 @@ export const ocr = {
   run: async function (stepInfo?: PipelineStepInfo): Promise<void> {
     const page = state.getActivePage();
     if (state.isRunning || !page) return;
-    if (!page.textDetections.length) {
+    // Pull latest box geometry off the stage (move/resize) before cropping.
+    flushDetBboxes();
+    const indices = page.textDetections.map((d, i) => (!page.crop || intersectCrop(page, d.bbox)) ? i : -1).filter((i) => i >= 0);
+    if (!indices.length) {
       ui.toast(i18n.t("toast.ocrNoText"), "warn");
       return;
     }
-    // Pull latest box geometry off the stage (move/resize) before cropping.
-    flushDetBboxes();
 
     state.isRunning = true;
 
@@ -38,7 +40,7 @@ export const ocr = {
     if (btn) btn.disabled = true;
 
     const stepPrefix = stepInfo ? `[${stepInfo.current}/${stepInfo.total}] ` : "";
-    const totalCount = page.textDetections.length;
+    const totalCount = indices.length;
     const loadingToast = ui.toast(
       `${stepPrefix}${i18n.t("toast.ocrProgress", { current: 0, total: totalCount })}`,
       "running",
@@ -58,7 +60,8 @@ export const ocr = {
         "/ocr/stream",
         {
           imagePath: page.filePath,
-          boxes: page.textDetections.map((d) => d.bbox),
+          boxes: indices.map((i) => page.textDetections[i].bbox),
+          ...(page.crop ? { crop: pipelineCrop(page) } : {}),
           model,
         },
         (p) => {
@@ -74,12 +77,13 @@ export const ocr = {
       log.debug("fe", `ocr: done ${(result.results || []).length} result(s)`);
       (result.results || []).forEach(function (r) {
         const text = normalizeAutoText(r.text || "");
-        const det = page.textDetections[r.index];
+        const index = indices[r.index];
+        const det = page.textDetections[index];
         if (det) det.text = text;
-        const layer = ensureDialogueLayerForTextIdx(page, r.index);
+        const layer = ensureDialogueLayerForTextIdx(page, index);
         if (layer) {
           layer.source = text;
-          alignDialogueLayerToDet(page, r.index);
+          alignDialogueLayerToDet(page, index);
         }
       });
       page._pipelineOcrDone = true;
@@ -120,6 +124,10 @@ export const ocr = {
     const page = state.getActivePage();
     if (!page || !indices.length || state.isRunning) return;
     flushDetBboxes();
+    indices = indices.filter((i) => {
+      const det = page.textDetections[i];
+      return det && (!page.crop || !!intersectCrop(page, det.bbox));
+    });
     const boxes = indices
       .map(function (i) {
         return page.textDetections[i];
@@ -156,6 +164,7 @@ export const ocr = {
         {
           imagePath: page.filePath,
           boxes: boxes,
+          ...(page.crop ? { crop: pipelineCrop(page) } : {}),
           model,
         },
         (p) => {

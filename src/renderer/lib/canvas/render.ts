@@ -1,6 +1,7 @@
 /** Stage & render — composite: bg image → inpaint patches → text layers. */
 import Konva from "konva";
 import { history } from "../history";
+import { invalidateCropPipeline } from "../pipeline/crop-geometry";
 import { hideCropBar, positionCropBar, showCropBar } from "./tools/crop-bar";
 import type { Page } from "../../types";
 import type { PageCrop } from "../../../shared/bridge";
@@ -62,6 +63,7 @@ function cropBounds(page: Page): PageCrop {
 }
 
 function startCrop(page: Page): void {
+  if (state.isRunning || state.isTranslating) return;
   cropPage = page;
   cropDraft = { ...(page.crop ?? { x: 0, y: 0, w: page.naturalWidth, h: page.naturalHeight }) };
   showCropBar(finishCrop);
@@ -69,9 +71,13 @@ function startCrop(page: Page): void {
 }
 
 function finishCrop(apply: boolean): void {
-  if (apply && cropPage && cropDraft && state.getActivePage() === cropPage) {
+  if (apply && cropPage && cropDraft && state.getActivePage() === cropPage && !state.isRunning && !state.isTranslating) {
     history.snapshot({ dirty: false });
+    const oldCrop = cropPage.crop ?? { x: 0, y: 0, w: cropPage.naturalWidth, h: cropPage.naturalHeight };
     cropPage.crop = { ...cropDraft };
+    if (oldCrop.x !== cropDraft.x || oldCrop.y !== cropDraft.y || oldCrop.w !== cropDraft.w || oldCrop.h !== cropDraft.h) {
+      invalidateCropPipeline(cropPage);
+    }
     history.snapshot();
   }
   closeCrop();
@@ -525,7 +531,7 @@ function _render(): void {
 
   // Detection overlays remain available after inpainting and can be toggled
   // independently from the generated mask layers.
-  if (state.showDetBoxes && state.activeTool !== "crop") {
+  if (state.showDetBoxes && !isCropEditing()) {
     page.textDetections.forEach((det, i) => {
       const g = canvas._createTextGroup(det, i, sr, off);
       const badge = g.getAttr("badgeNode");
@@ -549,7 +555,7 @@ function _render(): void {
   if (state.activeTool === "crop") _layer.getChildren().forEach((node) => node.listening(false));
 
   // Re-apply green detection selection after a full rebuild (zoom/toggle).
-  if (state.showDetBoxes && state.activeTool !== "crop") {
+  if (state.showDetBoxes && !isCropEditing()) {
     applyTextSelection(page._selectedTextIdx ?? null);
     // Badges are layer siblings added before text nodes — raise them so
     // T1/T2 labels stay clickable above dialogue text layers.

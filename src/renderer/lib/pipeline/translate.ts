@@ -18,6 +18,7 @@ import { reflowVerticalLayerBbox } from "../canvas/tools/text/vertical-reflow";
 import type { TextDetection } from "../../types";
 import { log } from "../logger";
 import type { PipelineStepInfo } from "./ocr";
+import { intersectCrop } from "./crop-geometry";
 
 const STORAGE_KEY = "lumina-translate";
 
@@ -151,7 +152,7 @@ export const translate = {
     const page = state.getActivePage();
     if (state.isTranslating || !page) return;
     const withText = page.textDetections.filter(function (d) {
-      return (d.text || "").trim().length > 0;
+      return (d.text || "").trim().length > 0 && (!page.crop || !!intersectCrop(page, d.bbox));
     });
     if (!withText.length) {
       ui.toast(i18n.t("toast.trNoText"), "warn");
@@ -196,6 +197,7 @@ export const translate = {
               const candidateLayers = (prevPage.layers || []).filter(
                 (l) =>
                   (l.type === "text-dialogue" || l.type === "text-free") &&
+                  (!prevPage.crop || !!intersectCrop(prevPage, l.bbox)) &&
                   (l.translation || l.source || "").trim().length > 0,
               );
               const slice = candidateLayers.slice(-5);
@@ -206,7 +208,7 @@ export const translate = {
               if (!prevDialogue.length && prevPage.textDetections) {
                 const sliceDet = prevPage.textDetections
                   .filter(
-                    (d) => (d.translated || d.text || "").trim().length > 0,
+                    (d) => (!prevPage.crop || !!intersectCrop(prevPage, d.bbox)) && (d.translated || d.text || "").trim().length > 0,
                   )
                   .slice(-5);
                 for (const d of sliceDet) {
@@ -301,6 +303,7 @@ export const translate = {
     });
     if (i < 0) return;
     const layer = page.layers[i];
+    if (page.crop && !intersectCrop(page, layer.bbox)) return;
     const text = (layer.source || "").trim();
     if (!text) {
       ui.toast(i18n.t("toast.trNoText"), "warn");
@@ -321,6 +324,7 @@ export const translate = {
       const dialogueLayers = page.layers.filter(
         (l) =>
           (l.type === "text-dialogue" || l.type === "text-free") &&
+          (!page.crop || !!intersectCrop(page, l.bbox)) &&
           (l.source || "").trim().length > 0,
       );
 

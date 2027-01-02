@@ -147,6 +147,24 @@ describe("PSD shape export", () => {
     expect(decoded.children?.[1].mask?.imageData?.data[0]).toBe(255);
   });
 
+  it.each([
+    { x: NaN, y: 0, w: 10, h: 10 },
+    { x: 0, y: 0, w: 0, h: 10 },
+    { x: -20, y: 0, w: 10, h: 10 },
+  ])("rejects invalid crop before building PSD: %o", async (crop) => {
+    const page = Object.assign(makePageWithShape(0), { crop });
+    await expect(buildPsdDocument([page])).rejects.toThrow("Invalid page crop");
+    expect(recordedContexts).toHaveLength(0);
+  });
+
+  it("rejects invalid raster crop before creating an offscreen stage", async () => {
+    const { renderPageToCanvas } = await vi.importActual<typeof import("../renderer/lib/export/render")>("../renderer/lib/export/render");
+    recordedContexts.length = 0;
+    const page = Object.assign(makePageWithShape(0), { crop: { x: 500, y: 0, w: 10, h: 10 } });
+    await expect(renderPageToCanvas(page)).rejects.toThrow("Invalid page crop");
+    expect(recordedContexts).toHaveLength(0);
+  });
+
   it("rejects empty crop bounds", async () => {
     const page = Object.assign(makePageWithShape(0), { crop: { x: 500, y: 0, w: 10, h: 10 } });
     await expect(buildPsdPageDocument(page)).rejects.toThrow("Invalid page crop");
