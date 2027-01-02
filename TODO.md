@@ -129,6 +129,7 @@
 - [x] Auto-Fit Text Box
 - [x] guide line
 - [x] refactor css file
+- [ ] link selection with bucket tool
 - [ ] healing brush tool
 - [x] image properties panel
 - [x] improve perspective transform tool
