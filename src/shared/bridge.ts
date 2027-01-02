@@ -4,6 +4,7 @@ export type { ModelInfo, ModelCheck, DownloadProgress } from "./types/model";
 export type { DeviceInfo } from "./types/device";
 export type {
   ProjectMaskData,
+  PageCrop,
   ProjectPageData,
   ProjectSettingsData,
   ProjectSavePayload,

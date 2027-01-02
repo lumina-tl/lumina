@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { initializeCanvas, readPsd, writePsd } from "ag-psd";
 import { defaultTypography, type Page } from "../renderer/types";
 
 vi.mock("../renderer/lib/canvas/tools/paint/shared", () => ({
@@ -19,7 +20,8 @@ vi.mock("../renderer/lib/export/psd/text-render", () => ({
   renderTextLayerImageData: vi.fn(),
 }));
 
-const { buildPsdPageDocument } = await import("../renderer/lib/export/psd/build");
+const { buildPsdPageDocument, buildPsdDocument } = await import("../renderer/lib/export/psd/build");
+const { exportBounds } = await import("../renderer/lib/export/state");
 
 interface RecordedCtx {
   transforms: Array<{ op: "translate"; x: number; y: number } | { op: "rotate"; rad: number }>;
@@ -115,6 +117,40 @@ function makePageWithShape(rotation: number): Page {
 }
 
 describe("PSD shape export", () => {
+  it("uses crop dimensions and offsets without changing page geometry", async () => {
+    const page = Object.assign(makePageWithShape(0), { crop: { x: 50, y: 60, w: 200, h: 180 } });
+    const psd = await buildPsdPageDocument(page);
+    expect(psd).toMatchObject({ width: 200, height: 180 });
+    expect(psd.children?.find((layer) => layer.name === "Callout")).toMatchObject({ left: 30, top: 40 });
+    expect(page.layers[0].bbox).toMatchObject({ x: 100, y: 120 });
+  });
+
+  it("clips and rounds crop bounds to image pixels", () => {
+    const page = Object.assign(makePageWithShape(0), { crop: { x: -2.5, y: 10.2, w: 20, h: 500 } });
+    expect(exportBounds(page)).toEqual({ x: 0, y: 10, w: 18, h: 390 });
+    expect(exportBounds(makePageWithShape(0))).toEqual({ x: 0, y: 0, w: 400, h: 400 });
+  });
+
+  it("sizes and positions cropped artboards independently", async () => {
+    const first = Object.assign(makePageWithShape(0), { crop: { x: 50, y: 60, w: 200, h: 180 } });
+    const second = Object.assign(makePageWithShape(0), { crop: { x: 10, y: 20, w: 100, h: 80 } });
+    const psd = await buildPsdDocument([first, second]);
+    expect(psd).toMatchObject({ width: 400, height: 180 });
+    expect(psd.children?.[1]).toMatchObject({ left: 300, top: 0, right: 400, bottom: 80, mask: { left: 300, top: 0, right: 400, bottom: 80, defaultColor: 0, imageData: { width: 100, height: 80 } } });
+    expect(psd.children?.[1].children?.find((layer) => layer.name === "Callout")).toMatchObject({ left: 370, top: 80 });
+    initializeCanvas(
+      () => { throw new Error("Unexpected canvas creation"); },
+      (width, height) => ({ width, height, data: new Uint8ClampedArray(width * height * 4), colorSpace: "srgb" }) as ImageData,
+    );
+    const decoded = readPsd(writePsd(psd), { useImageData: true });
+    expect(decoded.children?.[1].mask).toMatchObject({ left: 300, top: 0, right: 400, bottom: 80, defaultColor: 0 });
+    expect(decoded.children?.[1].mask?.imageData?.data[0]).toBe(255);
+  });
+
+  it("rejects empty crop bounds", async () => {
+    const page = Object.assign(makePageWithShape(0), { crop: { x: 500, y: 0, w: 10, h: 10 } });
+    await expect(buildPsdPageDocument(page)).rejects.toThrow("Invalid page crop");
+  });
   it("does not double-translate stroked shapes past the rotated layer padding", async () => {
     const psd = await buildPsdPageDocument(makePageWithShape(0));
     const shapeLayer = psd.children?.find((l) => l.name === "Callout");

@@ -11,6 +11,7 @@ import { finishPerspectiveEdit } from "../canvas/tools/text/perspective-editor";
 
 interface ToolItem {
   id:
+    | "crop"
     | "select"
     | "lasso"
     | "rect"
@@ -23,11 +24,12 @@ interface ToolItem {
     | "eyedropper";
   icon: string;
   titleKey: string;
-  shortcut: ActionId;
+  shortcut?: ActionId;
 }
 
 export const tools = {
   _items: [
+    { id: "crop", icon: "crop", titleKey: "tools.crop" },
     { id: "select", icon: "mouse-pointer-2", titleKey: "tools.select", shortcut: "toolSelect" },
     { id: "lasso", icon: "lasso", titleKey: "tools.lasso", shortcut: "toolLasso" },
     { id: "rect", icon: "square-dashed", titleKey: "tools.rect", shortcut: "toolRect" },
@@ -108,10 +110,11 @@ export const tools = {
     if (container) container.style.cursor = cursors[toolId] || "default";
 
     if (canvas && canvas.onToolChange) canvas.onToolChange(toolId);
+    canvas.render();
   },
 
   toolTitle(item: ToolItem): string {
-    const shortcut = shortcuts.get(item.shortcut);
+    const shortcut = item.shortcut ? shortcuts.get(item.shortcut) : null;
     return shortcut ? `${i18n.t(item.titleKey)} (${shortcut})` : i18n.t(item.titleKey);
   },
 

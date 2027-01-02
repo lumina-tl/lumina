@@ -6,7 +6,7 @@ import { esc } from "../sidebar/_esc";
 import * as i18n from "../i18n";
 import { state } from "../state";
 import type { Page } from "../../types";
-import { st } from "./state";
+import { exportBounds, st } from "./state";
 import { estSize } from "./render";
 import { renderPreview } from "./preview";
 
@@ -92,9 +92,9 @@ export function renderInfo(): void {
     '<div class="export-info-row"><span class="k">' +
     esc(i18n.t("export.dimensions")) +
     '</span><span class="v">' +
-    page.naturalWidth.toLocaleString() +
+    exportBounds(page).w.toLocaleString() +
     " × " +
-    page.naturalHeight.toLocaleString() +
+    exportBounds(page).h.toLocaleString() +
     "</span></div>" +
     '<div class="export-info-row"><span class="k">' +
     esc(i18n.t("export.format")) +

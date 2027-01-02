@@ -68,6 +68,7 @@ describe("project save and open (.lmi)", () => {
             filePath: pageImg,
             naturalWidth: 800,
             naturalHeight: 1200,
+            crop: { x: 10, y: 20, w: 300, h: 400 },
             textDetections: [{ id: "one", visible: false }, { id: "two" }],
             showDetBoxes: false,
             layers: [
@@ -97,6 +98,7 @@ describe("project save and open (.lmi)", () => {
     const opened = (await openHandler({}, lmiPath)) as OpenProjectResult;
     expect(opened.pages).toHaveLength(1);
     expect(opened.pages[0]).toMatchObject({
+      crop: { x: 10, y: 20, w: 300, h: 400 },
       showDetBoxes: false,
       textDetections: [{ id: "one", visible: false }, { id: "two" }],
       inpaintMasks: [{ id: "mask", detectionIds: ["one", "two"] }],

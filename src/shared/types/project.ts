@@ -16,7 +16,16 @@ export interface ProjectMaskData {
   opacity: number;
 }
 
+/** Crop rectangle in original image coordinates; absent or null means full image. */
+export interface PageCrop {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
 export interface ProjectPageData {
+  crop?: PageCrop | null;
   fileName: string;
   filePath: string;
   sourceFolderName?: string;

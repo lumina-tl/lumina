@@ -7,7 +7,7 @@ import { addPerspectiveImage } from "../canvas/tools/text/perspective";
 import { ensureCleanupCanvas } from "../canvas/tools/paint/shared";
 import * as pageImages from "../project/page-images";
 import type { Page } from "../../types";
-import { st } from "./state";
+import { exportBounds, st } from "./state";
 
 function fileUrl(p: string): string {
   let norm = p.replace(/\\/g, "/");
@@ -109,7 +109,8 @@ function fmtBytes(b: number): string {
 }
 
 export function estSize(page: Page): string {
-  const px = page.naturalWidth * page.naturalHeight;
+  const bounds = exportBounds(page);
+  const px = bounds.w * bounds.h;
   if (st.container === "pdf") return fmtBytes(px * 2);
   const bytes =
     st.imageFormat === "jpg"
@@ -244,7 +245,8 @@ export async function renderPageToCanvas(
   }
   layer.draw();
 
-  const out = stage.toCanvas();
+  const bounds = exportBounds(page);
+  const out = stage.toCanvas({ x: bounds.x, y: bounds.y, width: bounds.w, height: bounds.h });
   stage.destroy();
   host.remove();
   return out;
@@ -269,8 +271,8 @@ export async function renderPage(
   }
   // JPEG has no alpha — composite over white like a flattened export.
   const jc = document.createElement("canvas");
-  jc.width = page.naturalWidth;
-  jc.height = page.naturalHeight;
+  jc.width = c.width;
+  jc.height = c.height;
   const ctx = jc.getContext("2d") as CanvasRenderingContext2D;
   ctx.fillStyle = "#fff";
   ctx.fillRect(0, 0, jc.width, jc.height);

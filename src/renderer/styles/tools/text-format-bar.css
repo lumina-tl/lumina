@@ -67,6 +67,15 @@
   background: rgba(255, 255, 255, 0.1);
   color: #fff;
 }
+.crop-bar .crop-bar-btn {
+  appearance: none;
+  font-family: inherit;
+  padding: 2px 8px;
+}
+.crop-bar .crop-bar-btn:focus-visible {
+  outline: 2px solid #ff7b92;
+  outline-offset: -2px;
+}
 .text-format-btn.active {
   background: rgba(233, 69, 96, 0.25);
   color: #ff7b92;

@@ -8,6 +8,12 @@ Use **Select** (`V`) to choose, move, and transform page objects. Use **Lasso** 
 
 See [Selection tools](selection.md) for step-by-step instructions, the selection context bar, and right-click menus.
 
+## Crop a page
+
+Choose **Crop**, then click the active page on the canvas. Drag the crop frame's edges or corners, then select **Apply** or press Enter. Select **Cancel** or press Esc to discard the adjustment.
+
+Zoom and pan remain available while adjusting the crop. The context bar follows the crop frame. Cropping affects only the active page and does not delete its image or layers. Use Crop again to adjust the frame or restore hidden areas. Export uses the crop bounds; save the project to retain them. Undo and redo also work for crop changes.
+
 ## Create and edit cleanup masks
 
 Mask tools mark regions to clean or edit:

@@ -274,6 +274,7 @@ function buildPayload(
         sourceFolderName: p.sourceFolderName,
         naturalWidth: p.naturalWidth,
         naturalHeight: p.naturalHeight,
+        crop: p.crop ? { ...p.crop } : null,
         textDetections: p.textDetections,
         showDetBoxes: p.showDetBoxes !== false,
         layers: p.layers.map((l) => {
@@ -516,6 +517,7 @@ export const project = {
         naturalHeight: isActive
           ? pd.naturalHeight
           : (dims?.h ?? pd.naturalHeight),
+        crop: pd.crop ? { ...pd.crop } : null,
         textDetections: detections,
         showDetBoxes: pd.showDetBoxes ?? true,
         layers: (pd.layers as Page["layers"]).map((l) => {

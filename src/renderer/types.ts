@@ -1,4 +1,5 @@
 import * as storage from "./lib/storage";
+import type { PageCrop } from "../shared/bridge";
 
 /* ── Lumina Shared Types ── */
 
@@ -289,6 +290,8 @@ export interface CleanupMask {
 }
 
 export interface Page {
+  /** Non-destructive crop in original image coordinates; null or absent means full image. */
+  crop?: PageCrop | null;
   filePath: string;
   fileName: string;
   /** Source folder name for keeping folder imports grouped on export. */
@@ -340,6 +343,7 @@ export interface Page {
 }
 
 export type ToolId =
+  | "crop"
   | "select"
   | "lasso"
   | "rect"

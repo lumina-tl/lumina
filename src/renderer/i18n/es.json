@@ -1,4 +1,7 @@
 {
+  "tools.crop": "Recortar",
+  "crop.apply": "Aplicar",
+  "crop.cancel": "Cancelar",
   "perspective.pickHint": "Haz clic en las esquinas de la superficie ({{count}}/4)",
   "perspective.adjustManually": "Ajustar manualmente",
   "perspective.pickAgain": "Elegir 4 de nuevo",

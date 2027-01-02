@@ -68,6 +68,7 @@ async function handleSave(
       sourceFolderName: p.sourceFolderName,
       naturalWidth: p.naturalWidth,
       naturalHeight: p.naturalHeight,
+      crop: p.crop ?? null,
       textDetections: p.textDetections,
       showDetBoxes: p.showDetBoxes,
       layers,

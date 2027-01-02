@@ -111,6 +111,7 @@ function _serializePage(p: Page): string {
   });
 
   return JSON.stringify({
+    crop: p.crop ?? null,
     textDetections: p.textDetections,
     showDetBoxes: p.showDetBoxes !== false,
     _pipelineDetectionDone: p._pipelineDetectionDone,
@@ -151,6 +152,7 @@ function _serializePage(p: Page): string {
 }
 
 interface PageSnapshot {
+  crop?: Page["crop"];
   textDetections: unknown;
   showDetBoxes?: boolean;
   _pipelineDetectionDone?: boolean;
@@ -400,6 +402,7 @@ export const history = {
         ? filteredLayerIds[filteredLayerIds.length - 1]
         : null;
 
+    page.crop = snap.crop ?? null;
     const dets = (snap.textDetections as TextDetection[]) || [];
     page.textDetections = dets;
     if (typeof snap.showDetBoxes === "boolean") page.showDetBoxes = snap.showDetBoxes;

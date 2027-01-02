@@ -2,6 +2,7 @@
 import { state } from "../state";
 import { ui } from "../ui";
 import { canvas } from "./index";
+import { visiblePageBounds } from "./render";
 
 /** Zoom constants — zoom level is relative to "fit" (1 = fit) */
 const ZOOM_MAX = 64;
@@ -19,8 +20,9 @@ export function clampPan(): void {
     return;
   }
   const sr = canvas.getBaseScaleRatio();
-  const imgW = page.naturalWidth * sr * (state._zoomLevel || 1);
-  const imgH = page.naturalHeight * sr * (state._zoomLevel || 1);
+  const bounds = visiblePageBounds(page);
+  const imgW = bounds.w * sr * (state._zoomLevel || 1);
+  const imgH = bounds.h * sr * (state._zoomLevel || 1);
   const cw = container.clientWidth;
   const ch = container.clientHeight;
 
@@ -96,7 +98,6 @@ canvas._initWheelZoom = function (): void {
       const page = state.getActivePage();
       if (!page) return;
       e.preventDefault();
-
       // 1. Alt + wheel -> Vertical pan
       if (e.altKey && !e.ctrlKey) {
         state._panY = (state._panY || 0) - e.deltaY;
@@ -162,6 +163,9 @@ const _panState = {
 /** Reset so next bindPanWhenStageReady() re-binds to a fresh stage. */
 export function resetPanBinding(): void {
   _panBound = false;
+  _panState.active = false;
+  _panState.last = null;
+  _isSpaceDown = false;
 }
 
 export function bindPanWhenStageReady(): void {
@@ -205,6 +209,13 @@ export function bindPanWhenStageReady(): void {
         }
       }
     });
+    window.addEventListener("blur", function () {
+      _isSpaceDown = false;
+      _panState.active = false;
+      _panState.last = null;
+      const container = document.getElementById("canvas-container");
+      if (container) container.style.cursor = "default";
+    });
     window.addEventListener("mousemove", function (e) {
       if (!_panState.active || !_panState.last) return;
       state._panX = (state._panX || 0) + (e.clientX - _panState.last.x);
@@ -216,6 +227,7 @@ export function bindPanWhenStageReady(): void {
     window.addEventListener("mouseup", function () {
       if (!_panState.active) return;
       _panState.active = false;
+      _panState.last = null;
       const container = document.getElementById("canvas-container");
       if (!container) return;
       const t = state.activeTool;
@@ -237,7 +249,7 @@ export function bindPanWhenStageReady(): void {
   const s = canvas.getStage()!;
   s.on("mousedown touchstart", function (e) {
     const middleBtn = e.evt && e.evt.button === 1;
-    if (!middleBtn && !_isSpaceDown) return;
+    if (!middleBtn && !(_isSpaceDown && e.evt.button === 0)) return;
     _panState.active = true;
     _panState.last = { x: e.evt.clientX, y: e.evt.clientY };
     const container = document.getElementById("canvas-container");

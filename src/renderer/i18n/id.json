@@ -1,4 +1,7 @@
 {
+  "tools.crop": "Pangkas",
+  "crop.apply": "Terapkan",
+  "crop.cancel": "Batal",
   "perspective.pickHint": "Klik sudut permukaan ({{count}}/4)",
   "perspective.adjustManually": "Atur manual",
   "perspective.pickAgain": "Pilih 4 lagi",

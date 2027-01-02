@@ -55,6 +55,25 @@ describe("page history", () => {
   });
   afterEach(() => { vi.unstubAllGlobals(); });
 
+  it("undoes and redoes crop independently per page", () => {
+    const [first, second] = state.pages;
+    first.crop = { x: 10, y: 20, w: 30, h: 40 };
+    history.snapshot();
+    state.activePageIdx = 1;
+    second.crop = { x: 1, y: 2, w: 3, h: 4 };
+    history.snapshot();
+    history.undo();
+    expect(second.crop).toBeNull();
+    expect(first.crop).toEqual({ x: 10, y: 20, w: 30, h: 40 });
+    history.redo();
+    expect(second.crop).toEqual({ x: 1, y: 2, w: 3, h: 4 });
+    state.activePageIdx = 0;
+    history.undo();
+    expect(first.crop).toBeNull();
+    history.redo();
+    expect(first.crop).toEqual({ x: 10, y: 20, w: 30, h: 40 });
+  });
+
   it("restores mask detection IDs through undo and redo", () => {
     const first = state.getActivePage();
     first.inpaintMasks.push({ id: "m", bbox: { x: 0, y: 0, w: 10, h: 10 }, imagePath: "m.png", visible: true, opacity: 1, detectionIds: ["a", "b"] });

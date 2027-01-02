@@ -3,6 +3,21 @@
 import type { Page } from "../../types";
 import type { ExportPayload } from "../../../shared/bridge";
 
+/** Resolve optional crop in original-image pixels; reject invalid or empty bounds. */
+export function exportBounds(page: Page): { x: number; y: number; w: number; h: number } {
+  const crop = (page as Page & { crop?: { x: number; y: number; w: number; h: number } }).crop;
+  if (!crop) return { x: 0, y: 0, w: page.naturalWidth, h: page.naturalHeight };
+  if (![crop.x, crop.y, crop.w, crop.h].every(Number.isFinite) || crop.w <= 0 || crop.h <= 0) {
+    throw new Error("Invalid page crop");
+  }
+  const x = Math.max(0, Math.floor(crop.x));
+  const y = Math.max(0, Math.floor(crop.y));
+  const right = Math.min(page.naturalWidth, Math.ceil(crop.x + crop.w));
+  const bottom = Math.min(page.naturalHeight, Math.ceil(crop.y + crop.h));
+  if (right <= x || bottom <= y) throw new Error("Invalid page crop");
+  return { x, y, w: right - x, h: bottom - y };
+}
+
 export const ZOOM_MIN = 0.05;
 export const ZOOM_MAX = 8;
 export const ZOOM_STEP = 1.25;

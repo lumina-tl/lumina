@@ -1,5 +1,10 @@
 /** Stage & render — composite: bg image → inpaint patches → text layers. */
 import Konva from "konva";
+import { history } from "../history";
+import { hideCropBar, positionCropBar, showCropBar } from "./tools/crop-bar";
+import type { Page } from "../../types";
+import type { PageCrop } from "../../../shared/bridge";
+import { cropPointerToImage, resizeCrop } from "./page-order";
 import { state } from "../state";
 import { invalidateAdjustedSource } from "./image-adjustments";
 import {
@@ -7,7 +12,7 @@ import {
   notifyStageCreated,
   resetDeselectBinding,
 } from "./index";
-import { bindPanWhenStageReady, resetPanBinding } from "./viewport";
+import { bindPanWhenStageReady, isSpacePressed, resetPanBinding } from "./viewport";
 import { renderLayerTextNodes } from "./tools/text";
 import { renderPerspectiveEditor } from "./tools/text/perspective-editor";
 import { addDetGroupToLayer } from "./detection/groups";
@@ -37,6 +42,114 @@ import {
 } from "./tools/paint/mask-edit";
 let _stage: Konva.Stage | null = null;
 let _layer: Konva.Layer | null = null;
+let _background: Konva.Rect | null = null;
+let cropPage: Page | null = null;
+let cropDraft: PageCrop | null = null;
+let stopCropDrag: (() => void) | null = null;
+export function visiblePageBounds(page: Page): PageCrop { return cropBounds(page); }
+export function isCropEditing(): boolean { return cropPage !== null; }
+
+function closeCrop(): void {
+  stopCropDrag?.();
+  cropPage = null;
+  cropDraft = null;
+  hideCropBar();
+}
+
+function cropBounds(page: Page): PageCrop {
+  return cropPage === page ? { x: 0, y: 0, w: page.naturalWidth, h: page.naturalHeight } :
+    page.crop ?? { x: 0, y: 0, w: page.naturalWidth, h: page.naturalHeight };
+}
+
+function startCrop(page: Page): void {
+  cropPage = page;
+  cropDraft = { ...(page.crop ?? { x: 0, y: 0, w: page.naturalWidth, h: page.naturalHeight }) };
+  showCropBar(finishCrop);
+  canvas.render();
+}
+
+function finishCrop(apply: boolean): void {
+  if (apply && cropPage && cropDraft && state.getActivePage() === cropPage) {
+    history.snapshot({ dirty: false });
+    cropPage.crop = { ...cropDraft };
+    history.snapshot();
+  }
+  closeCrop();
+  canvas.render();
+}
+
+function renderCropOverlay(layer: Konva.Layer, page: Page, sr: number, off: { x: number; y: number }): void {
+  if (!cropDraft || cropPage !== page) return;
+  const shades = Array.from({ length: 4 }, () => new Konva.Rect({ fill: "rgba(0,0,0,0.6)", listening: false }));
+  shades.forEach((shade) => layer.add(shade));
+  const outline = new Konva.Rect({ stroke: "white", strokeWidth: 1, listening: false });
+  layer.add(outline);
+  const handles: { node: Konva.Rect; hx: number; hy: number }[] = [];
+  const update = () => {
+    if (!cropDraft) return;
+    const { x: rx, y: ry, w: rw, h: rh } = cropDraft;
+    const x = off.x + rx * sr, y = off.y + ry * sr, w = rw * sr, h = rh * sr;
+    shades[0].setAttrs({ x: off.x, y: off.y, width: page.naturalWidth * sr, height: y - off.y });
+    shades[1].setAttrs({ x: off.x, y: y + h, width: page.naturalWidth * sr, height: off.y + page.naturalHeight * sr - y - h });
+    shades[2].setAttrs({ x: off.x, y, width: x - off.x, height: h });
+    shades[3].setAttrs({ x: x + w, y, width: off.x + page.naturalWidth * sr - x - w, height: h });
+    outline.setAttrs({ x, y, width: w, height: h });
+    positionCropBar(x, y, w, h);
+    handles.forEach(({ node, hx, hy }) => node.position({ x: x + (hx + 1) * w / 2, y: y + (hy + 1) * h / 2 }));
+    layer.batchDraw();
+  };
+  for (const [hx, hy] of [[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]]) {
+    const node = new Konva.Rect({ width: 10, height: 10, offsetX: 5, offsetY: 5, fill: "white", stroke: "#333" });
+    node.on("mousedown touchstart", (event) => {
+      if (isSpacePressed() || (event.evt instanceof MouseEvent && event.evt.button !== 0)) return;
+      event.cancelBubble = true;
+      event.evt.preventDefault();
+      const stage = node.getStage();
+      if (!stage) return;
+      const startPointer = stage.getPointerPosition();
+      if (!startPointer) return;
+      const grabOffset = { x: startPointer.x - node.x(), y: startPointer.y - node.y() };
+      stopCropDrag?.();
+      const move = (e: MouseEvent | TouchEvent) => {
+        if (!cropDraft || cropPage !== page) return;
+        if (e.cancelable) e.preventDefault();
+        stage.setPointersPositions(e);
+        const pointer = stage.getPointerPosition();
+        if (!pointer) return;
+        const imagePoint = cropPointerToImage({ x: pointer.x - grabOffset.x, y: pointer.y - grabOffset.y }, canvas.getOffset(), canvas.getScaleRatio());
+        cropDraft = resizeCrop(cropDraft, page.naturalWidth, page.naturalHeight, hx, hy, imagePoint.x, imagePoint.y);
+        canvas.scheduleRender();
+      };
+      const end = () => {
+        window.removeEventListener("mousemove", move);
+        window.removeEventListener("touchmove", move);
+        window.removeEventListener("mouseup", end);
+        window.removeEventListener("touchend", end);
+        window.removeEventListener("touchcancel", end);
+        window.removeEventListener("blur", end);
+        if (stopCropDrag === end) stopCropDrag = null;
+      };
+      stopCropDrag = end;
+      window.addEventListener("mousemove", move);
+      window.addEventListener("touchmove", move, { passive: false });
+      window.addEventListener("mouseup", end);
+      window.addEventListener("touchend", end);
+      window.addEventListener("touchcancel", end);
+      window.addEventListener("blur", end);
+    });
+    handles.push({ node, hx, hy });
+    layer.add(node);
+  }
+  update();
+}
+
+document.addEventListener("keydown", (event) => {
+  if (!cropPage || (event.key !== "Enter" && event.key !== "Escape")) return;
+  if (event.key === "Enter" && event.target instanceof HTMLElement && event.target.closest("button, input, textarea, select, [contenteditable='true']")) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  finishCrop(event.key === "Enter");
+}, true);
 
 export const TEXT_COLOR = "#00ff88";
 export const BUBBLE_COLOR = "#00bfff";
@@ -55,9 +168,11 @@ export function markSourcesDirty(sources: Iterable<unknown>): void {
 
 /** Destroy the Konva stage and null all references so a fresh one is created on next render. */
 export function destroyStage(): void {
+  closeCrop();
   _stage?.destroy();
   _stage = null;
   _layer = null;
+  _background = null;
   state._compositeCache = null;
   resetPanBinding();
   resetDeselectBinding();
@@ -97,8 +212,20 @@ function _getOrCreateStage(): Konva.Stage | null {
     width: w,
     height: h,
   });
+  const backgroundLayer = new Konva.Layer({ listening: false });
+  _background = new Konva.Rect({ fill: "#000" });
+  backgroundLayer.add(_background);
+  _stage.add(backgroundLayer);
   _layer = new Konva.Layer();
   _stage.add(_layer);
+  _stage.on("click.crop tap.crop", () => {
+    const page = state.getActivePage();
+    const pos = _stage?.getPointerPosition();
+    if (state.activeTool !== "crop" || cropPage || !page || !pos) return;
+    const off = _getOffset(), sr = _getScaleRatio(), bounds = cropBounds(page);
+    const x = (pos.x - off.x) / sr, y = (pos.y - off.y) / sr;
+    if (x >= bounds.x && x <= bounds.x + bounds.w && y >= bounds.y && y <= bounds.y + bounds.h) startCrop(page);
+  });
   notifyStageCreated(_stage);
 
   return _stage;
@@ -109,9 +236,10 @@ function _getBaseScaleRatio(): number {
   const container = document.getElementById("canvas-container");
   const page = state.getActivePage();
   if (!container || !page) return 1;
+  const bounds = cropBounds(page);
   return Math.min(
-    container.clientWidth / page.naturalWidth,
-    container.clientHeight / page.naturalHeight,
+    container.clientWidth / bounds.w,
+    container.clientHeight / bounds.h,
     1,
   );
 }
@@ -280,12 +408,10 @@ function _getOffset(): { x: number; y: number } {
   const page = state.getActivePage();
   if (!container || !page) return { x: 0, y: 0 };
   const sr = _getScaleRatio();
+  const bounds = cropBounds(page);
   return {
-    x:
-      (container.clientWidth - page.naturalWidth * sr) / 2 + (state._panX || 0),
-    y:
-      (container.clientHeight - page.naturalHeight * sr) / 2 +
-      (state._panY || 0),
+    x: (container.clientWidth - bounds.w * sr) / 2 - bounds.x * sr + (state._panX || 0),
+    y: (container.clientHeight - bounds.h * sr) / 2 - bounds.y * sr + (state._panY || 0),
   };
 }
 
@@ -295,6 +421,7 @@ function _render(): void {
   if (!container) return;
 
   const page = state.getActivePage();
+  if (cropPage && (cropPage !== page || state.activeTool !== "crop")) closeCrop();
   const w = container.clientWidth;
   const h = container.clientHeight;
   if (w === 0 || h === 0) return;
@@ -317,9 +444,10 @@ function _render(): void {
 
   _stage.setSize({ width: w, height: h });
   _destroyLayerChildren();
+  _layer.clip({ x: 0, y: 0, width: w, height: h });
 
-  // Background rect
-  _layer.add(new Konva.Rect({ name: "bg", width: w, height: h, fill: "#000" }));
+  _background?.size({ width: w, height: h });
+  _background?.getLayer()?.batchDraw();
 
   if (!page || !page.image) {
     hideMaskEditBar();
@@ -329,6 +457,8 @@ function _render(): void {
 
   const sr = _getScaleRatio();
   const off = _getOffset();
+  const bounds = cropBounds(page);
+  _layer.clip({ x: off.x + bounds.x * sr, y: off.y + bounds.y * sr, width: bounds.w * sr, height: bounds.h * sr });
 
   // Static composite — background page + inpaint patches + cleanup baked ONCE
   // per page at NATIVE resolution. Clean pages (no masks, no cleanup) skip the
@@ -395,7 +525,7 @@ function _render(): void {
 
   // Detection overlays remain available after inpainting and can be toggled
   // independently from the generated mask layers.
-  if (state.showDetBoxes) {
+  if (state.showDetBoxes && state.activeTool !== "crop") {
     page.textDetections.forEach((det, i) => {
       const g = canvas._createTextGroup(det, i, sr, off);
       const badge = g.getAttr("badgeNode");
@@ -416,9 +546,10 @@ function _render(): void {
   // one Konva.Text per layer that is both visual and interactive (select,
   // move, resize via transformer, double-click to edit).
   renderLayerTextNodes();
+  if (state.activeTool === "crop") _layer.getChildren().forEach((node) => node.listening(false));
 
   // Re-apply green detection selection after a full rebuild (zoom/toggle).
-  if (state.showDetBoxes) {
+  if (state.showDetBoxes && state.activeTool !== "crop") {
     applyTextSelection(page._selectedTextIdx ?? null);
     // Badges are layer siblings added before text nodes — raise them so
     // T1/T2 labels stay clickable above dialogue text layers.
@@ -429,12 +560,14 @@ function _render(): void {
   }
 
   // Mask editing overlay (active inpaint mask outline + optional quick-mask tint)
-  renderMaskEditOverlay(_layer, page, sr, off);
+  if (state.activeTool !== "crop") renderMaskEditOverlay(_layer, page, sr, off);
+  else hideMaskEditBar();
 
   // Handles must sit above detection groups AND text layers.
   const tr = canvas._getTextTransformer();
-  if (tr) tr.moveToTop();
-  renderPerspectiveEditor(_layer);
+  if (tr && state.activeTool !== "crop") tr.moveToTop();
+  if (state.activeTool !== "crop") renderPerspectiveEditor(_layer);
+  renderCropOverlay(_layer, page, sr, off);
 
   canvas._updateStatus();
   canvas.updateBoxToggle();

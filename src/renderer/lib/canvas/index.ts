@@ -288,6 +288,7 @@ canvas._initDeselectClick = function (): void {
     if (consumeRotateClick()) return;
     if (state.editingPerspectiveLayerId) return;
     const t = state.activeTool;
+    if (t === "crop") return;
     if (t === "brush" || t === "clone-stamp" || t === "eraser" || t === "bucket" || t === "eyedropper")
       return;
     if (
@@ -298,6 +299,7 @@ canvas._initDeselectClick = function (): void {
     }
   });
   stage.on("contextmenu", function (e) {
+    if (state.activeTool === "crop") { e.evt.preventDefault(); return; }
     log.debug("fe", `Stage context menu hit: target=${e.target.name()}`);
     if (e.target !== stage && e.target.getParent() !== canvas.getLayer())
       return;

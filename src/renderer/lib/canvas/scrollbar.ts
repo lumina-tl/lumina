@@ -5,6 +5,7 @@
 import { state } from "../state";
 import { canvas } from "./index";
 import { clampPan } from "./viewport";
+import { isCropEditing, visiblePageBounds } from "./render";
 
 let _trackV: HTMLElement | null = null;
 let _thumbV: HTMLElement | null = null;
@@ -91,8 +92,9 @@ export function updateScrollbars(): void {
 
   const sr = canvas.getBaseScaleRatio();
   const zoom = state._zoomLevel || 1;
-  const imgW = page.naturalWidth * sr * zoom;
-  const imgH = page.naturalHeight * sr * zoom;
+  const bounds = visiblePageBounds(page);
+  const imgW = bounds.w * sr * zoom;
+  const imgH = bounds.h * sr * zoom;
 
   const marginX = Math.max(imgW, cw) / 2;
   const marginY = Math.max(imgH, ch) / 2;
@@ -132,10 +134,8 @@ export function updateScrollbars(): void {
       const imgX = (screenX - off.x) / currentSr;
       const imgY = (screenY - off.y) / currentSr;
       const inImg =
-        imgX >= 0 &&
-        imgX < page.naturalWidth &&
-        imgY >= 0 &&
-        imgY < page.naturalHeight;
+        imgX >= bounds.x && imgX < bounds.x + bounds.w &&
+        imgY >= bounds.y && imgY < bounds.y + bounds.h;
       const isLight =
         inImg && page.image ? _isRegionLight(page.image, imgX, imgY) : false;
       _trackV.classList.toggle("theme-light", isLight);
@@ -175,10 +175,8 @@ export function updateScrollbars(): void {
       const imgX = (screenX - off.x) / currentSr;
       const imgY = (screenY - off.y) / currentSr;
       const inImg =
-        imgX >= 0 &&
-        imgX < page.naturalWidth &&
-        imgY >= 0 &&
-        imgY < page.naturalHeight;
+        imgX >= bounds.x && imgX < bounds.x + bounds.w &&
+        imgY >= bounds.y && imgY < bounds.y + bounds.h;
       const isLight =
         inImg && page.image ? _isRegionLight(page.image, imgX, imgY) : false;
       _trackH.classList.toggle("theme-light", isLight);
@@ -198,6 +196,7 @@ export function initScrollbars(): void {
 
   // ── Vertical Thumb Drag ──
   _thumbV.addEventListener("mousedown", function (e) {
+    if (isCropEditing()) return;
     e.preventDefault();
     e.stopPropagation();
 
@@ -212,7 +211,7 @@ export function initScrollbars(): void {
 
       const sr = canvas.getBaseScaleRatio();
       const zoom = state._zoomLevel || 1;
-      const imgH = page.naturalHeight * sr * zoom;
+      const imgH = visiblePageBounds(page).h * sr * zoom;
       const ch = container.clientHeight;
       const marginY = Math.max(imgH, ch) / 2;
 
@@ -240,7 +239,7 @@ export function initScrollbars(): void {
 
   // ── Vertical Track Click (Jump) ──
   _trackV.addEventListener("mousedown", function (e) {
-    if (e.target === _thumbV) return;
+    if (isCropEditing() || e.target === _thumbV) return;
     const container = document.getElementById("canvas-container");
     const page = state.getActivePage();
     if (!container || !page || !_trackV || !_thumbV) return;
@@ -254,7 +253,7 @@ export function initScrollbars(): void {
 
     const sr = canvas.getBaseScaleRatio();
     const zoom = state._zoomLevel || 1;
-    const imgH = page.naturalHeight * sr * zoom;
+    const imgH = visiblePageBounds(page).h * sr * zoom;
     const ch = container.clientHeight;
     const marginY = Math.max(imgH, ch) / 2;
 
@@ -267,6 +266,7 @@ export function initScrollbars(): void {
 
   // ── Horizontal Thumb Drag ──
   _thumbH.addEventListener("mousedown", function (e) {
+    if (isCropEditing()) return;
     e.preventDefault();
     e.stopPropagation();
 
@@ -281,7 +281,7 @@ export function initScrollbars(): void {
 
       const sr = canvas.getBaseScaleRatio();
       const zoom = state._zoomLevel || 1;
-      const imgW = page.naturalWidth * sr * zoom;
+      const imgW = visiblePageBounds(page).w * sr * zoom;
       const cw = container.clientWidth;
       const marginX = Math.max(imgW, cw) / 2;
 
@@ -309,7 +309,7 @@ export function initScrollbars(): void {
 
   // ── Horizontal Track Click (Jump) ──
   _trackH.addEventListener("mousedown", function (e) {
-    if (e.target === _thumbH) return;
+    if (isCropEditing() || e.target === _thumbH) return;
     const container = document.getElementById("canvas-container");
     const page = state.getActivePage();
     if (!container || !page || !_trackH || !_thumbH) return;
@@ -323,7 +323,7 @@ export function initScrollbars(): void {
 
     const sr = canvas.getBaseScaleRatio();
     const zoom = state._zoomLevel || 1;
-    const imgW = page.naturalWidth * sr * zoom;
+    const imgW = visiblePageBounds(page).w * sr * zoom;
     const cw = container.clientWidth;
     const marginX = Math.max(imgW, cw) / 2;
 

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Crop.** Adjust page boundaries non-destructively with an interactive crop tool.
 - **Models.** Show estimated download sizes for missing models when available.
 - **Canvas.** Retranslate detected dialogue from the object context menu.
 

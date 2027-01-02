@@ -8,6 +8,7 @@ import {
   ensureCleanupForExport,
 } from "../render";
 import * as pageImages from "../../project/page-images";
+import { exportBounds } from "../state";
 import { mapLayerToPsdText } from "./text-map";
 import { renderTextLayerImageData } from "./text-render";
 import { adjustedImageSource, imageFlips } from "../../canvas/image-adjustments";
@@ -124,8 +125,9 @@ export async function buildPsdDocument(
   for (let i = 0; i < pages.length; i++) {
     const col = i % cols;
     const row = Math.floor(i / cols);
-    colWidths[col] = Math.max(colWidths[col], pages[i].naturalWidth);
-    rowHeights[row] = Math.max(rowHeights[row], pages[i].naturalHeight);
+    const bounds = exportBounds(pages[i]);
+    colWidths[col] = Math.max(colWidths[col], bounds.w);
+    rowHeights[row] = Math.max(rowHeights[row], bounds.h);
   }
 
   const colOffsets = new Array<number>(cols).fill(0);
@@ -156,8 +158,9 @@ export async function buildPsdDocument(
     const row = Math.floor(i / cols);
     const left = colOffsets[col];
     const top = rowOffsets[row];
-    const right = left + p.naturalWidth;
-    const bottom = top + p.naturalHeight;
+    const bounds = exportBounds(p);
+    const right = left + bounds.w;
+    const bottom = top + bounds.h;
 
     children.push({
       name: `Page ${i + 1}`,
@@ -170,7 +173,18 @@ export async function buildPsdDocument(
       artboard: {
         rect: { top, left, bottom, right },
       },
-      children: buildPageLayers(p, left, top),
+      // Group mask clips editable child layers to the artboard in PSD readers
+      // that support raster masks on artboard groups.
+      mask: {
+        top, left, bottom, right,
+        defaultColor: 0,
+        imageData: {
+          width: bounds.w,
+          height: bounds.h,
+          data: new Uint8Array(bounds.w * bounds.h * 4).fill(255),
+        },
+      },
+      children: buildPageLayers(p, left - bounds.x, top - bounds.y),
     });
 
     // Yield to event loop so UI stays responsive
@@ -189,10 +203,11 @@ export async function buildPsdPageDocument(page: Page): Promise<Psd> {
   await ensureCleanupForExport(page);
   if (!page.image) await pageImages.ensurePageImage(page);
 
+  const bounds = exportBounds(page);
   return {
-    width: page.naturalWidth,
-    height: page.naturalHeight,
-    children: buildPageLayers(page, 0, 0),
+    width: bounds.w,
+    height: bounds.h,
+    children: buildPageLayers(page, -bounds.x, -bounds.y),
   };
 }
 
